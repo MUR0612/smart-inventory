@@ -48,7 +48,7 @@ def main():
         "SERVICE_TOKEN": token(),
         "AUTH_USERS": users,
         "GATEWAY_PORT": args.gateway_port,
-        "GATEWAY_BIND": "0.0.0.0",
+        "GATEWAY_BIND": "127.0.0.1",
         "SEED_DEMO_DATA": "true",
     }
     env_path.write_text("".join(f"{k}={v}\n" for k, v in env.items()), encoding="utf-8")

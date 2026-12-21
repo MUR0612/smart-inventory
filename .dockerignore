@@ -1,13 +1,23 @@
-# Build context is the repository root; keep secrets and history out of images.
-.git
-.env
-.env.*
-*.credentials
-**/__pycache__
-**/*.pyc
-.venv
-venv
-dist
-*.zip
-tests
-docs
+# Build context is the repository root. Allow-list: everything is excluded,
+# then only what a Dockerfile COPYs is let back in, so private data, secrets,
+# backups and history can never reach an image. A new file that an image needs
+# must be added here. Check with: bash scripts/check-repo-protection.sh
+**
+
+# db/Dockerfile
+!db/requirements.lock.txt
+!db/migrate.py
+
+# gateway/Dockerfile (files listed one by one: frontend/ is served publicly)
+!gateway/nginx.conf
+!gateway/proxy_common.conf
+!frontend/index.html
+!frontend/app.js
+!frontend/styles.css
+
+# inventory-service/Dockerfile and order-service/Dockerfile
+!shared/smart_shared/**/*.py
+!inventory-service/requirements.lock.txt
+!inventory-service/app/**/*.py
+!order-service/requirements.lock.txt
+!order-service/app/**/*.py

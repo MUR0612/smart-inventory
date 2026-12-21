@@ -1,0 +1,168 @@
+# DCMS Phase 1A.2：最終安全收尾
+
+- 日期：2026-12-22
+- 起始基準：`main` @ `d51ad5e`（與 `origin/main` 一致，私有儲存庫）
+- 先前報告（保留原樣）：[基準](DCMS_BASELINE_REPORT.md)、[1A.1 收尾](DCMS_SECURITY_CLOSEOUT.md)
+- 設計階段：Phase 1E。Phase 1D 已核准並凍結至 ADR-064；決策登記將另行提供，本次沒有推測或實作任何 1D／1E 內容。
+
+## 1. 摘要
+
+- 本機舊 Git 歷史、舊 Compose MySQL volume、28 個專案映像參照已移除。
+- 忽略規則與 Docker build context 已加強，並有可重跑的檢查腳本。
+- 回歸測試與秘密掃描全部通過。
+- **發現先前未列出的舊資源**：本機 Docker Desktop Kubernetes 的 `smart-inventory` 部署仍以停止的容器存在，含舊 MySQL 資料目錄。它不在本次授權範圍，**沒有刪除**。
+- 建議：Phase 1A 技術驗收通過，安全收尾**尚未完全結案**。
+
+## 2. 已核准決策
+
+| 編號 | 決策 | 狀態 |
+|---|---|---|
+| A-FINAL-01 | 移除舊 Git 歷史，不保留 bundle | 完成（本儲存庫） |
+| A-FINAL-02 | 刪除 `smart-inventory_mysql-data` | 完成 |
+| A-FINAL-03 | 移除 Smart Inventory 映像 | 部分完成：2 個因被舊容器引用而保留 |
+| A-FINAL-04 | GCP 狀態 | **CLOSED — Owner Verified** |
+| A-FINAL-05 | 加強 repository 與 build context 保護 | 完成 |
+| A-FINAL-06 | commit 並推送到 `origin/main` | 驗證通過後執行；結果見 Git 紀錄 |
+
+## 3. Git 歷史清理
+
+前置檢查：`master` 與 `fix/brief-remediation` 都在 `e6a2901`；沒有 tag、stash、額外 worktree 或 lock 檔；`master` 沒有任何 `main` 缺少的路徑，兩者差異只有 `main` 多出的兩份文件。
+
+執行：`git branch -D master fix/brief-remediation`、`git reflog expire --expire=now --all`、刪除 `.git/ORIG_HEAD`、`git gc --prune=now`。沒有建立 bundle 或副本，沒有改寫 `main`，沒有 force push。
+
+| 驗證 | 結果 |
+|---|---|
+| `git cat-file -e "8e22b62^{commit}"` | exit 128 |
+| 同上：`b0c4bc7`、`a69c3e3`、`fc52084`、`e6a2901`、`528b039` | 全部 exit 128 |
+| 本機物件庫中的 commit 數 | 1 |
+| `main`、`origin/main` | 清理前後皆為 `d51ad5e` |
+| reflog | 清理後為空 |
+
+清理歷史**不會撤銷任何憑證**，也無法保證移除本儲存庫以外的副本。`docs/SECURITY.md` 仍描述舊歷史中的檔案位置，那些 commit 已不在本儲存庫。
+
+## 4. 秘密掃描（Gitleaks v8.28.0，`--redact`）
+
+| 範圍 | 指令 | 清理後結果 |
+|---|---|---|
+| 工作檔案 | `bash scripts/secret-scan.sh` | exit 0，無發現 |
+| 歷史 | `bash scripts/secret-scan.sh --history` | exit 0，1 commit，無發現 |
+| 所有 refs | `gitleaks git /repo --log-opts=--all --redact` | exit 0，1 commit，無發現 |
+
+commit 與推送後會再掃描一次。
+
+## 5. 舊 MySQL volume
+
+刪除前：`driver=local`、建立於 `2025-10-15T00:13:54Z`、Compose project `smart-inventory`、volume `mysql-data`、220 MB、沒有容器引用。
+
+`docker volume rm smart-inventory_mysql-data` exit 0；之後 `docker volume inspect` 回報不存在。volume 總數 39 → 38。沒有掛載、匯出或備份，沒有刪除其他 volume。
+
+## 6. Docker 映像
+
+### 6.1 已移除（28 個參照）
+
+- `smart-inventory-inventory-service`、`smart-inventory-order-service`（2025-10）
+- `gcr.io/<project>/inventory-service`、`order-service`（2025-10）
+- `smart-inventory/` 下的 `gateway`、`inventory-service`、`order-service`、`db-migrate`（`:local`）
+- `si-test-*`、`si-upgrade-legacy-compose-*`、`si-upgrade-legacy-k8s-*`、`smart-inventory-test-*`、`dcms-closeout-*`（各服務與 migrate）
+
+歸屬依 Compose 標籤，或與舊／現行 Dockerfile 的 COPY、port、啟動指令比對。沒有使用 force 或任何 prune。刪除本機映像**不代表**遠端 registry 有任何變更。
+
+### 6.2 保留
+
+| 映像 | 原因 |
+|---|---|
+| `inventory-service:latest`（`78729392510d`） | 被停止的 Kubernetes 容器 `0ad667227018` 引用 |
+| `order-service:latest`（`629a5487ebf3`） | 被停止的 Kubernetes 容器 `f85ee1ad4d9c` 引用 |
+| 其餘 29 個 | Python、MySQL、Redis、Nginx 基底映像、Kubernetes 系統映像、Gitleaks、kubeconform、k3s 等 |
+
+### 6.3 未預期的舊 Kubernetes 資源（未處理）
+
+Docker Desktop 會在 `docker ps -a` 中隱藏 Kubernetes 容器。實際上有 47 個已停止容器，其中 `smart-inventory` namespace 有 10 個（含 5 個 pause 容器），於 2026-10-26 停止：
+
+- `inventory-service`、`order-service`、`mysql`、`redis`。
+- `mysql` 容器仍掛著 `/var/lib/mysql`（`emptyDir`）與 init ConfigMap 目錄，**可能含舊資料與舊密碼**。沒有讀取內容。
+- 本機叢集的 etcd 資料可能仍保存該 namespace 的 ConfigMap／Secret；未查核。
+- Redis 使用匿名 volume，有 2 個匿名 volume 顯示使用中。
+
+**更正**：1A 與 1A.1 報告中的「容器 0」只反映 `docker ps -a` 的輸出，是不完整的。
+
+## 7. Repository 保護
+
+`.gitignore`
+- 副檔名以字元類別比對，不分大小寫：Excel、ODS、CSV、TSV、SQL、dump、備份、資料庫檔、壓縮檔、log、金鑰、env、credentials。
+- 任何層級的 `backups/ imports/ exports/ data/ private/ private-data/ runtime/`。
+- 例外只有：`db/migrations/NNN_*.sql`、兩個升級 fixture、`tests/fixtures/synthetic_*.{csv,xlsx,sql}`、`.env.example`。
+
+驗證：38 個應忽略路徑（含大小寫混合）與 10 個應保留路徑全部符合；沒有已追蹤檔案符合忽略規則。
+
+## 8. Docker build context
+
+`.dockerignore` 改為允許清單：先排除全部，只放行四個 Dockerfile 實際 `COPY` 的檔案。`frontend/` 逐一列出三個檔案，因此放入該目錄的其他檔案不會進入 gateway 映像。新增映像需要的檔案時必須同步更新清單。
+
+`bash scripts/check-repo-protection.sh`（exit 0）：放入 8 個合成 canary 檔案後建置探針映像；context 有 39 個檔案，全部是已追蹤檔案，沒有 canary，沒有缺少必要檔案。腳本結束時移除 canary 與探針映像。
+
+## 9. Localhost 設定
+
+| 情況 | 對外綁定 |
+|---|---|
+| `init_env.py` 產生的 env | `127.0.0.1` |
+| 未設 `GATEWAY_BIND` | `127.0.0.1` |
+| 明確設 `0.0.0.0` | `0.0.0.0` |
+| 加上 debug compose 檔 | `127.0.0.1` |
+
+隔離啟動（`dcms-final`，port 18096，使用未設定值的預設）：只有 gateway 對外；`127.0.0.1` 與 `localhost` 回 200；本機區網 IP 連線失敗（curl exit 7）；smoke 17 項通過。沒有從另一台裝置測試。
+
+## 10. 回歸測試
+
+| 指令 | Exit | 結果 |
+|---|---|---|
+| `bash scripts/test-unit.sh` | 0 | 36＋30 單元、2 前端通過，0 失敗、0 略過 |
+| `bash scripts/test-compose.sh` | 0 | smoke 17 項、integration 與 fault 29 項通過 |
+| `bash tests/upgrade/run_upgrade_test.sh legacy_compose 18181` | 0 | 24 項通過 |
+| `bash tests/upgrade/run_upgrade_test.sh legacy_k8s 18182` | 0 | 24 項通過，未部署 Kubernetes |
+| `docker compose ... config --format json`（4 種情況） | 0 | 見第 9 節 |
+
+- 警告：2 個 `StarletteDeprecationWarning`（兩組單元測試各一）。
+- 專案名稱 `smart-inventory-test`、`si-upgrade-*` 由既有腳本固定，加上 `dcms-final`；都與舊預設專案分開。合成憑證與資料。
+- 測試前後：volume 38／38、映像 31／31、網路 3／3、容器總數 47／47，清單無差異。測試新建的 16 個映像已移除。build cache 未清除。
+- D1、D2 為已接受的舊前端缺陷，未修。
+
+## 11. GCP 與舊憑證狀態
+
+**A-FINAL-04：CLOSED — Owner Verified**
+
+| 項目 | 內容 |
+|---|---|
+| 確認日期 | 2026-12-22 |
+| 確認來源 | 專案負責人 Frank |
+| 舊 GCP 資源 | 已刪除 |
+| 舊 GCP 資料 | 已刪除 |
+| 額外的 GCP 認證或清查 | 不需要 |
+
+以上是負責人的確認，本次沒有獨立查核，也**不代表帳單結清或憑證撤銷已經驗證**。
+
+| 憑證 | 狀態 |
+|---|---|
+| API 憑證 | Frank 表示已撤銷；未獨立驗證 |
+| 舊資料庫密碼 | 輪替**未確認**。刪除本機 volume 不代表密碼在各處都失效；本機 Kubernetes 殘留可能仍保存 |
+
+## 12. 剩餘限制與風險
+
+- 舊本機 Kubernetes 資源（6.3）尚未處理。
+- `git add -f` 可以繞過忽略規則；`.dockerignore` 無法阻止已寫在允許清單檔案內的私有內容。
+- `.json`、`.txt`、照片等放在受忽略目錄之外時不會被擋。`data/`、`exports/` 等名稱的未來原始碼目錄也會被忽略，需要時調整規則。
+- 專案外的舊資料夾、ZIP、雲端同步與其他工具快取沒有查核。
+- 38 個 volume 中的匿名 volume 歸屬未逐一確認。
+- 前端畫面仍是空白（D1），沒有 CI。
+
+## 13. 修改的檔案
+
+- 修改：`.gitignore`、`.dockerignore`、`.env.example`、`docker-compose.yml`、`scripts/init_env.py`、`README.md`、`docs/SECURITY.md`
+- 新增：`scripts/check-repo-protection.sh`、`docs/DCMS_BASELINE_REPORT.md`、`docs/DCMS_SECURITY_CLOSEOUT.md`、`docs/DCMS_FINAL_SECURITY_REPORT.md`
+
+## 14. Phase 1A 驗收建議
+
+**建議：技術工作驗收通過，可進行後續規格整合；安全收尾保留 2 個開放項目。**
+
+1. 舊本機 Kubernetes 資源與 2 個保留映像的處置（需 Frank 核准）。可在 Docker Desktop 重設 Kubernetes 叢集（會清除整個本機叢集），或啟用後只刪除 `smart-inventory` namespace。
+2. 確認舊資料庫密碼沒有在任何地方繼續使用。

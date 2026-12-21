@@ -82,8 +82,8 @@ scripts.
 
 ## 5. Transport, CORS, exposure
 
-- Local Compose is plain HTTP and binds the gateway to `GATEWAY_BIND` (use `127.0.0.1` on shared
-  networks). It is labelled as local-only.
+- Local Compose is plain HTTP and binds the gateway to `GATEWAY_BIND`, which defaults to
+  `127.0.0.1` (this machine only). It is labelled as local-only.
 - Public deployment (GKE overlay): HTTPS via a Google-managed certificate, HTTP to HTTPS redirect, HSTS
   set by the gateway when the original request was HTTPS. Not verified on GKE yet.
 - CORS is off by default (same origin). `CORS_ALLOWED_ORIGINS` enables it for listed origins

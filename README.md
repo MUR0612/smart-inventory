@@ -43,7 +43,8 @@ wrote to `.env.credentials` (`admin` is staff, `viewer` is read-only). Both `.en
 
 - Only the gateway is published. For debugging, `docker compose -f docker-compose.yml -f
   docker-compose.debug.yml up -d` also binds MySQL/Redis/services to 127.0.0.1.
-- Set `GATEWAY_BIND=127.0.0.1` in `.env` to keep the site private on shared networks.
+- The gateway binds to `127.0.0.1` by default (this machine only). Set `GATEWAY_BIND=0.0.0.0` in
+  `.env` only if other devices on your network must reach it. An existing `.env` keeps its value.
   Local Compose uses plain HTTP; public deployments use HTTPS (see the Kubernetes guide).
 - Add users: `python scripts/hash_password.py <name> <staff|viewer>` and append the line to
   `AUTH_USERS` in `.env`, then `docker compose up -d`.
