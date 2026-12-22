@@ -31,7 +31,7 @@ Do not modify files, run Git write commands, or use tools that write to external
 
 # 模型路由(Model Routing Policy)
 
-依據:Frank 核准的自主模型路由。2026-12-22 以本機 Claude Code 2.1.355、Codex CLI 0.167.1、codex 插件 1.0.6 實測。
+依據:Frank 核准的自主模型路由與允許清單(2026-12-22)。2026-12-22 以本機 Claude Code 2.1.355、Codex CLI 0.167.1、codex 插件 1.0.6 實測。
 
 **Claude 側**
 - 預設 Sonnet。Opus 只用於真正複雜的架構、併發、資料遷移、安全與難以定位的問題。一般切換與委派不需逐項核准。
@@ -41,7 +41,7 @@ Do not modify files, run Git write commands, or use tools that write to external
 
 **Codex 側**(`codex:codex-rescue` 轉發至 `codex-companion task`,支援 `--model`、`--effort`;`--effort` 只接受
 none、minimal、low、medium、high、xhigh,`max` 與 `ultra` 會被拒絕)
-- 每次呼叫都明列 `--model gpt-6.2-sol` 與 `--effort`,不依賴全域預設(`~/.codex/config.toml` 目前是 `gpt-6.2-sol`、`low`,會隨設定改變)。
+- 每次呼叫都明列 `--model gpt-6.2-sol` 與 `--effort`,不依賴全域預設(`~/.codex/config.toml` 已固定為 `gpt-6.2-sol`、`medium`,仍以明列為準)。
 - 允許清單:`gpt-6.2-sol`。其他模型(含 astra、terra、luna 系列、`gpt-reserve`、`spark`)未核准,不得使用;要用先提出方案。
 - Effort:預設 `medium`;複雜或高風險審查用 `high`;`xhigh` 僅在確有必要時使用,並在報告註明原因。
 - 指定模型被拒絕或不可用時,回報並停止,或改用允許清單內的模型;不得靜默升級或改用未核准模型。
