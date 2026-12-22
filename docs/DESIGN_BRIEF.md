@@ -13,7 +13,7 @@ Top brand/header with clearly labeled menu trigger and language switch, hidden n
 | Collection | searchable filterable sortable paginated data table; adjustable shown columns; All includes zero rows; new/edit/detail, quantity correction, merge, customize, delete |
 | Preorders | preorder>0; partial arrival and cancel with before/after quantities, confirmation, updated result; shared detail |
 | Wishlist | wishlist flag even if owned/preorder; convert to one state with qty, keep-wish option; shared detail |
-| Catalog | separate countries, vehicle brands, model makers, tags subareas; edits and reference-in-use feedback |
+| Catalog | separate countries, vehicle brands, model makers, tags subareas; countries are a read-only list (AMD-02); edits and reference-in-use feedback for brands, makers and tags |
 | Data Exchange | five-step import wizard, field mapping, duplicate/row error resolution, preview/confirmation; export format/scope full or filtered; CLI backup info |
 | Settings | non-sensitive language/table preferences/reset, version/status info; no role/security settings and no web restore |
  

@@ -1,17 +1,18 @@
 # DCMS V1.0 — REST API
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08).
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section.
 
-Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. 
+Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. Exception (AMD-03): GET /countries, /car-brands, /manufacturers and /tags are complete catalog lists, {items, total}. 
 Error envelope: {"error":{"code":"STALE_DATA_VERSION","message":"The item has changed.","details":{"current_revision":"7"}}}. Stable code localizes; no stack trace/SQL/secret in response.
 | HTTP | Proposed codes |
 |---|---|
 | 400 | BAD_REQUEST, INVALID_MAPPING, INVALID_FORMAT, INVALID_QUANTITY |
 | 403 | REQUEST_ORIGIN_NOT_ALLOWED |
-| 404 | MODEL_NOT_FOUND, REFERENCE_NOT_FOUND, IMPORT_SESSION_NOT_FOUND |
-| 409 | DUPLICATE_MODEL, POTENTIAL_DUPLICATE, STALE_DATA_VERSION, REFERENCE_IN_USE, IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION, INSUFFICIENT_PREORDER_QUANTITY, INSUFFICIENT_OWNED_QUANTITY |
+| 404 | MODEL_NOT_FOUND, REFERENCE_NOT_FOUND, IMPORT_SESSION_NOT_FOUND, ROUTE_NOT_FOUND |
+| 405 | METHOD_NOT_ALLOWED |
+| 409 | DUPLICATE_MODEL, POTENTIAL_DUPLICATE, STALE_DATA_VERSION, REFERENCE_IN_USE, IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION, DUPLICATE_NAME, INSUFFICIENT_PREORDER_QUANTITY, INSUFFICIENT_OWNED_QUANTITY |
 | 410 | IMPORT_SESSION_EXPIRED (restart invalidation may be 404) |
-| 413 | FILE_TOO_LARGE, ROW_LIMIT_EXCEEDED |
-| 415 | UNSUPPORTED_FILE_TYPE |
+| 413 | FILE_TOO_LARGE, ROW_LIMIT_EXCEEDED, PAYLOAD_TOO_LARGE |
+| 415 | UNSUPPORTED_FILE_TYPE, UNSUPPORTED_MEDIA_TYPE |
 | 422 | VALIDATION_ERROR, INVALID_MERGE_TARGET, QUANTITY_OVERFLOW |
 | 503 | DATABASE_UNAVAILABLE |
 | 500 | INTERNAL_ERROR |
@@ -21,7 +22,7 @@ Timeout after write = uncertain; fetch latest state, no blind retry. Conflict UI
 Paths below relative to /api/v1. Every write to existing item uses expected_revision, and high-risk operations use explicit confirmation after read-only impact preview. Preview never substitutes for commit validation.
 | Method/path | Input / output |
 |---|---|
-| GET /system/health; /system/version | app/DB/migration health (503 when unavailable); app/API version |
+| GET /system/live; /system/health; /system/version | process is running (no database check); app/DB/migration health (503 when unavailable); app/API version |
 | GET /overview | distinct and summed owned/preorder counts, wishlist count, useful summary |
 | GET /models | filter/search/sort/page |
 | POST /models/duplicate-check | candidate fields, optional excluded ID; exact/potential/new, no write |
@@ -37,8 +38,9 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 | PATCH /models/{id}/quantities | explicit owned/preorder values at least one |
 | POST /models/{id}/customize | qty, source version, target ID/version or new target fields |
 | POST /models/{id}/merge | target ID/version, source version, confirmed totals/tags/notes |
-| GET, POST /{resource} | countries/car-brands/manufacturers/tags list/create |
-| GET, PATCH, DELETE /{resource}/{id} | view/update/restricted deletion; country seed/edit rules review |
+| GET /countries; /countries/{id} | read-only system seed |
+| GET, POST /{resource} | car-brands/manufacturers/tags list/create |
+| GET, PATCH, DELETE /{resource}/{id} | car-brands/manufacturers/tags view/update/restricted deletion |
 | GET /imports/template | XLSX template |
 | POST /imports/sessions | multipart upload → session ID, expiry, sheet/header information |
 | POST /imports/sessions/{sid}/preview | mappings/strategy/classification/row resolutions → token, row status, impacts, versions |
@@ -51,4 +53,12 @@ Static paths before parameter routes. No legacy auth/order/reservation/service-t
 Proposed q, status=all/owned/preorder/wishlist, country_id (origin), market_country_id, car_brand_id, model_manufacturer_id, scale_denominator, vehicle_category, tag_id, sort, direction, page, page_size. Different filter dimensions AND; same dimension OR by default; tags OR with optional AND; explicit unknown-scale filter. Parameterized substring search model name/product code; escape wildcard; optionally brand/maker labels after review. Stable allowlisted sorting default created_at desc then id desc; null order tested; default 50, selectable 25/50/100, max 100. Total matches same scope. Export same filters but no pagination. Zero rows visible All. 
 
 ## Reviewed implementation obligations
-All mutations of existing aggregates require expected_revision (decimal string); two-model mutations validate both. Positive quantities, unsigned bounds and rollback enforced server-side. Purchase/preorder clears wishlist by default with optional retain; wishlist conversion uses those endpoints. Preview and explicit confirmation for high-risk actions must bind revisions and chosen quantities/fields; stale requires fresh preview. Exact preview transport, DTOs, catalog INT ID format, query grammar, status/error details and OpenAPI tests must be reviewed before coding the corresponding slice. No automatic retry of uncertain writes.
+All mutations of existing aggregates require expected_revision (decimal string); two-model mutations validate both. Positive quantities, unsigned bounds and rollback enforced server-side. Purchase/preorder clears wishlist by default with optional retain; wishlist conversion uses those endpoints. Preview and explicit confirmation for high-risk actions must bind revisions and chosen quantities/fields; stale requires fresh preview. Exact preview transport, DTOs, catalog INT ID format, query grammar, status/error details and OpenAPI tests must be reviewed before coding the corresponding slice. No automatic retry of uncertain writes. STALE_DATA_VERSION details: current_revision for items, current_updated_at for catalog entries; a tag deletion refused because the linked-item count changed carries current_updated_at and current_model_count.
+
+## Amendments
+Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or migration impact. UI impact: AMD-02 removes country editing; AMD-03 means catalog screens receive whole lists.
+- **AMD-01 (CP-7, additive):** codes ROUTE_NOT_FOUND, METHOD_NOT_ALLOWED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE and DUPLICATE_NAME; route GET /system/live. 409 CONCURRENT_OPERATION and 503 DATABASE_UNAVAILABLE of a failed operation carry `details.outcome`: `not_committed` or `unknown`. After `unknown` the client reads the current state before anything else.
+- **AMD-02 (CP-6):** countries are read-only in V1.0. New countries come only with a migration. Replaces the write routes listed before for this resource.
+- **AMD-03:** the four catalog lists (GET /countries, /car-brands, /manufacturers, /tags) are exceptions to the general list format: each returns every entry as `{items, total}`, with no `page` or `page_size` parameter and no `pagination` object. All other lists, including GET /models, keep the paginated format.
+
+Exact DTOs, limits, confirmations and routes of Batch 1: [contracts/BATCH1_CONTRACT.md](contracts/BATCH1_CONTRACT.md) and the OpenAPI snapshot `tests/backend/openapi.json`.

@@ -1,0 +1,34 @@
+# Tool configuration only; DCMS is not a Python distribution.
+[tool.pytest.ini_options]
+testpaths = ["tests/backend"]
+pythonpath = ["backend", "tests/backend"]
+addopts = "-ra --strict-markers --strict-config -p no:cacheprovider"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+concurrency = ["thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+include = ["backend/**/*.py", "tests/backend/**/*.py", "scripts/init_env.py", "scripts/lock_deps.py", "scripts/run_tests.py", "scripts/audit_deps.py",
+  "scripts/verify_batch.py", "scripts/make_evidence.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = [
+  "S104",  # binding 0.0.0.0 happens inside the container only
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "support"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["RUF001", "S101", "S311", "S105", "S106", "S608"]
+"scripts/**" = ["S101", "S603", "S607"]

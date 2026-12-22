@@ -190,3 +190,27 @@ Specification version: **DCMS V1.0 Specification**. These are owner approval rec
 - FREEZE-05: keep pre-implementation engineering reviews and hand them to Phase 2.
 - FREEZE-06: keep Phase 1A security reports and the recorded deviation.
 - FREEZE-07: defer the old document path comment in products.py to Phase 2.
+
+## Phase 2 Batch 1 — contract approval and first amendments (2026-12-22)
+Frank approved CP-1 to CP-8 of [contracts/BATCH1_CONTRACT.md](contracts/BATCH1_CONTRACT.md) in full. These are owner approval records that supplement the ADRs; no new ADR number is assigned.
+- CP-1 exact DDL and migration behavior; CP-2 table-level application rights granted by the migration account; CP-3 global lock order (refines ADR-041/044, C-02); CP-4 potential-duplicate rules with stateless confirmation; CP-5 DTOs and routes; CP-8 identity details not spelled out before (golden vectors unchanged).
+- AMD-01 (CP-7) and AMD-02 (CP-6) amend API_SPEC.md. Schema impact: none. UI impact: country management screens offer no editing (DESIGN_BRIEF.md updated). Test impact: supplemental cases in TEST_EVIDENCE.md; the 338 planned cases are unchanged. Migration impact: none, no release exists.
+- Correction by the implementer, to be confirmed in review: the contract draft showed `GET /models` as `{items, total, page, page_size}`. API_SPEC prescribes `{items, pagination: {page, page_size, total_items, total_pages}}`. The frozen form is implemented and the contract corrected. The same note said catalog lists return `{items, total}` "as approved"; CP-5 listed that shape without saying that it departs from API_SPEC and without an amendment. Review DCMS-B1-IR-01 reported this, and AMD-03 below settles it.
+The approval does not include commit, push, tag or M2.05.
+
+## Phase 2 Batch 1 — AMD-03, catalog list format (2026-12-22)
+Frank chose option A in remediation batch DCMS-B1-REMEDIATION-01, after review DCMS-B1-IR-01. This approval dates from that batch; it does not restate CP-5 as an earlier approval of the deviation.
+- AMD-03 amends API_SPEC.md: GET /countries, /car-brands, /manufacturers and /tags return the complete list as `{items, total}`; GET /models and every other list keep `{items, pagination}`.
+- Reason: catalogs feed selection controls, and the 249 countries already exceed the largest page size of 100.
+- Schema impact: none. API impact: none on behavior, the implementation already does this. UI impact: catalog screens receive whole lists. Test impact: TC-API cases for list shape unchanged. Migration impact: none.
+
+## Phase 2 Batch 1 — governance closeout (2026-12-22)
+Frank approved DCMS-B1-GOVERNANCE-CLOSEOUT-01. These are owner approval records; no new ADR number is assigned. Full rules: [GOVERNANCE.md](GOVERNANCE.md).
+- GOV-01: three acceptance classes: Hard Gate, Conditional Gate, Advisory.
+- GOV-02: dependencies and tools that fit the approved architecture, license, security and compatibility requirements need no per-item approval. This amends ARCHITECTURE.md and REQUIREMENTS.md, and ADR-123 where it implied a fixed tool list. Major architecture changes, real data, destructive operations, paid services, external deployment and Git writes still need authorization.
+- GOV-03 / G-1: the nine frozen V1.0 documents, the Batch 1 authorization, the approved engineering contract and later recorded amendments are the complete acceptance basis of Batch 1. The missing "Phase 2 Development Plan" no longer blocks; nothing is reconstructed in its place.
+- GOV-03 / G-2: the independent contract review done afterwards in DCMS-B1-IR-02 is accepted as the disposition for this batch. No written architect review before implementation exists, and the later review is not a prior approval.
+- GOV-03 / G-3: risk-based critical behavior verification (AMD-04).
+- GOV-03 / G-4: layered traceability (AMD-04).
+- GOV-04: TC-SEC-005 changes from PASS to PARTIAL as DCMS-B1-IR-02 found. Its planned scope is unchanged. No real data exposure was found.
+- ACC-01: Frank accepted Batch 1 (M2.01 to M2.04) and the governance closeout on 2026-12-22, accepted the remaining Class B risks B-1 to B-7 to be handled at the times in the closeout report, and authorized one commit and a normal push of dcms/batch-1-core-foundation. Merge to main, tag, force push, reset and M2.05 were not authorized.

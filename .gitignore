@@ -62,3 +62,37 @@ dist/
 .DS_Store
 Thumbs.db
 k8s/.render/
+
+# Toolchain output
+node_modules/
+.venv*/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+coverage/
+playwright-report/
+test-results/
+test-evidence/
+.vite/
+*.tsbuildinfo
+
+# Local secret material
+[sS][eE][cC][rR][eE][tT][sS]/
+.[sS][eE][cC][rR][eE][tT][sS]/
+
+# Source roots are extension allow-lists: a package may be called data/ or
+# exports/ here, but only source files inside it are visible to Git.
+/backend/app/**
+!/backend/app/**/
+!/backend/app/**/*.py
+/backend/app/**/__pycache__/
+/frontend/src/**
+!/frontend/src/**/
+!/frontend/src/**/*.ts
+!/frontend/src/**/*.tsx
+!/frontend/src/**/*.css
+!/frontend/src/**/*.svg
+!/frontend/src/**/*.woff2
+!/frontend/src/i18n/*.json

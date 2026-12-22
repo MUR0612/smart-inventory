@@ -660,3 +660,10 @@ No final gate has been executed by this documentation task.
 
 ## Reconciliation test obligations
 338 planning cases remain the starting inventory, not executed results or a quota. Existing suite-range RTM is not yet exact acceptance-criterion traceability; each slice must link specific cases, levels, gate and evidence before acceptance. Add or refine cases for nullable brand origin, explicit false/zero, incomplete identity, tag deletion revision, same-source/target rejection, concurrent session commit/cancel, restore write exclusion, missing/null Origin and cross-site multipart. Coverage thresholds apply to backend 85%, core 95%, identity 100%, import 90%, frontend 80%, frontend core 90%; enumerate critical branches and module boundaries. Preserve 10k benchmark targets and 50k exploratory scope. No tests executed here.
+
+## Governance amendment AMD-04 (2026-12-22)
+Approved by Frank in DCMS-B1-GOVERNANCE-CLOSEOUT-01. It changes how results are judged, not the planned cases, the golden vectors or the thresholds. Rules: [GOVERNANCE.md](GOVERNANCE.md).
+- Gates are Class A (blocking), B (deliverable after a recorded risk assessment and owner approval) or C (advisory). A failed mandatory functional, integrity or security check is Class A.
+- "Critical branches individually enumerated" (E-01/E-02) becomes a risk-based list of critical behaviors and branches per batch, with unverified scope stated.
+- "Each slice must link specific cases" (E-03, reconciliation obligations) becomes layered traceability: specific cases for security, integrity, core function and major architecture decisions; module or suite level for other engineering decisions.
+- A status never changes because a rule changed: PARTIAL and NOT RUN stay until evidence exists.

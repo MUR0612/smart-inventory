@@ -3,3 +3,12 @@
 *.sql text eol=lf
 *.conf text eol=lf
 Dockerfile text eol=lf
+# Byte-stable on every platform: checksums, golden fixtures and lockfiles.
+*.py text eol=lf
+*.toml text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.lock.txt text eol=lf
+tests/fixtures/** text=auto eol=lf
+*.woff2 binary
+*.xlsx binary

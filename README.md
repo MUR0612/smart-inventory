@@ -1,4 +1,43 @@
-# Smart Inventory
+# DCMS — Diecast Collection Management System
+
+A local web application for a private diecast model collection. In development: the specification is frozen
+([docs/PROGRESS.md](docs/PROGRESS.md)); the API for items, brands, manufacturers and tags works; there are no screens yet.
+
+```bash
+python scripts/init_env.py                    # creates .env with random secrets, never overwrites one
+docker compose build app
+docker compose run --rm migrate               # creates or upgrades the database; repeat after every update
+docker compose up -d --wait                   # http://127.0.0.1:8080/api/v1/system/health
+python scripts/run_tests.py                   # all tests, in a disposable stack with its own MySQL
+bash scripts/check-repo-protection.sh         # ignore rules and build context
+bash scripts/secret-scan.sh                   # Gitleaks
+python scripts/verify_batch.py                # all of the above plus audit, bound to a tree fingerprint
+```
+
+Until the migration has run, the API answers 503. If a migration fails, it says how to continue; MySQL cannot roll back
+schema changes, so take a backup before an upgrade once there is real data.
+
+Two containers run: `app` (FastAPI, published on 127.0.0.1 only) and `db` (MySQL 8.4, not published).
+
+- **There is no login.** Host and Origin checks keep other web sites out, but any program on this computer can use
+  the API. A command-line client must send a matching origin with every write, for example
+  `curl -X POST -H "Origin: http://127.0.0.1:8080" -H "Content-Type: application/json" …`
+- **The database connection is encrypted but the server is not authenticated** (self-signed certificate, not
+  verified). It is protected by the internal Compose network, not against an active man in the middle.
+- Changing a password in `.env` does not change it in an existing database volume.
+- A new migration is `db/migrations/NNN_name.sql` plus two edits: its own `!db/migrations/NNN_name.sql` line in
+  `.dockerignore` and `EXPECTED_SCHEMA_VERSION` in `backend/app/db/schema_version.py`. No other SQL file reaches the
+  image; `check-repo-protection.sh` and the unit tests refuse a missing line.
+
+API contract: [docs/contracts/BATCH1_CONTRACT.md](docs/contracts/BATCH1_CONTRACT.md).
+Test evidence: [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md).
+
+---
+
+# Legacy: Smart Inventory
+
+> Kept for reference. DCMS replaced `scripts/init_env.py`, `.env.example` and `.dockerignore`, so the setup below no
+> longer works from this version. To run the old project, check out commit `24f69cc` in a separate folder.
 
 Cloud Computing course project: a small inventory and order system built as two FastAPI
 services behind an Nginx gateway, with MySQL, Redis, Docker Compose and Kubernetes (local

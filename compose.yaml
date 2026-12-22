@@ -1,0 +1,122 @@
+# DCMS local stack: two services, reachable from this machine only.
+#   python scripts/init_env.py            create .env with fresh random secrets
+#   docker compose build app
+#   docker compose run --rm migrate       create or update the database schema
+#   docker compose up -d --wait
+#
+# The legacy docker-compose.yml is kept for reference and is not part of DCMS.
+name: dcms
+
+services:
+  app:
+    image: dcms-app:local
+    build:
+      context: .
+      target: runtime
+    environment:
+      DCMS_ENV: ${DCMS_ENV:-local}
+      DCMS_PUBLIC_PORT: ${DCMS_HOST_PORT:-8080}
+      DCMS_LOG_LEVEL: ${DCMS_LOG_LEVEL:-INFO}
+      DCMS_DB_HOST: db
+      DCMS_DB_PORT: "3306"
+      DCMS_DB_NAME: ${DCMS_DB_NAME:?run scripts/init_env.py}
+      DCMS_DB_APP_USER: ${DCMS_DB_APP_USER:?run scripts/init_env.py}
+      DCMS_DB_APP_PASSWORD: ${DCMS_DB_APP_PASSWORD:?run scripts/init_env.py}
+    # The bind address is fixed on purpose: DCMS has no login.
+    ports: ["127.0.0.1:${DCMS_HOST_PORT:-8080}:8000"]
+    networks: [edge, data]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+      start_interval: 1s
+    labels:
+      dcms.component: app
+      dcms.environment: ${DCMS_ENV:-local}
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  # One-shot command, never started by "up": docker compose run --rm migrate
+  # It is the only service that knows the migration account.
+  migrate:
+    image: dcms-app:local
+    build:
+      context: .
+      target: runtime
+    profiles: [tools]
+    command: ["python", "-m", "app.migrate"]
+    environment:
+      DCMS_DB_HOST: db
+      DCMS_DB_PORT: "3306"
+      DCMS_DB_NAME: ${DCMS_DB_NAME:?run scripts/init_env.py}
+      DCMS_DB_APP_USER: ${DCMS_DB_APP_USER:?run scripts/init_env.py}
+      DCMS_DB_MIGRATOR_USER: ${DCMS_DB_MIGRATOR_USER:?run scripts/init_env.py}
+      DCMS_DB_MIGRATOR_PASSWORD: ${DCMS_DB_MIGRATOR_PASSWORD:?run scripts/init_env.py}
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    labels:
+      dcms.component: migrate
+      dcms.environment: ${DCMS_ENV:-local}
+
+  db:
+    image: mysql:8.4.13@sha256:76f0358884cb92d9a086d24e5671c38048d3fef40f2588703d73eb55392d6b69
+    command:
+      - --default-time-zone=+00:00
+      - --character-set-server=utf8mb4
+      - --local-infile=0
+      - --skip-name-resolve
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DCMS_DB_ROOT_PASSWORD:?run scripts/init_env.py}
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_DATABASE: ${DCMS_DB_NAME:?run scripts/init_env.py}
+      DCMS_DB_APP_USER: ${DCMS_DB_APP_USER:?run scripts/init_env.py}
+      DCMS_DB_APP_PASSWORD: ${DCMS_DB_APP_PASSWORD:?run scripts/init_env.py}
+      DCMS_DB_MIGRATOR_USER: ${DCMS_DB_MIGRATOR_USER:?run scripts/init_env.py}
+      DCMS_DB_MIGRATOR_PASSWORD: ${DCMS_DB_MIGRATOR_PASSWORD:?run scripts/init_env.py}
+    # No ports: the database is reachable from the internal network only.
+    networks: [data]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init/010-accounts.sh:/docker-entrypoint-initdb.d/010-accounts.sh:ro
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # TCP on purpose: the temporary server used during initialisation has no
+    # networking, so this only succeeds once the accounts exist. Ping reports
+    # success for any running server and needs no password.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    labels:
+      dcms.component: db
+      dcms.environment: ${DCMS_ENV:-local}
+    logging: *logging
+
+networks:
+  edge: {}
+  data:
+    internal: true
+
+volumes:
+  mysql_data: {}

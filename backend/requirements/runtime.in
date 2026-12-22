@@ -1,0 +1,10 @@
+# Direct runtime dependencies. The image installs runtime.lock.txt only.
+# Regenerate with: python scripts/lock_deps.py
+fastapi==0.165.2
+starlette==1.10.0
+uvicorn==0.56.0
+pydantic==2.14.4
+SQLAlchemy==2.1.10
+# >= 1.2.4 is required: 1.2.3 has GHSA-m75w-33c4-7v8q (SQL injection), fixed according to the upstream
+# CHANGELOG of 1.2.4. OSV and the GitHub advisory database did not list this ID on 2026-12-22.
+PyMySQL==1.2.4

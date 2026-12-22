@@ -1,0 +1,201 @@
+"""The migration command, on throw-away databases named dcms_test_*."""
+
+import hashlib
+import shutil
+import threading
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from app import migrate as command
+from app.db.engine import build_engine
+from app.db.migrations import MigrationError, load_migrations, migrate
+from app.db.schema_version import EXPECTED_SCHEMA_VERSION
+from app.db.uow import Database
+from app.services.system import SystemService
+from support import mysql
+
+SHIPPED = Path(__file__).resolve().parents[3] / "db" / "migrations"
+BUSINESS_TABLES = {
+    "countries", "car_brands", "model_manufacturers", "tags", "diecast_models", "collections", "diecast_model_tags",
+}  # fmt: skip
+
+
+@pytest.fixture
+def sandbox(migrator, tmp_path, request):
+    """An empty database, a private copy of the migration files, and helpers for both."""
+
+    class Sandbox:
+        name = "dcms_test_" + hashlib.sha256(request.node.nodeid.encode()).hexdigest()[:12]
+        settings = replace(mysql.migrator_settings(), name=name)
+        files = tmp_path / "migrations"
+        user = mysql.app_settings().user
+
+        def run(self) -> int:
+            engine = build_engine(self.settings)
+            try:
+                return migrate(engine, self.files, self.user)
+            finally:
+                engine.dispose()
+
+        def sql(self, statement, *args):
+            with mysql.raw_connect(self.settings) as connection:
+                return mysql.query(connection, statement, *args)
+
+        def ready(self, expected=EXPECTED_SCHEMA_VERSION):
+            engine = build_engine(replace(mysql.app_settings(), name=self.name))
+            try:
+                state = SystemService(Database(engine), expected).readiness()
+                return state.database, state.schema
+            finally:
+                engine.dispose()
+
+        def registry(self):
+            return self.sql("SELECT version, description, checksum, applied_at FROM schema_migrations ORDER BY version")
+
+    shutil.copytree(SHIPPED, Sandbox.files)
+    mysql.query(migrator, f"DROP DATABASE IF EXISTS {Sandbox.name}")
+    mysql.query(migrator, f"CREATE DATABASE {Sandbox.name} CHARACTER SET utf8mb4")
+    yield Sandbox()
+    mysql.query(migrator, f"DROP DATABASE {Sandbox.name}")
+
+
+@pytest.mark.tc("TC-DB-001", "TC-DB-002", "TC-DB-003", "TC-CAT-001", "TC-CAT-012", "TC-ARC-014")
+def test_fresh_installation_and_repeated_run(sandbox):
+    assert sandbox.ready() == ("up", "mismatch")
+    assert sandbox.run() == EXPECTED_SCHEMA_VERSION == len(load_migrations(SHIPPED))
+    assert sandbox.ready() == ("up", "ok")
+    assert {row[0] for row in sandbox.sql("SHOW TABLES")} == BUSINESS_TABLES | {"schema_migrations"}
+    counts = {table: sandbox.sql(f"SELECT COUNT(*) FROM {table}")[0][0] for table in BUSINESS_TABLES}
+    assert counts == {**dict.fromkeys(BUSINESS_TABLES, 0), "countries": 249}
+    assert sandbox.sql("SELECT COUNT(DISTINCT code) FROM countries") == ((249,),)
+    assert sandbox.sql("SELECT name FROM countries WHERE code IN ('CI', 'JP') ORDER BY code") == (
+        ("Côte d’Ivoire",),
+        ("Japan",),
+    )
+    before = sandbox.registry()
+    for (version, _, checksum, applied_at), path in zip(before, sorted(SHIPPED.iterdir()), strict=True):
+        assert path.name.startswith(f"{version:03}_") and applied_at is not None
+        assert checksum == hashlib.sha256(path.read_bytes()).digest()
+    assert sandbox.run() == 0
+    assert sandbox.registry() == before
+    assert sandbox.sql("SELECT COUNT(*) FROM countries") == ((249,),)
+
+
+@pytest.mark.tc("TC-DB-008")
+def test_upgrade_keeps_existing_data(sandbox):
+    third = sandbox.files / "003_synthetic.sql"
+    sandbox.run()
+    sandbox.sql("INSERT INTO car_brands (name, normalized_name) VALUES ('Synthetic', 'synthetic')")
+    third.write_text("ALTER TABLE car_brands ADD COLUMN zz_note VARCHAR(10) NOT NULL DEFAULT 'new';\n", newline="\n")
+    assert sandbox.run() == 1
+    assert sandbox.sql("SELECT name, zz_note FROM car_brands") == (("Synthetic", "new"),)
+    # This release does not know version 3, so it must not serve the newer schema.
+    assert sandbox.ready() == ("up", "mismatch")
+    assert sandbox.ready(3) == ("up", "ok")
+    third.unlink()
+    with pytest.raises(MigrationError, match="version 3, which this release does not know"):
+        sandbox.run()
+
+
+@pytest.mark.tc("TC-DB-004")
+def test_interrupted_migration_stops_everything(sandbox):
+    # A complete installation first: the application account then has its rights, so
+    # only the unfinished registry row can make the newer build refuse to serve.
+    sandbox.run()
+    assert sandbox.ready() == ("up", "ok")
+    third = sandbox.files / "003_broken.sql"
+    third.write_text("CREATE TABLE zz_half (id INT);\nCREATE TABLE zz_bad (id NONSENSE);\n", newline="\n")
+    with pytest.raises(MigrationError, match="version 3 failed at statement 2 of 2"):
+        sandbox.run()
+    assert sandbox.registry()[2][3] is None
+    # Honest about MySQL: the first statement is still there.
+    assert ("zz_half",) in sandbox.sql("SHOW TABLES")
+    assert sandbox.ready(3) == ("up", "mismatch")
+    third.write_text("CREATE TABLE zz_fine (id INT);\n", newline="\n")
+    with pytest.raises(MigrationError, match="interrupted and may be partly applied"):
+        sandbox.run()
+    assert ("zz_fine",) not in sandbox.sql("SHOW TABLES")
+
+
+@pytest.mark.tc("TC-DB-005", "TC-DB-006")
+@pytest.mark.parametrize(
+    ("damage", "message"),
+    [
+        ("UPDATE schema_migrations SET checksum = REPEAT('x', 32) WHERE version = 1", "version 1 was changed"),
+        ("UPDATE schema_migrations SET version = 9 WHERE version = 2", "version 9, which this release"),
+        ("DELETE FROM schema_migrations WHERE version = 1", "version 1 was never applied"),
+    ],
+)
+def test_unexpected_registry_is_refused(sandbox, damage, message):
+    sandbox.run()
+    sandbox.sql(damage)
+    before = sandbox.registry()
+    (sandbox.files / "003_more.sql").write_text("CREATE TABLE zz_more (id INT);\n", newline="\n")
+    with pytest.raises(MigrationError, match=message):
+        sandbox.run()
+    assert sandbox.registry() == before
+    assert ("zz_more",) not in sandbox.sql("SHOW TABLES")
+
+
+@pytest.mark.tc("TC-DB-005")
+def test_foreign_database_is_left_alone(sandbox):
+    sandbox.sql("CREATE TABLE products (id INT)")
+    with pytest.raises(MigrationError, match="not created by DCMS"):
+        sandbox.run()
+    assert sandbox.sql("SHOW TABLES") == (("products",),)
+
+
+@pytest.mark.tc("TC-DB-007")
+def test_simultaneous_runs_are_serialized(sandbox):
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(sandbox.run())) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert sorted(results) == [0, EXPECTED_SCHEMA_VERSION]
+
+
+@pytest.mark.tc("TC-DB-007")
+def test_busy_lock_changes_nothing(sandbox, monkeypatch):
+    monkeypatch.setattr("app.db.migrations.LOCK_WAIT_SECONDS", 1)
+    with mysql.raw_connect(sandbox.settings) as other:
+        mysql.query(other, "SELECT GET_LOCK(%s, 0)", f"dcms:{sandbox.name}:migrate")
+        with pytest.raises(MigrationError, match="another migration is running"):
+            sandbox.run()
+    assert sandbox.sql("SHOW TABLES") == ()
+
+
+@pytest.mark.tc("TC-SUP-M202-002")
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        ({"001_a.sql": "SELECT 1;\n", "003_c.sql": "SELECT 1;\n"}, "migration 002 is missing"),
+        ({"001_a.sql": "SELECT 1;\n", "notes.txt": ""}, "not a valid migration file name"),
+        ({"001_a.sql": "SELECT 1;\r\n"}, "LF line endings"),
+        ({"001_a.sql": "SELECT 1"}, "must end with a semicolon"),
+        ({}, "no migration files"),
+    ],
+)
+def test_invalid_files(tmp_path, files, message):
+    for name, content in files.items():
+        (tmp_path / name).write_bytes(content.encode())
+    with pytest.raises(MigrationError, match=message):
+        load_migrations(tmp_path)
+
+
+@pytest.mark.tc("TC-DB-004")
+def test_command_exit_codes(sandbox, monkeypatch, logs):
+    monkeypatch.setattr(command, "configure_logging", lambda level: None)
+    monkeypatch.setenv("DCMS_DB_NAME", sandbox.name)
+    assert command.main(sandbox.files) == 0
+    sandbox.sql("UPDATE schema_migrations SET applied_at = NULL WHERE version = 2")
+    assert command.main(sandbox.files) == 1
+    assert "interrupted" in logs[-1]
+    monkeypatch.setenv("DCMS_DB_PORT", "1")
+    assert command.main(sandbox.files) == 1
+    monkeypatch.setenv("DCMS_DB_MIGRATOR_PASSWORD", "CHANGE_ME")
+    assert command.main(sandbox.files) == 78
+    assert "CHANGE_ME" not in "".join(logs)

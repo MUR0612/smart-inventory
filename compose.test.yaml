@@ -1,0 +1,59 @@
+# Added to compose.yaml by scripts/run_tests.py. Every resource gets the run ID
+# as a label; cleanup refuses to touch anything that does not carry it.
+x-labels: &labels
+  dcms.owner: test
+  dcms.run_id: ${DCMS_TEST_RUN_ID:?use scripts/run_tests.py}
+
+services:
+  app:
+    image: dcms-app:test-${DCMS_TEST_RUN_ID}
+    build: { labels: *labels }
+    labels: *labels
+    restart: "no"
+  migrate:
+    image: dcms-app:test-${DCMS_TEST_RUN_ID}
+    build: { labels: *labels }
+    labels: *labels
+  db:
+    labels: *labels
+    restart: "no"
+    volumes:
+      - ./tests/backend/support/020-sandbox.sh:/docker-entrypoint-initdb.d/020-sandbox.sh:ro
+  tests:
+    image: dcms-tests:test-${DCMS_TEST_RUN_ID}
+    profiles: [tests]
+    build:
+      context: .
+      target: test
+      labels: *labels
+    labels: *labels
+    networks: [edge, data]
+    working_dir: /src
+    cap_drop: [ALL]
+    environment:
+      DCMS_ENV: test
+      DCMS_TEST_RUN_ID: ${DCMS_TEST_RUN_ID}
+      DCMS_EVIDENCE_DIR: /evidence
+      DCMS_PUBLIC_PORT: ${DCMS_HOST_PORT}
+      DCMS_DB_HOST: db
+      DCMS_DB_NAME: ${DCMS_DB_NAME}
+      DCMS_DB_APP_USER: ${DCMS_DB_APP_USER}
+      DCMS_DB_APP_PASSWORD: ${DCMS_DB_APP_PASSWORD}
+      DCMS_DB_MIGRATOR_USER: ${DCMS_DB_MIGRATOR_USER}
+      DCMS_DB_MIGRATOR_PASSWORD: ${DCMS_DB_MIGRATOR_PASSWORD}
+      COVERAGE_FILE: /tmp/.coverage
+    volumes:
+      - ./backend/app:/src/backend/app:ro
+      - ./tests/backend:/src/tests/backend:ro
+      - ./db/migrations:/src/db/migrations:ro
+      - ./tests/fixtures:/src/tests/fixtures:ro
+      - ./pyproject.toml:/src/pyproject.toml:ro
+      - ./.dockerignore:/src/.dockerignore:ro
+      - ${DCMS_EVIDENCE_HOST:?use scripts/run_tests.py}:/evidence
+
+networks:
+  edge: { labels: *labels }
+  data: { labels: *labels }
+
+volumes:
+  mysql_data: { labels: *labels }

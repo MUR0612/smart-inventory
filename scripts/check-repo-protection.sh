@@ -1,61 +1,135 @@
 #!/usr/bin/env bash
 # Verifies .gitignore and .dockerignore with synthetic files only.
 #   bash scripts/check-repo-protection.sh
-# Needs docker and a local redis:7.4-alpine image (used only as a small base).
+# The first build-context test works on a temporary copy. The second one puts
+# synthetic SQL files into this folder, builds the application the normal way,
+# and removes the files and the image it created. It never opens or overwrites an
+# existing file. Do not run it while the test suite is running. Needs docker.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+export LC_ALL=C.UTF-8
 fail=0
+# Prints those of the given paths that Git ignores, sorted.
+matching() { printf '%s\0' "$@" | { git check-ignore --no-index -z --stdin || [[ $? -eq 1 ]]; } | tr '\0' '\n' | sort; }
 
 echo "== .gitignore: must be ignored"
 ignored=(list.xls list.XLSX list.XlSx list.csv LIST.CSV list.Tsv a/b/list.ods 模型清單.xlsx
   backup.sql DUMP.SQL dump.sql.gz x.Dump x.BAK x.backup x.db x.SQLite3 volume.TAR.GZ x.7z x.Zip app.LOG
-  .env .ENV .env.local prod.Env .env.credentials key.PEM
+  .env .ENV .env.local prod.Env .env.credentials key.PEM secrets/token.txt .secrets/token
   backups/a.json Imports/a.json exports/a.json data/a.json private/a.json private-data/a.json runtime/a.json
-  frontend/data/a.json db/dump.sql db/migrations/dump.sql tests/fixtures/real.csv tests/dump.sql)
-for p in "${ignored[@]}"; do
-  git check-ignore -q --no-index "$p" || { echo "FAIL not ignored: $p"; fail=1; }
-done
+  frontend/data/a.json db/dump.sql db/migrations/dump.sql tests/fixtures/real.csv tests/dump.sql
+  backend/app/list.csv backend/app/data/a.json backend/app/exports/list.xlsx backend/app/.env backend/app/notes.txt
+  backend/app/core/__pycache__/x.pyc backend/app/__pycache__/x.py frontend/src/data/models.json
+  frontend/src/list.csv frontend/src/.env.local frontend/node_modules/x/index.js frontend/dist/index.html
+  frontend/coverage/index.html test-evidence/run/junit.xml .coverage playwright-report/index.html)
+missed="$(comm -13 <(matching "${ignored[@]}") <(printf '%s\n' "${ignored[@]}" | sort))"
+[[ -z "$missed" ]] || { echo "FAIL not ignored:"; echo "$missed"; fail=1; }
 echo "checked ${#ignored[@]} paths"
 
 echo "== .gitignore: must stay trackable"
 allowed=(.env.example db/migrate.py db/migrations/001_init.sql tests/upgrade/legacy_compose.sql
   tests/upgrade/legacy_k8s.sql tests/fixtures/synthetic_models.csv tests/fixtures/synthetic_models.xlsx
-  tests/fixtures/synthetic_seed.sql frontend/app.js docs/notes.md)
-for p in "${allowed[@]}"; do
-  if git check-ignore -q --no-index "$p"; then echo "FAIL wrongly ignored: $p"; fail=1; fi
-done
+  tests/fixtures/synthetic_seed.sql frontend/app.js docs/notes.md
+  backend/app/main.py backend/app/data/loader.py backend/app/exports/writer.py backend/app/runtime/x.py
+  backend/requirements/runtime.lock.txt db/init/010-accounts.sh compose.yaml Dockerfile pyproject.toml
+  frontend/src/main.tsx frontend/src/data/hooks.ts frontend/src/exports/Page.tsx frontend/src/i18n/zh-TW.json
+  tests/backend/unit/test_config.py)
+wrong="$(matching "${allowed[@]}")"
+[[ -z "$wrong" ]] || { echo "FAIL wrongly ignored:"; echo "$wrong"; fail=1; }
 echo "checked ${#allowed[@]} paths"
 
 tracked_ignored="$(git ls-files -ci --exclude-standard)"
 [[ -z "$tracked_ignored" ]] || { echo "FAIL tracked files match ignore rules:"; echo "$tracked_ignored"; fail=1; }
 
-echo "== .dockerignore: build context"
-canaries=(frontend/synthetic_private.XLSX frontend/synthetic_private.json frontend/synthetic_dir/list.csv
-  inventory-service/app/synthetic_private.csv order-service/app/synthetic_private.env
-  shared/smart_shared/synthetic_private.sql db/synthetic_private.dump synthetic_private.xlsx)
-for p in "${canaries[@]}"; do
-  [[ ! -e "$p" ]] || { echo "refusing to overwrite existing file: $p"; exit 1; }
-done
+echo "== .dockerignore: approved migrations"
+approved="$(tr -d '\r' < .dockerignore | sed -n 's#^!\(db/migrations/[^*?]*\.sql\)$#\1#p' | sort)"
+present="$(git ls-files --cached --others --exclude-standard -- 'db/*.sql' | sort)"
+if [[ -z "$approved" || "$approved" != "$present" ]]; then
+  echo "FAIL approved in .dockerignore (<) differs from the SQL files under db/ that Git would take (>):"
+  diff <(echo "$approved") <(echo "$present") || true
+  fail=1
+fi
+echo "approved: $(wc -l <<<"$approved")"
+
+# Exactly what the image may be built from.
+expected="$( { git ls-files --cached --others --exclude-standard -- 'backend/app/*.py' \
+  backend/requirements/runtime.lock.txt backend/requirements/dev.lock.txt; echo "$approved"; } | sort)"
+# Listed from inside the stream, so the names are exactly what a COPY could see.
+build_context() {
+  printf 'FROM scratch\nCOPY . /\n' | (cd "$1" && docker build -q -f - --output type=tar,dest=- .) \
+    | tar -tf - | grep -v '/$' | sed 's#^\./##' | sort
+}
+
+echo "== .dockerignore: build context of a temporary copy"
+work="$(mktemp -d)"
+run_id="$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
+image="dcms-app:canary-$run_id"
+created=()
 cleanup() {
-  rm -f "${canaries[@]}"
-  rmdir frontend/synthetic_dir 2>/dev/null || true
-  docker image rm dcms-ctx-probe >/dev/null 2>&1 || true
+  if ((${#created[@]})); then rm -f -- "${created[@]}"; fi
+  docker image rm "$image" >/dev/null 2>&1 || true
+  rm -rf "$work" "${private:-}"
 }
 trap cleanup EXIT
-mkdir -p frontend/synthetic_dir
-for p in "${canaries[@]}"; do echo "synthetic canary" > "$p"; done
+git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | tar -xf - -C "$work"
+canaries=(.env .env.local synthetic_private.xlsx synthetic_backup.sql.gz db/synthetic_private.dump
+  backend/.env backend/synthetic_private.csv backend/app/.env backend/app/synthetic_private.XLSX
+  backend/app/synthetic_private.json backend/app/data/synthetic_list.csv backend/app/core/synthetic_key.pem
+  backend/requirements/synthetic_notes.txt frontend/synthetic_private.json secrets/synthetic_token
+  .git/synthetic_config tests/fixtures/synthetic_private.csv)
+for p in "${canaries[@]}"; do mkdir -p "$work/$(dirname "$p")"; echo "synthetic canary" > "$work/$p"; done
 
-printf 'FROM redis:7.4-alpine\nCOPY . /ctx\n' | docker build -q -t dcms-ctx-probe -f - . >/dev/null
-context="$(docker run --rm --entrypoint sh dcms-ctx-probe -c 'cd /ctx && find . -type f | sed "s#^\./##"' | tr -d '\r' | sort)"
-echo "files in context: $(wc -l <<<"$context")"
+context="$(build_context "$work")"
+echo "files in context: $(wc -l <<<"$context"), canaries placed: ${#canaries[@]}"
+if [[ -z "$context" || "$context" != "$expected" ]]; then
+  echo "FAIL context (<) differs from the expected source files (>):"
+  diff <(echo "$context") <(echo "$expected") || true
+  fail=1
+fi
 
-if grep -q synthetic_ <<<"$context"; then echo "FAIL canary reached the build context:"; grep synthetic_ <<<"$context"; fail=1; fi
-untracked="$(comm -23 <(echo "$context") <(git ls-files | sort))"
-[[ -z "$untracked" ]] || { echo "FAIL untracked files in context:"; echo "$untracked"; fail=1; }
-required="$(git ls-files 'shared/smart_shared/*.py' 'inventory-service/app/*.py' 'order-service/app/*.py' \
-  'frontend/*' db/migrate.py db/requirements.lock.txt 'gateway/*.conf' '*-service/requirements.lock.txt' | sort)"
-missing="$(comm -13 <(echo "$context") <(echo "$required"))"
-[[ -z "$missing" ]] || { echo "FAIL required files missing from context:"; echo "$missing"; fail=1; }
+echo "== .dockerignore: normal build of this folder"
+marker="dcms-synthetic-canary-$run_id"
+real=(db/synthetic_private_dump.sql db/init/synthetic_private_dump.sql db/migrations/synthetic_private_dump.sql
+  db/migrations/999_synthetic_private_dump.sql backend/app/synthetic_private_dump.sql)
+for p in "${real[@]}"; do
+  [[ ! -e "$p" ]] || { echo "refusing to touch the existing file $p"; exit 2; }
+  (set -o noclobber; echo "-- $marker" > "$p")
+  created+=("$p")
+done
+for p in db/synthetic_private_dump.sql db/migrations/synthetic_private_dump.sql; do
+  git check-ignore -q "$p" && [[ -z "$(git ls-files -- "$p")" ]] || { echo "FAIL $p is not ignored and untracked"; fail=1; }
+done
+
+context="$(build_context .)"
+if [[ "$context" != "$expected" ]]; then
+  echo "FAIL context of this folder (<) differs from the expected source files (>):"
+  diff <(echo "$context") <(echo "$expected") || true
+  fail=1
+fi
+
+private="$(mktemp -d)"
+hp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
+for name in DB_NAME DB_APP_USER DB_APP_PASSWORD DB_MIGRATOR_USER DB_MIGRATOR_PASSWORD DB_ROOT_PASSWORD; do
+  echo "DCMS_$name=unused"
+done > "$private/env"
+printf 'services:\n  app:\n    image: %s\n    build: { labels: { dcms.owner: test, dcms.run_id: "%s" } }\n' \
+  "$image" "$run_id" > "$private/override.yaml"
+docker compose -p "dcms-canary-$run_id" --env-file "$(hp "$private/env")" -f compose.yaml \
+  -f "$(hp "$private/override.yaml")" build -q app >/dev/null
+
+# Every file of the image is searched by name and, for the application, by content.
+inside="$(docker run --rm --network none --user 0 "$image" sh -c "
+  ls /srv/migrations | sed 's#^#db/migrations/#'
+  find / -xdev -name '*synthetic_private*'
+  grep -rl '$marker' /srv /tmp || true
+  python -c 'from pathlib import Path; from app.db.migrations import load_migrations; print(\"loaded\", len(load_migrations(Path(\"/srv/migrations\"))))' 2>/dev/null || echo 'migrations not loadable'")"
+wanted="$approved"$'\n'"loaded $(wc -l <<<"$approved")"
+if [[ "$inside" != "$wanted" ]]; then
+  echo "FAIL image content (<) differs from the approved migrations (>):"
+  diff <(echo "$inside") <(echo "$wanted") || true
+  fail=1
+fi
+echo "canaries in this folder: ${#real[@]}, image checked: $image"
 
 [[ $fail -eq 0 ]] && echo "repository protection: OK" || { echo "repository protection: FAILED"; exit 1; }

@@ -1,0 +1,323 @@
+"""Request and response shapes (contract CP-5).
+
+Requests are strict: no unknown fields and no conversion between types. Item IDs
+and revisions are 64-bit, which JavaScript numbers cannot hold, so they travel as
+decimal strings and are plain integers inside the application.
+"""
+
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    StringConstraints,
+    WithJsonSchema,
+)
+from pydantic_core import PydanticCustomError
+
+from app.services.identity import normalize_text
+from app.services.text import InvalidText, clean_line, clean_notes
+
+MAX_INT = 2**32 - 1
+MAX_BIGINT = 2**64 - 1
+NOTES_LENGTH = 10_000
+NORMALIZED_NAME_LENGTH = 200
+
+
+def _number(limit: int):
+    def convert(value: str) -> int:
+        number = int(value)
+        if number > limit:
+            raise PydanticCustomError("less_than_equal", "The number is too large")
+        return number
+
+    return AfterValidator(convert)
+
+
+# Declared as text, delivered to the application as int.
+BigId = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,19}$"), _number(MAX_BIGINT)]
+PathId = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,9}$"), _number(MAX_INT)]
+CatalogId = Annotated[int, Field(ge=1, le=MAX_INT)]
+Quantity = Annotated[int, Field(ge=0, le=MAX_INT)]
+Year = Annotated[int, Field(ge=1000, le=9999)]
+Category = Literal["road", "tuned", "race", "police", "emergency", "commercial", "concept", "other"]
+
+
+def _text(limit: int, clean=clean_line, required: bool = False):
+    def check(value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            cleaned = clean(value)
+        except InvalidText:
+            raise PydanticCustomError("invalid_characters", "The text contains control characters") from None
+        if cleaned is None and required:
+            raise PydanticCustomError("blank", "The text must not be blank")
+        if cleaned is not None and len(cleaned) > limit:
+            raise PydanticCustomError("string_too_long", "The text is too long", {"max_length": limit})
+        return cleaned
+
+    # The limit applies after cleaning, so it is documentation here and enforced above.
+    return Annotated[
+        str if required else str | None, AfterValidator(check), Field(json_schema_extra={"maxLength": limit})
+    ]
+
+
+def _name_fits(value: str | None) -> str | None:
+    """Unicode normalization can make a name longer than the column for it."""
+    if value is not None and len(normalize_text(value) or "") > NORMALIZED_NAME_LENGTH:
+        raise PydanticCustomError("string_too_long", "The text is too long", {"max_length": NORMALIZED_NAME_LENGTH})
+    return value
+
+
+ModelName = _text(150, required=True)
+EntryName = Annotated[_text(100, required=True), AfterValidator(_name_fits)]
+Text20, Text50, Text100, Text150, Text200 = (_text(limit) for limit in (20, 50, 100, 150, 200))
+Notes = _text(NOTES_LENGTH, clean_notes)
+
+
+def _unique(values: list[int]) -> list[int]:
+    if len(set(values)) != len(values):
+        raise PydanticCustomError("not_unique", "The list contains a value twice")
+    return values
+
+
+TagIds = Annotated[list[CatalogId], Field(max_length=50), AfterValidator(_unique)]
+
+
+def _hide_defaults(schema: dict[str, Any]) -> None:
+    """``= None`` on a field that does not accept null only means "may be omitted"."""
+    for field in schema.get("properties", {}).values():
+        if field.get("default", ...) is None and {"type": "null"} not in field.get("anyOf", []):
+            del field["default"]
+
+
+class Request(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, json_schema_extra=_hide_defaults)
+
+    def sent(self, *without: str) -> dict[str, Any]:
+        """Only the fields that the client really sent."""
+        return {name: getattr(self, name) for name in self.model_fields_set if name not in without}
+
+
+# --- requests
+
+
+class IdentityInput(Request):
+    car_brand_id: CatalogId
+    model_manufacturer_id: CatalogId
+    model_name: ModelName
+    generation: Text50 = None
+    vehicle_variant: Text150 = None
+    vehicle_year: Year | None = None
+    tuner: Text100 = None
+    product_series: Text100 = None
+    product_code: Text100 = None
+    scale_denominator: Annotated[int, Field(ge=1, le=65535)] | None = None
+    color: Text100 = None
+    livery: Text200 = None
+    race_number: Text20 = None
+    edition: Text150 = None
+    is_customized: bool = False
+
+
+class DuplicateCheck(IdentityInput):
+    exclude_model_id: BigId | None = None
+
+
+class InitialState(Request):
+    owned_quantity: Quantity = 0
+    preorder_quantity: Quantity = 0
+    is_wishlist: bool = False
+    notes: Notes = None
+
+
+class ItemCreate(IdentityInput):
+    market_country_id: CatalogId | None = None
+    vehicle_category: Category | None = None
+    release_year: Year | None = None
+    customization_notes: Notes = None
+    collection: InitialState = Field(default_factory=InitialState)
+    tag_ids: TagIds = Field(default_factory=list)
+    confirmed_duplicate_ids: list[BigId] = Field(default_factory=list)
+
+
+class StatePatch(Request):
+    """Quantities and the wishlist flag have their own operations."""
+
+    notes: Notes = None
+
+
+class ItemPatch(ItemCreate):
+    """An omitted field stays as it is; null clears an optional one.
+
+    Required fields may be omitted here (their default is never used) but not set to null.
+    """
+
+    expected_revision: BigId
+    car_brand_id: CatalogId = None
+    model_manufacturer_id: CatalogId = None
+    model_name: ModelName = None
+    is_customized: bool = None
+    collection: StatePatch = None
+    tag_ids: TagIds = None
+
+
+class EntryCreate(Request):
+    name: EntryName
+
+
+class BrandCreate(EntryCreate):
+    origin_country_id: CatalogId | None = None
+
+
+UTC_PATTERN = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}Z$"
+
+
+def _to_datetime(value: str) -> datetime:
+    try:
+        return datetime.fromisoformat(value.removesuffix("Z"))
+    except ValueError:
+        raise PydanticCustomError("datetime_parsing", "The time does not exist") from None
+
+
+# Declared as text, delivered to the application as naive UTC, which is what MySQL stores.
+Timestamp = Annotated[str, StringConstraints(pattern=UTC_PATTERN), AfterValidator(_to_datetime)]
+
+
+class EntryPatch(Request):
+    expected_updated_at: Timestamp
+    name: EntryName = None
+
+
+class BrandPatch(EntryPatch):
+    origin_country_id: CatalogId | None = None
+
+
+# --- responses
+
+BigIdOut = Annotated[
+    int, PlainSerializer(str), WithJsonSchema({"type": "string", "pattern": "^[1-9][0-9]{0,19}$", "examples": ["7"]})
+]
+TimestampOut = Annotated[
+    datetime,
+    PlainSerializer(lambda value: value.isoformat(timespec="microseconds") + "Z"),
+    WithJsonSchema({"type": "string", "format": "date-time", "examples": ["2026-12-22T06:00:00.123456Z"]}),
+]
+
+
+class Country(BaseModel):
+    id: int
+    code: str
+    name: str
+
+
+class CountryList(BaseModel):
+    items: list[Country]
+    total: int
+
+
+class Entry(BaseModel):
+    id: int
+    name: str
+    model_count: int
+    created_at: TimestampOut
+    updated_at: TimestampOut
+
+
+class EntryList(BaseModel):
+    items: list[Entry]
+    total: int
+
+
+class Brand(Entry):
+    origin_country_id: int | None
+
+
+class BrandList(BaseModel):
+    items: list[Brand]
+    total: int
+
+
+class Label(BaseModel):
+    id: int
+    name: str
+
+
+class BrandLabel(Label):
+    origin_country: Country | None
+
+
+class State(BaseModel):
+    owned_quantity: int
+    preorder_quantity: int
+    is_wishlist: bool
+    notes: str | None
+
+
+class ItemDetail(BaseModel):
+    id: BigIdOut
+    revision: BigIdOut
+    car_brand: BrandLabel
+    model_manufacturer: Label
+    model_name: str
+    generation: str | None
+    vehicle_variant: str | None
+    vehicle_year: int | None
+    market_country: Country | None
+    vehicle_category: Category | None
+    tuner: str | None
+    product_series: str | None
+    product_code: str | None
+    scale_denominator: int | None
+    edition: str | None
+    release_year: int | None
+    color: str | None
+    livery: str | None
+    race_number: str | None
+    is_customized: bool
+    customization_notes: str | None
+    collection: State
+    tags: list[Label]
+    created_at: TimestampOut
+    updated_at: TimestampOut
+
+
+class Pagination(BaseModel):
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+class ItemList(BaseModel):
+    items: list[ItemDetail]
+    pagination: Pagination
+
+
+class DuplicateMatch(BaseModel):
+    id: str
+    revision: str
+    model_name: str
+    reasons: list[Literal["SAME_PRODUCT_CODE", "COMPATIBLE_DETAILS"]]
+    differing_fields: list[str]
+
+
+class DuplicateReport(BaseModel):
+    result: Literal["exact", "potential", "new"]
+    match_ids: list[str]
+    matches: list[DuplicateMatch]
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any]
+
+
+class ErrorEnvelope(BaseModel):
+    error: ErrorBody
