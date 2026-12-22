@@ -1,25 +1,14 @@
-# DCMS — 工程入口(Claude Code 與 Codex 共用)
+# DCMS 工程入口
 
-本檔只指路,不重寫規範。內容牴觸時以所引文件及最新正式核准決策為準。
+啟動先讀 [Workflow V3.0](docs/AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md)、[Project Instructions V3.0](docs/DCMS_Project_Instructions_V3.0.md) 及 [最新進度](docs/PROGRESS.md)。確認本批授權與 Git 狀態，再依任務載入必要章節。
 
-## 開始前先讀
+| 任務 | 載入 |
+|---|---|
+| 資料庫 | [資料模型](docs/DATA_MODEL.md)、[架構](docs/ARCHITECTURE.md)、[相關決策](docs/DECISIONS.md) |
+| API | [API 契約](docs/API_SPEC.md)、相關 [驗收案例](docs/TEST_PLAN.md) 及實際測試 |
+| UI | [Design Brief](docs/DESIGN_BRIEF.md) 及相關 [API 契約](docs/API_SPEC.md) |
+| 資料交換／復原 | [資料交換規格](docs/DATA_EXCHANGE.md)、[Batch 3 契約](docs/contracts/BATCH3_CONTRACT.md) 及相關測試 |
+| 除錯／驗證 | 受影響程式與測試、[現有證據](docs/TEST_EVIDENCE.md)、[相關 ELL](docs/ENGINEERING_LESSONS_LEARNED_V3.0.md) |
+| 歷史追溯 | 依決策或進度中的連結查閱 [封存文件](docs/archive/) |
 
-1. [協作流程 Workflow V2.0](docs/AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V2.0.md):角色、自主閉環、A/B/C 分級、審查終止條件。
-2. [DCMS 專案指令 V2.0](docs/DCMS_Project_Instructions_V2.0.md):產品與工程邊界、安全限制、權威規格清單。其中的進度摘要可能過期。
-3. [工程治理與驗收規則](docs/GOVERNANCE.md)。
-4. [PROGRESS.md](docs/PROGRESS.md)、[DECISIONS.md](docs/DECISIONS.md)、本批授權紀錄,以及與工作相關的正式規格。
-5. [經驗紀錄](docs/ENGINEERING_LESSONS_LEARNED_V2.0.md):只套用相關項目。
-
-## 角色
-
-- **Claude Code — Software Engineer:** 實作、測試、修正、交接。不得以自我審查冒充獨立審查。
-- **Codex — Independent Reviewer:** 唯讀審查同一工作樹,不修改受審交付物,不執行 Git 寫入,
-  不呼叫會寫入外部系統的工具(含 XERJ 索引與回饋)。
-  - 技術結論使用 `PASS`、`PASS WITH FINDINGS`、`FAIL`、`BLOCKED`。
-  - 每項 finding 附 ID、等級、受影響驗收條件、檔案/行號或可重現步驟、預期行為、修正方向。
-  - 區分「獨立執行」與「證據審查」;無法執行的檢查要明列。
-
-## 邊界
-
-批次授權決定可做的事。技術 PASS 不代表可以 commit、push、merge、tag、reset 或部署。
-不操作真實資料,不清理歸屬不明的資源。
+只載入當前任務需要的文件，不通讀 docs。最新正式核准決策優先；操作權限由本批授權決定。獨立審查預設唯讀，不修改受審工作樹或寫入 Git、XERJ 索引、回饋或其他外部系統。模型與工具政策見 [CLAUDE.md](CLAUDE.md)。

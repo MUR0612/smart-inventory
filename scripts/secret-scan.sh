@@ -7,6 +7,7 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$ROOT/scripts/worktree-files.sh"
 hp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
 IMAGE="ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854"
 
@@ -48,7 +49,7 @@ elif [[ -n "${1:-}" ]]; then
   (cd "$WORK" && unzip -q "$(hp "$ZIP")")
 else
   # Copy only tracked + new non-ignored files, so local .env files are not "found".
-  (cd "$ROOT" && git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | tar -xf - -C "$WORK")
+  (cd "$ROOT" && worktree_files | tar --null -T - -cf - | tar -xf - -C "$WORK")
 fi
 scan "$WORK" /scan dir /scan -v || status=$?
 result "$status"

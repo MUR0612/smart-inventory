@@ -16,7 +16,7 @@ Do not modify files, run Git write commands, or use tools that write to external
 ```
 
 其後附上交接內容:批次 ID、目標、基準與工作樹指紋、授權與排除範圍、驗收條件、證據路徑、已知限制
-(Workflow §6)。不要放入秘密或真實資料。審查前後比對工作樹,確認沒有被寫入。
+([Workflow V3.0 §9](docs/AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md#9-精簡交接及版本採用))。不要放入秘密或真實資料。審查前後比對工作樹,確認沒有被寫入。
 
 **修正與複審:**
 
@@ -24,7 +24,7 @@ Do not modify files, run Git write commands, or use tools that write to external
 - 針對性複審用原 Codex thread:提示開頭改為 `--wait --resume`,並要求 `--resume-last`、維持唯讀,
   只審未關閉 findings、新 diff 與相關回歸。兩次之間不插入其他 Codex task。
 - 原 thread 無法接續時,改用 `--fresh` 附上原 findings,並在報告中註明。
-- 同一 finding 最多兩輪。無進展、超出授權或屬重大決策時停止並升級(Workflow §5.5、§7)。
+- 同一 finding 最多兩輪。無進展、超出授權或屬重大決策時停止並升級(Workflow V3.0 §6、§7)。
 - 驗收條件符合即結束,不追加審查。
 
 **不啟用:** Stop Review Gate 維持關閉;未經核准不新增 hook 或協調器。

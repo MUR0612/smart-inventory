@@ -2,7 +2,7 @@
 Date: 2026-12-22 | DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Includes Phase 1F.5.3 owner-approved reconciliation.
 
 ## Authority
-Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/tests; Claude Design designs visuals. Sources: owner-approved ADR titles, project instructions, Phase 1A reports. ADR-001–143 and approved reconciliation A–E govern this package. Unapproved detailed elaborations remain review items; conflicts must be escalated. No major architecture, data migration or destructive changes without Frank; dependencies follow GOVERNANCE.md §2 (GOV-02, 2026-12-22). Only synthetic test data.
+Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/tests; Claude Design designs visuals. Sources: owner-approved ADR titles, project instructions, Phase 1A reports. ADR-001–143 and approved reconciliation A–E govern this package. Unapproved detailed elaborations remain review items; conflicts must be escalated. No major architecture, data migration or destructive changes without Frank; dependencies follow [Workflow V3.0 §8](AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md#8-依賴資料與安全) (GOV-02). Only synthetic test data.
 
 | ID | Requirement and acceptance outcome |
 |---|---|

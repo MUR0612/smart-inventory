@@ -140,7 +140,7 @@ kubectl -n smart-inventory wait --for=condition=ready pod/mysql-0 --timeout=300s
 
 Create a product before deleting the pod and check it is still there afterwards.
 
-Recorded results from a local k3s run are in [docs/STATUS.md](../docs/STATUS.md). Nothing has
+Recorded results from a local k3s run are in [archived STATUS.md](../docs/archive/STATUS.md). Nothing has
 been verified on GKE yet.
 
 ## Cleanup

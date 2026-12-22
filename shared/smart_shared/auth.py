@@ -8,7 +8,7 @@
   gateway strips that header from browser requests.
 
 This is not a full IAM system: there is no user database, no token
-revocation list and no MFA. See docs/SECURITY.md for the limits.
+revocation list and no MFA. See docs/archive/SECURITY.md for the limits.
 """
 import hmac
 import time

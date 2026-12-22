@@ -111,7 +111,7 @@ def delete_product(product_id: int, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         # FKs from order_items / stock_reservation_items protect history. This is
-        # the shared-database coupling documented in docs/architecture.md.
+        # the shared-database coupling documented in docs/archive/LEGACY_ARCHITECTURE.md.
         db.rollback()
         raise HTTPException(status_code=409, detail="Product is referenced by orders or reservations")
     cache.invalidate_products()
