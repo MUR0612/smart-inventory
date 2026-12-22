@@ -1,7 +1,7 @@
 """Operations on two items at once: merge and customize (DATA_MODEL, lock order CP-3).
 
 Each has a preview that writes nothing and a commit. The preview returns a
-confirmation: a digest of the revisions of both items and every chosen value.
+confirmation: a digest of the versions of both items and every chosen value.
 The commit must send it back with exactly those values, and repeats all checks
 under locks. The digest has no secret: it keeps a commit and its preview
 together, it does not prove that a person looked.
@@ -44,14 +44,20 @@ def _digest(operation: str, values: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _version(row: dict[str, Any]) -> list[Any]:
+    """Which state of an item was seen. After a restore the same revision can come again with other content, but not
+    with the same time."""
+    return [row["id"], row["revision"], row["updated_at"].isoformat()]
+
+
 def _merge_digest(
-    revisions: dict[int, int], source_id: int, target_id: int, state: dict[str, Any], tag_ids: Collection[int]
+    source: dict[str, Any], target: dict[str, Any], state: dict[str, Any], tag_ids: Collection[int]
 ) -> str:
     return _digest(
         "merge",
         {
-            "source": [source_id, revisions[source_id]],
-            "target": [target_id, revisions[target_id]],
+            "source": _version(source),
+            "target": _version(target),
             "collection": state,
             "tag_ids": sorted(tag_ids),
         },
@@ -59,15 +65,15 @@ def _merge_digest(
 
 
 def _customize_digest(
-    source_id: int,
-    source_revision: int,
+    source: dict[str, Any],
     quantity: int,
-    target: tuple[int, int] | None = None,
+    target: dict[str, Any] | None = None,
     new: "NewTarget | None" = None,
 ) -> str:
     # confirmed_duplicate_ids is left out: it answers a question of the preview, and is checked again under lock.
     described = None if new is None else [new.fields, new.notes, sorted(new.tag_ids)]
-    values = {"source": [source_id, source_revision], "quantity": quantity, "target": target, "new_target": described}
+    seen = target and _version(target)
+    values = {"source": _version(source), "quantity": quantity, "target": seen, "new_target": described}
     return _digest("customize", values)
 
 
@@ -115,8 +121,7 @@ class MutationService(CollectionService):
             chosen_tags = union if tag_ids is None else tag_ids
             confirmation = None  # nothing to confirm while the values cannot be committed
             if len(chosen_tags) <= MAX_TAGS and (state is not None or not defaults.overflows):
-                revisions = {source_id: source["revision"], target_id: target["revision"]}
-                confirmation = _merge_digest(revisions, source_id, target_id, state or proposed, chosen_tags)
+                confirmation = _merge_digest(source, target, state or proposed, chosen_tags)
             return {
                 "source": self._detail(connection, source_id),
                 "target": self._detail(connection, target_id),
@@ -144,7 +149,7 @@ class MutationService(CollectionService):
         with self._database.write() as tx:
             rows = self._read_both(tx.connection, expected)
             self._lock_pair(OrderedLocks(tx.connection), rows, expected, tag_ids)
-            _require_previewed(confirmation, _merge_digest(expected, source_id, target_id, state, tag_ids))
+            _require_previewed(confirmation, _merge_digest(rows[source_id], rows[target_id], state, tag_ids))
             linked, wanted = repository.tag_ids(tx.connection, target_id), set(tag_ids)
             repository.change_model(tx.connection, target_id, {})
             repository.change_state(tx.connection, target_id, state)
@@ -178,9 +183,7 @@ class MutationService(CollectionService):
                 _require_customized(target)
                 preview["target"] = self._detail(connection, target_id)
                 preview["target_owned_after"] = add_owned(state_of(target), quantity).owned_quantity
-                preview["confirmation"] = _customize_digest(
-                    source_id, source["revision"], quantity, target=(target_id, target["revision"])
-                )
+                preview["confirmation"] = _customize_digest(source, quantity, target=target)
             else:
                 for field, kind in (("car_brand_id", "car_brands"), ("model_manufacturer_id", "model_manufacturers")):
                     if not catalog.entries(connection, kind, new.fields[field]):
@@ -192,7 +195,7 @@ class MutationService(CollectionService):
                 report = self._find_duplicates(connection, identity_of(new.fields), None)
                 preview["duplicate"] = report.details()
                 if not report.exact:
-                    preview["confirmation"] = _customize_digest(source_id, source["revision"], quantity, new=new)
+                    preview["confirmation"] = _customize_digest(source, quantity, new=new)
             return preview
 
     def customize_existing(
@@ -212,7 +215,7 @@ class MutationService(CollectionService):
             self._lock_pair(OrderedLocks(tx.connection), rows, expected, ())
             source = take_owned(state_of(repository.state(tx.connection, source_id)), quantity)
             target = add_owned(state_of(repository.state(tx.connection, target_id)), quantity)
-            previewed = _customize_digest(source_id, source_revision, quantity, target=(target_id, target_revision))
+            previewed = _customize_digest(rows[source_id], quantity, target=rows[target_id])
             _require_previewed(confirmation, previewed)
             for item, after in ((source_id, source), (target_id, target)):
                 repository.change_model(tx.connection, item, {})
@@ -245,7 +248,7 @@ class MutationService(CollectionService):
 
                 source = take_owned(state_of(repository.state(tx.connection, source_id)), quantity)
                 self._refuse_duplicates(tx.connection, identity, None, new.confirmed_duplicate_ids)
-                _require_previewed(confirmation, _customize_digest(source_id, source_revision, quantity, new=new))
+                _require_previewed(confirmation, _customize_digest(before, quantity, new=new))
                 target_id = repository.add_model(tx.connection, {**new.fields, "identity_key": identity_key(identity)})
                 repository.add_state(
                     tx.connection,

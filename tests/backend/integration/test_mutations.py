@@ -451,3 +451,28 @@ def test_previews_refuse_references_that_the_commit_would_refuse(client):
         "POST", f"/models/{source['id']}/merge/preview", {"target_id": target["id"], "tag_ids": [999999]}
     )
     assert merged.code == "REFERENCE_NOT_FOUND"
+
+
+@pytest.mark.tc("TC-SUP-M209-003")
+def test_a_preview_from_before_a_restore_confirms_nothing(client, sql):
+    """After a restore the same revision can come again with other content. The rewind below is what a restore does."""
+    source, target, _ = pair(client)
+    chosen = {"target_id": target["id"], "collection": merge_body(source, target)["collection"], "tag_ids": []}
+    changed = client.edit(source, edition="before the restore").json()
+    bodies = {
+        "merge": ({**chosen, "target_expected_revision": target["revision"]}, chosen),
+        "customize": ({"quantity": 1, "new_target": new_target(source)},) * 2,
+    }
+    old = {
+        action: client.send("POST", f"/models/{source['id']}/{action}/preview", preview).json()["confirmation"]
+        for action, (_, preview) in bodies.items()
+    }
+    sql("UPDATE diecast_models SET revision = 1, edition = NULL WHERE id = %s", int(source["id"]))
+    again = client.edit(source, edition="after the restore").json()
+    assert again["revision"] == changed["revision"]
+    before = snapshot(sql)
+    for action, (body, _) in bodies.items():
+        body = {"expected_revision": again["revision"], "confirm": True, "confirmation": old[action], **body}
+        result = client.send("POST", f"/models/{source['id']}/{action}", body)
+        assert (result.status, result.code) == (409, "CONFIRMATION_MISMATCH"), result.body
+    assert snapshot(sql) == before

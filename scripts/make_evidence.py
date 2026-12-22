@@ -1,6 +1,6 @@
 """Write docs/TEST_EVIDENCE.md from the raw results of one verify_batch.py run.
 
-    python scripts/make_evidence.py test-evidence/verify-<id>
+    python scripts/make_evidence.py test-evidence/verify-<id> [test-evidence/benchmark-<id>]
 
 A planned case is PASS only if checks linked to it ran and passed. A case with no
 linked check stays NOT RUN. PARTIAL below lists what a check does not yet cover;
@@ -30,9 +30,11 @@ STEP_CASES = {
     "TC-GATE-005": ["coverage-thresholds"],
 }
 PARTIAL = {
-    "TC-SEC-005": "only Git-delivered files by type and path, plus SQL read; other repo and static paths not checked",
+    "TC-SEC-005": "only Git-delivered files by type and path, plus SQL read; ignored files checked once by hand",
     "TC-ARC-006": "backend lockfiles only; there is no frontend lockfile yet",
-    "TC-ARC-015": "Python packages only; container images, their OS packages and frontend tooling not reviewed",
+    "TC-PERF-012": "plans recorded once, at the end; none from the same run to compare them with",
+    "TC-ARC-011": "the containers of a restore were not checked; the output of the program was",
+    "TC-ARC-015": "Python packages; images scanned once (PROGRESS.md), not in this run; no frontend tooling yet",
     "TC-GATE-003": "exact versions and hashes checked by script; architecture review is the reviewer's",
     "TC-GATE-004": "ADR links in the BATCH1 and BATCH2 traceability documents by the implementer; later batches open",
     "TC-BAK-002": "on Linux only the package checks ran, in a container; no end-to-end run of the program",
@@ -40,7 +42,8 @@ PARTIAL = {
     "TC-ARC-007": "import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open",
 }
 # Notes of an earlier batch whose missing part has been built since.
-CLOSED = ("TC-CRUD-011", "TC-CAT-009", "TC-SEC-015", "TC-CON-006", "TC-CON-007")
+CLOSED = ("TC-CRUD-011", "TC-CAT-009", "TC-SEC-015", "TC-CON-006", "TC-CON-007", "TC-API-013",
+          "TC-SEC-016", "TC-SEC-020", "TC-SEC-023")  # fmt: skip
 SUPPLEMENT = re.compile(r"^\| (TC-SUP-\S+) \| (.*?) \|", re.M)
 ROW = re.compile(r"^\| (TC-[A-Z0-9]+-\d{3}) \| (.*?) \| NOT RUN \|$", re.M)
 
@@ -55,6 +58,70 @@ def expand(ranges: str, planned: dict[str, str]) -> list[str]:
     for prefix, first, last in re.findall(r"TC-([A-Z0-9]+)-(\d{3})(?:\s*[\u2013-]\s*(\d{3}))?", ranges):
         cases += [f"TC-{prefix}-{n:03}" for n in range(int(first), int(last or first) + 1)]
     return [case for case in cases if case in planned]
+
+
+def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]:
+    """What each TC-PERF case found, and its section. Refuses numbers of other code than the verified tree."""
+    result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
+    tree = dict(line.split("  ", 1)[::-1] for line in (evidence / "manifest.sha256").read_text("utf-8").splitlines())
+    if other := [name for name, digest in result["files"].items() if tree.get(name) != digest]:
+        raise SystemExit(f"the benchmark measured other files than the verified tree: {other}")
+    reads, writes, bulk = result["reads"], result["writes"], result["bulk"]
+    limits = result["bulk_targets_s"]
+
+    def within(*names: str) -> bool:
+        return all(row[name] <= limits[name] for row in bulk for name in names)
+
+    lists = [name for name in reads if name.startswith(("list", "item"))]
+    exports = [name for name in limits if name.startswith("export")]
+    cases = {
+        "TC-PERF-001": bool(result["host"] and result["docker"] and result["limits"]),
+        "TC-PERF-002": result["data"]["items"] == 10_000,
+        "TC-PERF-003": all(reads[name]["met"] for name in lists),
+        "TC-PERF-004": all(entry["met"] for name, entry in reads.items() if name not in (*lists, "overview")),
+        "TC-PERF-005": all(entry["met"] for entry in writes.values()),
+        "TC-PERF-006": reads["overview"]["met"],
+        "TC-PERF-007": within("preview_s"),
+        "TC-PERF-008": within("commit_s"),
+        "TC-PERF-009": within(*exports),
+        "TC-PERF-010": not result["five_sessions"]["errors"],
+        "TC-PERF-012": len(result["plans"]) >= 5 and not result["killed_for_memory"] and not result["missed"],
+    }
+    five, limit, memory = (
+        result["five_sessions"],
+        result["limits"],
+        {
+            name: max(result[phase][name]["peak_mib"] for phase in ("usage_after_bulk", "usage_at_the_end"))
+            for name in ("app", "db")
+        },
+    )
+    lines = [
+        "",
+        "## Performance",
+        "",
+        f"`python scripts/benchmark.py`, `test-evidence/{folder.name}/`: {result['data']['items']} synthetic items, "
+        f"seed {result['data']['seed']}, over HTTP from the host.",
+        f"Host: {result['host']['os']}, {result['host']['processor']}. Docker: {result['docker']}. "
+        f"Limits: app {limit['app']}; db {limit['db']}. Highest memory: app {memory['app']} MiB, "
+        f"db {memory['db']} MiB.",
+        "20 warm-up and 200 measured requests per operation, one at a time; bulk operations three times.",
+        "",
+        "| Operation | p50 ms | p95 ms | max ms | Target p95 | Met |",
+        "|---|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {name} | {e['p50_ms']} | {e['p95_ms']} | {e['max_ms']} | {e['target_p95_ms']} "
+        f"| {'yes' if e['met'] else '**no**'} |"
+        for name, e in {**reads, **writes}.items()
+    ]
+    lines += ["", "| Bulk, 10,000 items | Seconds, each run | Target |", "|---|---|---|"]
+    lines += [f"| {n[:-2]} | {', '.join(str(row[n]) for row in bulk)} | {limits[n]} |" for n in limits]
+    lines += [
+        "",
+        f"Five sessions at once, observation only: p50 {five['p50_ms']} ms, p95 {five['p95_ms']} ms, "
+        f"{five['requests_per_s']} requests per second, {five['errors']} errors.",
+    ]
+    return cases, lines
 
 
 def main() -> int:
@@ -75,6 +142,12 @@ def main() -> int:
         for name in steps:
             if name in evidence["steps"]:
                 checks[case][f"verify_batch.py::{name}"] = "passed" if evidence["steps"][name]["passed"] else "failed"
+
+    performance: list[str] = []
+    if len(sys.argv) > 2:
+        found, performance = benchmark(Path(sys.argv[2]).resolve(), verify)
+        for case, met in found.items():
+            checks[case]["benchmark.py"] = "passed" if met else "failed"
 
     adr = {}
     for number, requirements, ranges in re.findall(r"^\| (ADR-\d{3}) \| ([^|]*?) \| ([^|]*?) \|$", plan, re.M):
@@ -158,6 +231,7 @@ def main() -> int:
         "",
         "Thresholds: " + ", ".join(f"{k} {v['percent']} % (minimum {v['minimum']} %)" for k, v in thresholds) + ".",
         "`__main__.py` and `healthcheck.py` count as not covered: they run in the real container, without measurement.",
+        *performance,
         "",
         f"## Planned cases: {summary} of {len(planned)}",
         "",

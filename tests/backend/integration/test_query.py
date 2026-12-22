@@ -3,7 +3,10 @@
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from sqlalchemy import event
 
+from app.core.search import SearchQuery
+from app.repositories import search
 from support.client import Client
 
 
@@ -248,3 +251,14 @@ def test_overview_counts_items_and_units(client):
         "preorder_item_count": 2,
         "wishlist_item_count": 2,
     }
+
+
+@pytest.mark.tc("TC-SUP-M209-002")
+def test_the_order_of_the_joins_does_not_depend_on_table_statistics(client, engine):
+    """Lost statistics made MySQL pair every item with every brand. scripts/benchmark.py measures the effect."""
+    client.item()
+    sent = []
+    event.listen(engine, "before_cursor_execute", lambda *args: sent.append(args[2]))
+    with engine.connect() as connection:
+        assert search.find(connection, SearchQuery(), 0, 50)[1] == 1
+    assert len(sent) == 2 and all(statement.startswith("SELECT STRAIGHT_JOIN ") for statement in sent), sent

@@ -29,6 +29,7 @@ def details(connection: Connection, ids: Iterable[int]) -> list[dict[str, Any]]:
             *(origin.c[name].label(f"origin_{name}") for name in ("id", "code", "name")),
             *(market.c[name].label(f"market_{name}") for name in ("id", "code", "name")),
         )
+        .prefix_with("STRAIGHT_JOIN")  # see search._joined
         .join_from(_models, _states, _states.c.model_id == _models.c.id)
         .join(brand, brand.c.id == _models.c.car_brand_id)
         .join(maker, maker.c.id == _models.c.model_manufacturer_id)

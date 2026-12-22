@@ -1,7 +1,7 @@
 # DCMS — Diecast Collection Management System
 
 A local web application for a private diecast model collection. In development: the specification is frozen
-([progress and open risks](docs/PROGRESS.md)). The collection, catalog, import, export and recovery functions are accepted; there are no production screens yet.
+([progress and open risks](docs/PROGRESS.md)). The backend (Phase 2) is accepted and closed; there are no production screens yet. Use synthetic data only.
 
 ```bash
 python scripts/init_env.py                    # creates .env with random secrets, never overwrites one
@@ -13,7 +13,19 @@ python scripts/run_tests.py                   # all tests, in a disposable stack
 bash scripts/check-repo-protection.sh         # ignore rules and build context
 bash scripts/secret-scan.sh                   # Gitleaks
 python scripts/verify_batch.py                # all of the above plus audit, bound to a tree fingerprint
+python scripts/benchmark.py                   # response times with 10,000 synthetic items; run it on its own
 ```
+
+Daily use: `docker compose stop` ends it and `docker compose up -d --wait` starts it again; the collection stays in the
+database volume. If something is wrong:
+
+| What you see | What to do |
+|---|---|
+| The API answers 503 | `docker compose ps`; if `db` is healthy, the migration is missing: `docker compose run --rm migrate` |
+| `app` stops at once with exit code 78 | A setting is missing or still a placeholder: `docker compose logs app` names it |
+| The port is taken | Change `DCMS_HOST_PORT` in `.env`, then `docker compose up -d --wait` |
+| Writes answer 503, reads work | A restore closed the database: `python scripts/dcms_backup.py status`, then `resume` or `switch` |
+| A write answers 403 | The `Origin` header does not match the address, see below |
 
 Until the migration has run, the API answers 503. If a migration fails, it says how to continue; MySQL cannot roll back
 schema changes, so take a backup before an upgrade once there is real data.
@@ -30,7 +42,10 @@ Two containers run: `app` (FastAPI, published on 127.0.0.1 only) and `db` (MySQL
   `.dockerignore` and `EXPECTED_SCHEMA_VERSION` in `backend/app/db/schema_version.py`. No other SQL file reaches the
   image; `check-repo-protection.sh` and the unit tests refuse a missing line.
 
-### Backup and restore (Batch 3, synthetic evaluation only)
+### Backup and restore
+
+Use synthetic data only. Real data needs Frank's separate authorization and the fixes listed in
+[PROGRESS.md](docs/PROGRESS.md) under "Phase 2 — closed".
 
 ```bash
 python scripts/dcms_backup.py backup --output ../dcms-backups      # a folder outside this project
@@ -39,7 +54,7 @@ python scripts/dcms_backup.py switch <volume> --confirm            # only now do
 ```
 
 On Linux use `python3`. A restore loads into a new database volume, keeps the current one, and leaves the application
-stopped until `switch` or `resume`. A package is **not encrypted**: keep it as safe as the collection, and restore only
+stopped until `switch` or `resume`. After a `switch`, reload every open DCMS page before you change anything. A package is **not encrypted**: keep it as safe as the collection, and restore only
 your own. Never run `docker compose down -v` on an installation with data. All commands and the procedure:
 [docs/contracts/BATCH3_CONTRACT.md](docs/contracts/BATCH3_CONTRACT.md) §5.
 

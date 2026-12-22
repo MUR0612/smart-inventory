@@ -631,7 +631,8 @@ class Tool:
             raise Failure(
                 f"{error}\nThe settings name {target} now. Try again with resume, or go back with\n  {back}"
             ) from None
-        print(f"the application uses {target}.\n{current} is kept and cannot be changed. Back to it:\n  {back}")
+        print(f"the application uses {target}.\n{current} is kept and cannot be changed. Back to it:\n  {back}\n"
+              "Reload every open DCMS page: it still shows the other data.")  # fmt: skip
 
     def resume(self) -> None:
         print(f"the application uses {self.open()}")

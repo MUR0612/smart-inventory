@@ -279,7 +279,7 @@ def test_a_session_commits_once_and_a_cancelled_one_is_gone(client):
     assert client.send("DELETE", cancelled.path).status == 404
 
 
-@pytest.mark.tc("TC-IMP-025", "TC-IMP-026")
+@pytest.mark.tc("TC-API-013", "TC-IMP-025", "TC-IMP-026")
 def test_an_expired_session_and_one_from_before_a_restart_cannot_commit(client, state, monkeypatch):
     now = [1000.0]
     monkeypatch.setattr(state.imports.sessions, "_clock", lambda: now[0])

@@ -77,8 +77,14 @@ def _conditions(query: SearchQuery) -> list[ColumnElement[bool]]:
 
 
 def _joined(statement: Any) -> Any:
+    """Every item once, items first: each other table is then one lookup by primary key per item.
+
+    The order is fixed because MySQL can choose a far worse one. A restart soon after a large import or a restore
+    can leave its table statistics at "no rows"; it then paired every item with every brand, 2 s for 10,000 items.
+    """
     return (
-        statement.select_from(_models)
+        statement.prefix_with("STRAIGHT_JOIN")
+        .select_from(_models)
         .join(_states, _states.c.model_id == _models.c.id)
         .join(_brands, _brands.c.id == _models.c.car_brand_id)
         .join(_makers, _makers.c.id == _models.c.model_manufacturer_id)

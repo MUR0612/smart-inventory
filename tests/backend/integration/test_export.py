@@ -2,6 +2,7 @@
 
 import io
 import json
+import zipfile
 
 import openpyxl
 import pytest
@@ -57,7 +58,7 @@ def test_an_export_brings_everything_back_into_an_empty_database(client, file_fo
     assert exported(client) == before
 
 
-@pytest.mark.tc("TC-EXP-001", "TC-EXP-003", "TC-EXP-005", "TC-EXP-010", "TC-EXP-016")
+@pytest.mark.tc("TC-EXP-001", "TC-EXP-003", "TC-EXP-005", "TC-EXP-010", "TC-EXP-016", "TC-SEC-020")
 def test_every_format_holds_every_item_and_no_internal_value(client):
     collection(client)
     csv_data = client.download("/exports", format="csv").decode("utf-8-sig")
@@ -75,7 +76,9 @@ def test_every_format_holds_every_item_and_no_internal_value(client):
     summary = dict(book["Summary"].iter_rows(values_only=True))
     assert (summary["version"], summary["items"], summary["owned_quantity"]) == (1, 3, 2)
 
-    text = csv_data + json.dumps(document)
+    with zipfile.ZipFile(io.BytesIO(client.download("/exports", format="xlsx"))) as parts:
+        inside = "".join(parts.read(name).decode("utf-8") for name in parts.namelist())
+    text = csv_data + json.dumps(document) + inside
     settings = mysql.app_settings()
     assert settings.password not in text and "/srv" not in text and "DCMS_" not in text
 

@@ -40,6 +40,7 @@ KINDS = {
     "network": ["docker", "network", "ls", "--format", "{{.Name}}"],
     "volume": ["docker", "volume", "ls", "--format", "{{.Name}}"],
 }
+TEST_IMAGES = ["docker", "images", "--filter", "label=dcms.owner=test", "--format", "{{.Repository}}:{{.Tag}}"]
 
 
 def run(*command: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -53,7 +54,7 @@ def run(*command: str, check: bool = True) -> subprocess.CompletedProcess[str]:
 
 def inventory() -> dict[str, set[str]]:
     """Names only. Nothing that belongs to anyone else is inspected."""
-    return {kind: set(run(*command).stdout.split()) for kind, command in KINDS.items()}
+    return {kind: set(run(*command).stdout.split()) for kind, command in {**KINDS, "image": TEST_IMAGES}.items()}
 
 
 def free_port() -> int:
@@ -317,9 +318,9 @@ def check_invalid_configuration_stops_the_app(stack: Stack) -> str:
     return "exit code 78, names only"
 
 
-def api(stack: Stack, method: str, path: str, body: dict | None = None) -> tuple[int, bytes]:
-    connection = http.client.HTTPConnection("127.0.0.1", stack.port, timeout=30)
-    host = f"127.0.0.1:{stack.port}"
+def api(stack: Stack, method: str, path: str, body: dict | None = None, port: int | None = None) -> tuple[int, bytes]:
+    host = f"127.0.0.1:{port or stack.port}"
+    connection = http.client.HTTPConnection(host, timeout=30)
     headers = {"Host": host, "Origin": f"http://{host}", "Content-Type": "application/json"}
     try:
         connection.request(method, f"/api/v1{path}", body=None if body is None else json.dumps(body), headers=headers)
@@ -343,11 +344,12 @@ def stored(stack: Stack) -> list[dict]:
 
 
 # Runs the program and ends the process, without any clean-up, when the named method has returned for the n-th time.
+# "name:n:first:last" counts only the calls with this first and last argument.
 KILL_AFTER = """
 import os, sys
 sys.path.insert(0, "scripts")
 import dcms_backup
-path, left = sys.argv.pop(1).split(":")
+path, left, *only = sys.argv.pop(1).split(":")
 owner, name = path.split(".")
 left = int(left)
 owner = getattr(dcms_backup, owner)
@@ -355,7 +357,7 @@ real = getattr(owner, name)
 def cut(self, *args, **options):
     global left
     result = real(self, *args, **options)
-    left -= 1
+    left -= not only or [args[0], args[-1]] == only
     if not left:
         os._exit(9)
     return result
@@ -525,9 +527,13 @@ def check_cross_database(stack: Stack) -> str:
             assert other.project != stack.project and portable(other) == []
             import_into(other, f"export.{file_format}", data)
             assert portable(other) == expected, f"{file_format}: the two databases differ"
+            # An import handles a whole collection; none of it, and no password, belongs in the log.
+            lines = other.compose("logs", "--no-log-prefix", "app").stdout.splitlines()
+            log = json.dumps([json.loads(line) for line in lines if line], ensure_ascii=False)
+            assert "/imports/sessions" in log
+            assert not [text for text in ("豆腐", "豊田", "quoted maker", "@note", *other.secrets) if text in log]
         finally:
-            other.compose("down", "--volumes", "--timeout", "30", check=False)
-            shutil.rmtree(other.private, ignore_errors=True)
+            other.remove()
             shutil.rmtree(other.evidence, ignore_errors=True)
 
     with ThreadPoolExecutor(2) as pool:
@@ -590,6 +596,17 @@ def check_restore_killed_while_loading(stack: Stack) -> str:
     tool(stack, "resume")
     assert stored(stack) == before
     add(stack, "/tags", name="writable after the kill")
+    remove_restore(unfinished)
+
+    # Killed when the application of the new database is ready. It has a port, and must not accept a write.
+    tool(stack, *restore, kill_after="Compose.run:1:up:app")
+    (unfinished,) = restore_volumes(stack)
+    (container,) = run("docker", "ps", "-q", "--filter", f"label=dcms.restore_id={unfinished[-8:]}",
+                       "--filter", "label=dcms.component=app").stdout.split()  # fmt: skip
+    port = int(run("docker", "port", container, "8000").stdout.rsplit(":", 1)[1])
+    assert api(stack, "GET", "/tags", port=port)[0] == 200
+    assert api(stack, "POST", "/tags", {"name": "would be lost"}, port=port)[0] == 503
+    tool(stack, "resume")
     remove_restore(unfinished)
 
     # Killed when the new volume is finished, but its own database still runs on it.
@@ -747,10 +764,10 @@ BEFORE_STOP = [
 
 # Each list runs in a stack of its own, at the same time as the others. They share nothing.
 SEPARATE = [
-    [("TC-BAK-001", check_backup), ("TC-EXP-013 TC-EXP-014", check_cross_database)],
+    [("TC-BAK-001 TC-SEC-020", check_backup), ("TC-EXP-013 TC-EXP-014 TC-ARC-011 TC-SEC-020", check_cross_database)],
     [
         ("TC-BAK-001 TC-BAK-003 TC-BAK-004 TC-BAK-005", check_backup),
-        ("TC-BAK-006 TC-BAK-014 TC-SEC-019", check_restore_failures_leave_the_original),
+        ("TC-BAK-006 TC-BAK-014 TC-SEC-019 TC-SEC-023", check_restore_failures_leave_the_original),
     ],
     [
         ("TC-BAK-001", check_backup),
@@ -848,7 +865,7 @@ def main() -> int:
         try:
             stack.remove()
             after = inventory()
-            changed = {kind: sorted(before[kind] ^ after[kind]) for kind in KINDS if before[kind] != after[kind]}
+            changed = {kind: sorted(before[kind] ^ after[kind]) for kind in before if before[kind] != after[kind]}
             cleanup = f"unexpected difference {changed}" if changed else "all other resources unchanged"
         except Exception as error:
             cleanup = f"FAILED: {error}"

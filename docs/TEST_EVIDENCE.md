@@ -9,13 +9,13 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | | |
 |---|---|
 | Command | `python scripts/verify_batch.py`, all steps passed |
-| Evidence | `test-evidence/verify-3029bdd9/` (git-ignored, on the machine that ran it) |
-| Baseline | `b470c7c4a17dfcf4ef28f40903571613e0070081`, branch `dcms/batch-3-data-exchange-recovery`, uncommitted |
-| Tree fingerprint | `647f20e33147503cbef900687749c446be12d00765f27fe5d0b38ff1da06f735` over 287 files, same before and after |
+| Evidence | `test-evidence/verify-0d14230d/` (git-ignored, on the machine that ran it) |
+| Baseline | `f405377ddadacc243ec4bd463556b566b3d21dd7`, branch `dcms/batch-4-integration-acceptance`, uncommitted |
+| Tree fingerprint | `c131b9d7565197ee0c5bf56a843751ac09c5a1dd05a105bef3856f16a68c6446` over 271 files, same before and after |
 | Not fingerprinted | `docs/TEST_EVIDENCE.md`, `docs/reviews/` (generated afterwards) |
-| Time (UTC) | 2026-12-22T17:09:32+00:00 to 2026-12-22T17:19:56+00:00 |
+| Time (UTC) | 2026-12-22T18:10:10+00:00 to 2026-12-22T18:22:09+00:00 |
 | Environment | Windows-11-10.0.26300-SP0, Docker 28.5.1, MySQL 8.4.13, Python 3.12.16 |
-| pytest | 813 run, 0 failed, 0 errors, 0 skipped (run `024a55c0`) |
+| pytest | 816 run, 0 failed, 0 errors, 0 skipped (run `01b084dc`) |
 | Host checks | 21 |
 
 | Step | Command | Exit (expected) |
@@ -26,7 +26,7 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | secret-scan | `bash scripts/secret-scan.sh` | 0 (0) |
 | secret-scan-history | `bash scripts/secret-scan.sh --history` | 0 (0) |
 | secret-scan-unavailable | `DOCKER_HOST=tcp://127.0.0.1:1 bash scripts/secret-scan.sh` | 3 (3) |
-| dependency-audit | `python scripts/audit_deps.py .\test-evidence\verify-3029bdd9\dependencies.json` | 0 (0) |
+| dependency-audit | `python scripts/audit_deps.py .\test-evidence\verify-0d14230d\dependencies.json` | 0 (0) |
 
 ## Coverage of the code that exists
 
@@ -37,13 +37,55 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | core | 224/224 | 34/34 |
 | db | 242/245 | 59/62 |
 | repositories | 197/197 | 43/44 |
-| services | 1733/1762 | 514/546 |
+| services | 1735/1764 | 514/546 |
 | web | 31/31 | 8/8 |
 
 Thresholds: backend overall 96.9 % (minimum 85 %), services 97.4 % (minimum 95 %), identity 100.0 % (minimum 100 %), import and export 95.9 % (minimum 90 %).
 `__main__.py` and `healthcheck.py` count as not covered: they run in the real container, without measurement.
 
-## Planned cases: 240 PASS, 18 PARTIAL, 80 NOT RUN of 338
+## Performance
+
+`python scripts/benchmark.py`, `test-evidence/benchmark-9aa20ade/`: 10000 synthetic items, seed 20261223, over HTTP from the host.
+Host: Windows-11-10.0.26300-SP0, AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD. Docker: 28.5.1; 12 CPUs; 16369532928 bytes; Docker Desktop. Limits: app 2 CPUs, 2g; db 2 CPUs, 2g. Highest memory: app 216 MiB, db 540 MiB.
+20 warm-up and 200 measured requests per operation, one at a time; bulk operations three times.
+
+| Operation | p50 ms | p95 ms | max ms | Target p95 | Met |
+|---|---|---|---|---|---|
+| list first page | 60.1 | 82.5 | 109.3 | 300 | yes |
+| list last page | 102.1 | 127.8 | 151.9 | 300 | yes |
+| list by brand name | 97.5 | 123.6 | 177.0 | 300 | yes |
+| list 100 per page | 67.3 | 101.2 | 150.4 | 300 | yes |
+| item | 15.6 | 18.9 | 25.4 | 300 | yes |
+| search name | 38.9 | 58.5 | 77.3 | 500 | yes |
+| search product code | 47.3 | 69.7 | 87.9 | 500 | yes |
+| search without a match | 41.4 | 56.4 | 67.3 | 500 | yes |
+| search and filters | 32.1 | 40.7 | 99.5 | 500 | yes |
+| filter by tag | 49.5 | 70.3 | 125.9 | 500 | yes |
+| list preorders | 43.7 | 59.7 | 104.0 | 300 | yes |
+| list wishlist | 44.9 | 65.6 | 86.6 | 300 | yes |
+| overview | 16.1 | 20.6 | 22.5 | 500 | yes |
+| list first page, statistics lost | 69.3 | 93.1 | 134.5 | 300 | yes |
+| list by brand name, statistics lost | 101.2 | 148.0 | 181.7 | 300 | yes |
+| search and filters, statistics lost | 27.2 | 38.5 | 79.0 | 500 | yes |
+| create item | 33.7 | 41.7 | 54.8 | 500 | yes |
+| edit item | 37.6 | 52.7 | 70.7 | 500 | yes |
+| purchase | 27.7 | 52.0 | 103.4 | 500 | yes |
+| preorder | 25.0 | 34.4 | 59.6 | 500 | yes |
+| receive | 24.0 | 31.5 | 44.6 | 500 | yes |
+| merge | 29.7 | 38.0 | 71.7 | 500 | yes |
+| delete item | 18.5 | 23.6 | 60.4 | 500 | yes |
+
+| Bulk, 10,000 items | Seconds, each run | Target |
+|---|---|---|
+| preview | 3.37, 3.37, 3.47 | 60 |
+| commit | 8.3, 7.99, 7.84 | 60 |
+| export_csv | 1.45, 1.37, 1.43 | 30 |
+| export_xlsx | 4.43, 4.66, 4.46 | 30 |
+| export_json | 1.44, 1.53, 1.52 | 30 |
+
+Five sessions at once, observation only: p50 118.3 ms, p95 281.9 ms, 36.7 requests per second, 0 errors.
+
+## Planned cases: 254 PASS, 15 PARTIAL, 69 NOT RUN of 338
 
 PARTIAL: what ran passed, but part of the planned case is not covered. UI behavior has its own TC-UI cases.
 
@@ -57,11 +99,11 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-ARC-007 | Backend architecture review: router/service/repo/DB responsibilities distinct | PARTIAL | 64 | import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open |
 | TC-ARC-009 | Transient DB unavailable yields safe readiness 503 | PASS | 2 |  |
 | TC-ARC-010 | Graceful app shutdown releases connections | PASS | 1 |  |
-| TC-ARC-011 | Runtime log correlation and redaction | PARTIAL | 9 | import, export and restore do not exist yet |
+| TC-ARC-011 | Runtime log correlation and redaction | PARTIAL | 10 | the containers of a restore were not checked; the output of the program was |
 | TC-ARC-012 | Test project unique names and volume labels, no unrelated change | PASS | 1 |  |
 | TC-ARC-013 | Fresh environment lacks legacy volume mounts | PASS | 2 |  |
 | TC-ARC-014 | Healthcheck and migration gating block serving when unready | PASS | 3 |  |
-| TC-ARC-015 | Allowed tooling licenses and lock versions reviewed | PARTIAL | 1 | Python packages only; container images, their OS packages and frontend tooling not reviewed |
+| TC-ARC-015 | Allowed tooling licenses and lock versions reviewed | PARTIAL | 1 | Python packages; images scanned once (PROGRESS.md), not in this run; no frontend tooling yet |
 | TC-DB-001 | Fresh migration creates exactly 7 business tables and migration table | PASS | 1 |  |
 | TC-DB-002 | System-only seed, no user models/brands/tags | PASS | 1 |  |
 | TC-DB-003 | Re-running migrations stable/no duplicate seed | PASS | 1 |  |
@@ -216,7 +258,7 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-API-010 | Potential duplication confirmation required | PASS | 1 |  |
 | TC-API-011 | Stale revision conflict includes safe latest information | PASS | 4 |  |
 | TC-API-012 | Restricted catalog deletion meaningful error | PASS | 1 |  |
-| TC-API-013 | Missing model and expired session safe errors | PARTIAL | 3 | no import sessions yet |
+| TC-API-013 | Missing model and expired session safe errors | PASS | 4 |  |
 | TC-API-014 | Unexpected backend error redacted | PASS | 1 |  |
 | TC-API-015 | No old order/auth endpoints | PASS | 8 |  |
 | TC-API-016 | Mutation response reflects committed aggregate | PASS | 1 |  |
@@ -288,7 +330,7 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-SEC-002 | Gitleaks main and all refs zero findings | PASS | 1 |  |
 | TC-SEC-003 | Case-insensitive ignore canaries for sensitive formats | PASS | 1 |  |
 | TC-SEC-004 | Build-context canaries excluded, necessary files included | PASS | 1 |  |
-| TC-SEC-005 | No real data under repo/static paths | PARTIAL | 1 | only Git-delivered files by type and path, plus SQL read; other repo and static paths not checked |
+| TC-SEC-005 | No real data under repo/static paths | PARTIAL | 1 | only Git-delivered files by type and path, plus SQL read; ignored files checked once by hand |
 | TC-SEC-006 | Fresh secrets and template placeholders refused | PASS | 20 |  |
 | TC-SEC-007 | Localhost bind only (external host attempt fails) | PASS | 1 |  |
 | TC-SEC-008 | DB no host publish | PASS | 1 |  |
@@ -297,13 +339,24 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-SEC-011 | CORS not permissive, content type enforced | PASS | 17 |  |
 | TC-SEC-012 | Security headers and CSP verified browser | PARTIAL | 9 | headers checked over HTTP, not in a browser |
 | TC-SEC-015 | SQL injection payload search/catalog harmless | PASS | 130 |  |
-| TC-SEC-016 | Upload byte/row limits and malformed type bounded | PARTIAL | 10 | JSON bodies only; uploads do not exist yet |
+| TC-SEC-016 | Upload byte/row limits and malformed type bounded | PASS | 10 |  |
 | TC-SEC-017 | XLSX macro/formula and archive traversal rejected | PASS | 2 |  |
 | TC-SEC-018 | CSV injection-safe export and roundtrip | PASS | 2 |  |
 | TC-SEC-019 | Backup archive integrity and unsafe paths rejected | PASS | 2 |  |
-| TC-SEC-020 | No credentials in logs/errors/export manifests | PARTIAL | 21 | logs and errors only; exports do not exist yet |
-| TC-SEC-023 | Least privilege DML vs migration/restore | PARTIAL | 3 | application and migration accounts; the restore account comes later |
+| TC-SEC-020 | No credentials in logs/errors/export manifests | PASS | 24 |  |
+| TC-SEC-023 | Least privilege DML vs migration/restore | PASS | 4 |  |
 | TC-SEC-024 | Test cleanup exact ownership, no foreign resources deleted | PASS | 1 |  |
+| TC-PERF-001 | Record CPU RAM OS Docker versions and resource limits | PASS | 1 |  |
+| TC-PERF-002 | Deterministic 10k synthetic items incl realistic tags/status | PASS | 1 |  |
+| TC-PERF-003 | Warm-up and measured list p50/p95/max | PASS | 1 |  |
+| TC-PERF-004 | Search plus representative filters p50/p95 | PASS | 1 |  |
+| TC-PERF-005 | Write revision operations p95 and correctness | PASS | 1 |  |
+| TC-PERF-006 | Overview aggregate p95 | PASS | 1 |  |
+| TC-PERF-007 | 10k import preview timing and peak memory | PASS | 1 |  |
+| TC-PERF-008 | 10k commit timing and invariant checks | PASS | 1 |  |
+| TC-PERF-009 | Full matching export duration and correctness | PASS | 1 |  |
+| TC-PERF-010 | Five concurrent sessions observational throughput/errors | PASS | 1 |  |
+| TC-PERF-012 | Compare explain plans, memory and error budgets | PARTIAL | 1 | plans recorded once, at the end; none from the same run to compare them with |
 | TC-GATE-003 | Approved dependency/architecture change check | PARTIAL | 1 | exact versions and hashes checked by script; architecture review is the reviewer's |
 | TC-GATE-004 | Requirements-to-ADR-to-tests completeness | PARTIAL | 1 | ADR links in the BATCH1 and BATCH2 traceability documents by the implementer; later batches open |
 | TC-GATE-005 | Coverage reports by module and critical branches | PARTIAL | 1 | thresholds checked; the implementer's critical lists still name unverified paths |
@@ -352,3 +405,6 @@ Additions by the implementer. They do not change the frozen plan. Number M201-02
 | TC-SUP-M207-001 | Foreign key protects a catalog entry the count did not see | PASS | 2 |
 | TC-SUP-M207-002 | Upgrade waits for a table longer than a request would | PASS | 1 |
 | TC-SUP-M207-003 | Connection lost during a migration leaves it marked as started | PASS | 1 |
+| TC-SUP-M209-001 | One collection through import, states, customize, merge, tag deletion and export | PASS | 1 |
+| TC-SUP-M209-002 | The join order of item queries is fixed | PASS | 1 |
+| TC-SUP-M209-003 | A preview from before a restore confirms nothing | PASS | 1 |

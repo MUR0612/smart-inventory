@@ -17,7 +17,7 @@ Design: [BATCH3_CONTRACT.md](BATCH3_CONTRACT.md).
   while loading, after the new volume is finished, after the containers are gone, after the settings change and before
   the volume is opened, and an application that cannot start. `unit/test_recovery.py` cuts every step off before and
   after its effect, against a model of Docker, not Docker itself. A full disk and a power loss were not exercised.
-- The refusal of writes by the temporary application of a restore (`pause_writes`) has no assertion of its own.
+- The refusal of writes by the temporary application of a restore (`pause_writes`) is asserted since M2.09, in `check_restore_killed_while_loading`.
 - TC-IMP-026: a restart is simulated by replacing the import service of the running application.
 - TC-EXP-013/014: the host check `cross_database` imports into a second installation with its own MySQL.
 - Performance: one run on the development machine, through the in-process client, 10,000 rows: preview 7.8 s, commit

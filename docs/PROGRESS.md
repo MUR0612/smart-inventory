@@ -10,8 +10,8 @@ Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 compl
 | 1F.1–1F.3 | Decisions approved (108–143), 1F.3 sealed at decision level |
 | 1F.4 | Nine Markdown documentation drafts generated and reviewed |
 | 1F.5 | 1F.5.1–.2 review completed; 1F.5.3 A–E approved; 1F.5.4 completed and approved; 1F.5.5 freeze approved and sealed in Git |
-| 2 | Batches 1 to 3 (M2.01–M2.08) accepted and closed, Batch 3 as PASS WITH FINDINGS (ACC-04); M2.09 and later not authorized |
-| 3–6 | Not started here; separate task approvals and verification gates |
+| 2 | **Closed by Frank on 2026-12-23 (ACC-05).** All nine milestones, M2.01 to M2.09, are accepted; Batches 3 and 4 as PASS WITH FINDINGS (ACC-04, ACC-05) |
+| 3–6 | Not started; each needs its own authorization. Phase 3 with synthetic data only (ACC-05) |
 
 ## Phase 1A evidence (reported by Claude Code and confirmed by Frank)
 Repo MUR0612/smart-inventory (private). Final main local and remote d37563cc3d6b4905628ab0688ac44f9f01dd2898, ahead/behind 0/0, clean; 4 commits; Gitleaks worktree/main/all refs exits 0. A11 annex already committed; no extra commit/push in final Git verification. Prior legacy validation verified Compose, migration, health, smoke/units/integration/fault/upgrade with isolated data; front-end D1 blank due CSS active/hidden mismatch, D2 contrast; accepted no repair, new frontend replaces. Reported 36+30 backend units, 2 frontend, 17 smoke, 29 integration/fault, 24+24 upgrade/smoke checks. These are legacy reported counts, not new DCMS pass results. Staff UI/K8s deployment not verified.
@@ -24,6 +24,56 @@ Nine specification documents synchronized into docs/. Legacy architecture docume
 ## Phase 1F.5.5 — freeze approved and sealed
 The nine repository documents are the authoritative source (FREEZE-01). The original and Reconciled ZIP packages are historical records only (FREEZE-03). Frank authorized the sealing commit and push; no tag was authorized; no force push. Claude Design conceptual work follows the brief after authorization; Phase 2 core tasks are specified separately, with phase gates maintained.
 
+## Phase 2 — closed (ACC-05)
+| Batch | Milestones | Accepted |
+|---|---|---|
+| 1 | M2.01 to M2.04 | ACC-01 |
+| 2 | M2.05 to M2.07 | ACC-02 |
+| 3 | M2.08 | ACC-04, PASS WITH FINDINGS (architecture: ACC-03) |
+| 4 | M2.09 | ACC-05, PASS WITH FINDINGS |
+
+**Required before any real data**, besides Frank's separate authorization:
+1. The backend refuses a merge preview from before a restore also when only a tag ID was reused (Codex A1).
+2. The MySQL image is patched and scanned again.
+3. The check for real data outside the Git delivery set is repeated (ACC-01 B-2).
+
+**Required before external release**, besides that authorization: the rest of ACC-01 B-3 (application image, operating system packages).
+**Open, no date:** TC-PERF-012 PARTIAL, TC-PERF-011 not run, and the remaining risks listed under each batch.
+
+## Phase 2, Batch 4 — M2.09 accepted (PASS WITH FINDINGS) and closed
+Authorized by Frank on 2026-12-23 (DECISIONS B4-01 to B4-04), branch `dcms/batch-4-integration-acceptance` from `f405377`.
+Accepted by Frank the same day (ACC-05). No schema, public API or requirement change. Current numbers: [TEST_EVIDENCE.md](TEST_EVIDENCE.md).
+
+- **Integration**: one test takes a collection through import, state changes, customize, merge, tag deletion, export and a second
+  import, and compares the overview with the export after each step. The recovery drill now sends a write to the temporary
+  application of a restore, and it is refused: this closes the test gap recorded for M2.08.
+- **Found by the benchmark and fixed**: lost table statistics after a restart made a list of 10,000 items take 2 s (B4-02).
+- **Performance**: formal TC-PERF run with `scripts/benchmark.py`. TC-PERF-011 (50,000 items, exploratory) was not run.
+- **Codex** (gpt-6.2-sol, high, read-only): the one joint diagnosis was cut off and gave no result. The first review ended in
+  **FAIL**: class A, a merge preview from before a restore could be confirmed after it; class A, the benchmark could pass without
+  query plans; four class B and one C. All were fixed or documented in the one fix round. The
+  post-check call was refused by the plugin (stale record of the cut-off diagnosis) but counted; the second review took its place.
+  It closed the four class B findings and ended in **FAIL** with two class A findings open:
+  - *Tag IDs across a restore*: a merge preview that is left open across a restore and `switch` can attach another tag, if a
+    new tag got the same ID in between. The implementer rates it class B: no unit or item is lost beyond what was previewed, the
+    tag can be corrected, and `switch` tells the owner to reload. **Not fixed.** Frank ruled class B, to be fixed in the backend before any real data (ACC-05).
+  - *Plan comparison*: the benchmark records plans only at its end. TC-PERF-012 is therefore PARTIAL; every time limit is met.
+    Frank ruled class B (ACC-05).
+  - New, class B: the measured files of a benchmark do not include `scripts/init_env.py` (log level). Not changed in this batch.
+- **Full verification**: the first run was stopped by the implementer after a few seconds, because these documents were still being
+  edited when it started. The second run, the last of the budget, is the one in TEST_EVIDENCE.md.
+- **Image scan** (Trivy 0.68.1, 2026-12-23, `test-evidence/image-scan-20261223/`): application image, no critical, 53 high in
+  Debian packages without a fix there; MySQL image, 2 critical and 144 high with fixes, in the base system and in bundled tools
+  (`certifi`, `gosu`), not in the server. Both critical ones concern TLS clients, and that container has no way out to a network.
+- **ACC-01 B-2** (before real data): the ignored files were listed by name; the only data files are test evidence and an old
+  project archive with two synthetic SQL files. Repeat this before the first real import. **B-3** stays
+  open: refresh the MySQL image and scan again, now required before real data (ACC-05); the rest before external release.
+- **Frontend**: nothing found that blocks Phase 3; notes for clients are in [API_SPEC.md](API_SPEC.md).
+- **Remaining risks**: other writes than merge and customize check only the revision, so a page left open across a restore and
+  `switch` could write over newer data if the revision happens to be equal: reload it. Linux end to end, full disk and power loss
+  not exercised; packages not encrypted; a volume that was replaced stays until the owner removes it. Nine test images of
+  2026-12-22 are left for the owner to remove.
+
 ## M2-ARCHITECTURE-REFACTOR-01 — architecture and trade-offs accepted
 Authorized by Frank on 2026-12-23 (DECISIONS B3-04 to B3-08); accepted by him the same day (ACC-03, ACC-04). Same branch and base as Batch 3.
 - **Root cause**: recovery progress was spread over a journal, the settings file, two copies of it, account locks and Docker, and each
@@ -35,9 +85,9 @@ Authorized by Frank on 2026-12-23 (DECISIONS B3-04 to B3-08); accepted by him th
   reviewed**, and Codex is not independent for this scope. An independent acceptance review is still missing.
 - **The class A finding**: the temporary application of a restore could accept a write that a failed restore then deleted with
   its volume. Fixed by `pause_writes` in `scripts/dcms_backup.py`. The restore drill passes with it, and the drill shows that
-  `read_only` refuses writes on a closed volume; no test sends a write to the temporary application itself.
+  `read_only` refuses writes on a closed volume; the direct test followed in M2.09.
 - **Remaining risks**: Linux end to end, full disk and power loss not exercised; packages are not encrypted; kept volumes use
-  disk space; the host check `cross_database` leaves one test image per format behind (test script only, class C).
+  disk space. The test images left by the host check `cross_database` were fixed in M2.09.
 - **Evidence**: `verify-3029bdd9` passed on tree `647f20e3…` ([TEST_EVIDENCE.md](TEST_EVIDENCE.md)); this file was edited after it.
   The first full run, `verify-262c18b9`, failed: the random load test needed one successful customization and got none in
   12 seconds. The test now picks owned items and runs on until each kind of write has succeeded; no assertion was relaxed.
