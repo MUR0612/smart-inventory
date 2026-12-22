@@ -1,0 +1,192 @@
+# DCMS — Architecture Decision and traceability register
+Date: 2026-12-22. DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Decision-level freeze through 143; original wording of owner approvals is primary. ADR-065 and ADR-075 explicitly confirmed by Frank in Phase 1F.5.3, group A. All other rows are approved decision summary, not implementation evidence. Requirement codes refer to REQUIREMENTS.md; suite codes resolve to TEST_PLAN.md. Exact test link crosswalk generated in TEST_PLAN.md.
+
+| Decision | Owner-approved summary | Requirements | Test suites |
+|---|---|---|---|
+| ADR-001 | 移除商業訂單模組，重新設計預購功能 | REQ-01 REQ-07 | PRE ARC |
+| ADR-002 | 採用單一 FastAPI Modular Monolith | NFR-01 | ARC |
+| ADR-003 | 沿用 MySQL 8.4 與 Docker Compose | NFR-01 | DB ARC |
+| ADR-004 | Redis、Nginx、Kubernetes 移出主要執行架構 | NFR-01 | ARC |
+| ADR-005 | MVP 不提供登入及角色管理，限制本機存取 | REQ-20 SEC-01 | SEC ARC |
+| ADR-006 | 國家、真車品牌、模型製造商獨立資料表 | REQ-04 | DB CAT |
+| ADR-007 | 模型品項與收藏狀態分離 | REQ-05 | DB CRUD |
+| ADR-008 | 採用標準化唯一性識別與重複警告 | REQ-06 | ID |
+| ADR-009 | Excel 匯入預覽及人工確認 | REQ-14 | IMP |
+| ADR-010 | 先完成 Phase 1A 基線驗證，再進行重構 | NFR-05 | GATE |
+| ADR-011 | 品牌來源國與車型市場分離 | REQ-03 | CAT CRUD |
+| ADR-012 | 改裝品牌獨立選填欄位 | REQ-03 | CRUD ID |
+| ADR-013 | 模型自行改裝狀態獨立記錄 | REQ-03 REQ-09 | CRUD MUT |
+| ADR-014 | 模型品牌與產品系列分離 | REQ-03 | CRUD |
+| ADR-015 | 比例使用整數分母，允許未知比例 | REQ-03 | DB CRUD |
+| ADR-016 | 真車年份與模型發售年份分離 | REQ-03 | CRUD |
+| ADR-017 | 獨立賽車車號欄位 | REQ-03 | CRUD ID |
+| ADR-018 | MVP 支援自訂收藏標籤 | REQ-13 | CAT |
+| ADR-019 | 以品項數量管理收藏，不追蹤個別實體序號 | REQ-05 | CRUD |
+| ADR-020 | 採用資料完整性與索引設計原則 | NFR-02 | DB PERF |
+| ADR-021 | 真車版本與模型產品版本分離 | REQ-03 | CRUD ID |
+| ADR-022 | 新增車輛用途分類 | REQ-03 | CRUD QRY |
+| ADR-023 | 確認標籤資料表及多對多關聯設計 | REQ-13 | CAT DB |
+| ADR-024 | 採用三層級資料輸入設計 | REQ-02 UI-01 | UI |
+| ADR-025 | 確認七張業務表與一張系統遷移表 | NFR-02 | DB |
+| ADR-026 | 收藏位置管理延後至 V1.1 評估 | REQ-01 | GATE |
+| ADR-027 | 收藏、預購與願望狀態獨立管理 | REQ-05 | PRE CRUD |
+| ADR-028 | 三層重複品項比對機制 | REQ-06 | ID |
+| ADR-029 | 標準化 Identity Key 與 SHA-256 唯一性約束 | NFR-02 REQ-06 | ID DB |
+| ADR-030 | 預購及數量操作採用原子交易 | REQ-07 NFR-03 | PRE CON |
+| ADR-031 | 允許已收藏或預購品項加入願望清單 | REQ-05 REQ-08 | PRE |
+| ADR-032 | MVP 支援自行改裝品項轉移 | REQ-09 | MUT |
+| ADR-033 | 零數量品項保留，手動刪除需確認 | REQ-05 REQ-02 | CRUD UI |
+| ADR-034 | 納入並行操作及交易回滾測試 | NFR-03 NFR-05 | CON |
+| ADR-035 | 預設移除願望標記，但允許保留 | REQ-08 | PRE |
+| ADR-036 | 採用分層 Modular Monolith 後端設計 | NFR-01 NFR-02 | ARC |
+| ADR-037 | 採用版本化 REST API 與明確操作端點 | NFR-02 | API |
+| ADR-038 | 伺服器端搜尋、篩選、排序與分頁 | REQ-11 | QRY |
+| ADR-039 | MVP 支援人工確認的品項合併 | REQ-10 | MUT CON |
+| ADR-040 | 支援獨立的收藏數量修正操作 | REQ-09 | MUT |
+| ADR-041 | 採用版本檢查與並行操作防護 | NFR-03 | CON API |
+| ADR-042 | 統一 API 錯誤格式與業務錯誤代碼 | NFR-02 | API |
+| ADR-043 | 使用真實 MySQL 環境驗證資料庫行為 | NFR-05 | DB |
+| ADR-044 | MVP 採版本檢查與原子交易，完整 Idempotency Key 延後評估 | NFR-03 | CON API |
+| ADR-045 | 支援 Excel、CSV 匯入及 Excel、CSV、JSON 匯出 | REQ-14 REQ-16 | IMP EXP |
+| ADR-046 | 提供官方 Excel 範本及自訂欄位映射 | REQ-14 | IMP |
+| ADR-047 | 採用兩階段匯入與人工確認 | REQ-14 | IMP |
+| ADR-048 | 支援 Snapshot、Incremental、Skip 三種數量策略 | REQ-15 | IMP |
+| ADR-049 | 允許略過錯誤列，正式提交採整批交易 | REQ-15 | IMP CON |
+| ADR-050 | 支援完整及篩選後的收藏資料匯出 | REQ-16 | EXP |
+| ADR-051 | 採用具版本資訊及完整性驗證的備份套件 | REQ-17 | BAK |
+| ADR-052 | 還原前備份並於隔離資料庫驗證 | REQ-17 | BAK |
+| ADR-053 | 採用新的 DCMS 資料庫初始化策略 | NFR-04 | DB |
+| ADR-054 | 採用檔案匯入、匯出及備份安全規則 | SEC-04 REQ-17 | SEC IMP EXP BAK |
+| ADR-055 | V1.0 提供 CLI 備份與還原工具 | REQ-17 | BAK |
+| ADR-056 | 核准 openpyxl 作為 Excel 處理依賴 | REQ-14 | IMP ARC |
+| ADR-057 | 採用標準匯入欄位及明確資料轉換規則 | REQ-14 REQ-15 | IMP |
+| ADR-058 | 品牌映射採人工確認，不新增永久別名表 | REQ-14 | IMP CAT |
+| ADR-059 | 採用具有效期限的暫存 Import Session | REQ-15 SEC-04 | IMP CON |
+| ADR-060 | 空白欄位不覆蓋既有資料 | REQ-15 | IMP |
+| ADR-061 | 採用版本化且可重新匯入的資料交換格式 | REQ-16 | EXP |
+| ADR-062 | 採用跨平台 Python 備份還原 CLI | REQ-17 | BAK |
+| ADR-063 | 正式資料匯入前必須通過 Release Gate | SEC-06 | GATE |
+| ADR-064 | 單批匯入限制 20 MiB / 10,000 列 | SEC-04 | IMP SEC |
+| ADR-065 | React + TypeScript + Vite + 自訂 CSS（Frank 於 1F.5.3 A 正式確認） | NFR-01 | ARC UI |
+| ADR-066 | 採用 Porsche-inspired Automotive Archive 設計方向 | NFR-08 | UI |
+| ADR-067 | 保留七個功能區域，採用隱藏式導覽選單 | UI-01 REQ-12 | UI |
+| ADR-068 | 首頁採品牌展示風格，資料頁採專業工作介面 | UI-01 | UI |
+| ADR-069 | Design Tokens 由核准後的 Claude Design 設計稿提取 | NFR-08 | UI GATE |
+| ADR-070 | 採用側邊詳情面板與分層表單 | REQ-19 UI-01 | UI |
+| ADR-071 | 本機保存非敏感介面偏好 | REQ-19 | UI SEC |
+| ADR-072 | 採用 WCAG 2.2 AA 無障礙驗收目標 | NFR-07 | L10N |
+| ADR-073 | Claude Design 負責視覺設計，Claude Code 負責實作與驗收 | NFR-08 | GATE |
+| ADR-074 | 正式前端由 FastAPI 提供本機靜態資源 | NFR-01 | ARC SEC |
+| ADR-075 | 介面繁中優先、可切換英日（Frank 於 1F.5.3 A 正式確認） | REQ-18 | L10N |
+| ADR-076 | 首頁採收藏概況及快速入口設計 | REQ-12 | UI |
+| ADR-077 | 收藏管理採可自訂欄位的資料表 | REQ-19 | UI |
+| ADR-078 | 各功能頁共用模型品項詳情面板 | REQ-12 REQ-19 | UI |
+| ADR-079 | 預購到貨及取消採數量預覽確認 | REQ-07 UI-02 | UI PRE |
+| ADR-080 | 願望清單支援直接轉換收藏或預購 | REQ-08 | PRE UI |
+| ADR-081 | Catalog 採四個分類管理子區域 | REQ-04 | CAT UI |
+| ADR-082 | 採五階段資料匯入精靈 | REQ-14 UI-01 | IMP UI |
+| ADR-083 | 匯出支援格式及資料範圍選擇 | REQ-16 | EXP UI |
+| ADR-084 | Settings 僅管理非敏感偏好及系統資訊 | REQ-20 | UI SEC |
+| ADR-085 | 採用全站統一的操作回饋與錯誤處理 | UI-02 | UI API |
+| ADR-086 | 高風險操作提供影響預覽與人工確認 | UI-02 | UI MUT |
+| ADR-087 | 採用輕量化 React i18n 模組 | REQ-18 | L10N |
+| ADR-088 | 語言切換保留當前操作狀態 | REQ-18 | L10N UI |
+| ADR-089 | 系統翻譯與收藏原始資料分離 | REQ-18 | L10N |
+| ADR-090 | 採用固定術語字典與穩定分類識別值 | REQ-18 NFR-02 | L10N CAT |
+| ADR-091 | 顯示格式與資料交換格式分離 | REQ-18 REQ-16 | L10N EXP |
+| ADR-092 | 採 Desktop First 響應式介面 | NFR-07 | UI L10N |
+| ADR-093 | 落實鍵盤操作及焦點管理 | NFR-07 | L10N |
+| ADR-094 | 落實對比度、語意元素及非顏色狀態識別 | NFR-07 | L10N |
+| ADR-095 | 採用合法本機部署的三語字體方案 | UI-03 | L10N SEC |
+| ADR-096 | 尊重 Reduced Motion 並限制裝飾性動畫 | NFR-07 | L10N |
+| ADR-097 | 建立多語系及無障礙專項驗收測試 | NFR-07 UI-03 | L10N |
+| ADR-098 | 採用獨立 DCMS 品牌識別與 Automotive Archive 設計語言 | NFR-08 | UI |
+| ADR-099 | 採先視覺概念、後完整頁面的設計流程 | NFR-08 | GATE |
+| ADR-100 | 明確區分視覺創作權限與已核准產品規格 | NFR-08 | GATE |
+| ADR-101 | 設計交付涵蓋七個頁面及共用元件狀態 | UI-01 UI-02 | UI |
+| ADR-102 | 採 CSS Custom Properties 管理正式 Design Tokens | NFR-08 | UI |
+| ADR-103 | Claude Design 原型程式碼須經工程審查後重用 | NFR-08 | GATE |
+| ADR-104 | 採 Visual Design 與 Frontend Implementation 雙重驗收 Gate | NFR-08 | GATE |
+| ADR-105 | 採 P0～P4 設計及前端缺陷分級 | NFR-05 UI-02 | GATE |
+| ADR-106 | 設計及測試使用合成資料與合法視覺資產 | SEC-03 UI-03 | SEC UI |
+| ADR-107 | Phase 1F 統一交付 Design Brief 與正式開發規格 | NFR-05 | GATE |
+| ADR-108 | 確認 V1.0 MVP 功能範圍 | REQ-01 | GATE |
+| ADR-109 | 品牌來源國採歷史發源國定義 | REQ-04 | CAT |
+| ADR-110 | Identity Key 使用穩定分類 ID | NFR-02 | ID |
+| ADR-111 | 採用獨立 revision 欄位進行並行版本檢查 | NFR-03 | CON DB |
+| ADR-112 | 正式匯入重新驗證預覽版本及分類映射 | REQ-15 | IMP CON |
+| ADR-113 | 正式資料庫只初始化系統必要資料 | NFR-04 | DB |
+| ADR-114 | 建立需求與測試案例追溯機制 | NFR-05 | GATE |
+| ADR-115 | 採用規格封存及正式變更控制流程 | NFR-05 | GATE |
+| ADR-116 | 確認 MySQL Schema 型別及資料完整性約束 | NFR-02 | DB |
+| ADR-117 | 採用固定順序 JSON Array 作為 Identity Key 序列化格式 | NFR-02 | ID |
+| ADR-118 | BIGINT ID 與 revision 採 API 字串表示 | NFR-02 | API |
+| ADR-119 | 確認版本化 REST API 及統一錯誤契約 | NFR-02 | API |
+| ADR-120 | 採 Row-level Locking 與固定鎖定順序 | NFR-03 | CON |
+| ADR-121 | 採分層 Backend 與 Feature-oriented Frontend 目錄 | NFR-02 | ARC |
+| ADR-122 | 核准 React Router 作為前端路由依賴 | NFR-01 | ARC UI |
+| ADR-123 | 核准正式開發與測試工具組合 | NFR-05 | ARC GATE |
+| ADR-124 | 採雙服務 Docker Compose 執行架構 | NFR-01 | ARC |
+| ADR-125 | 採獨立資料庫權限與本機安全防護 | SEC-01 SEC-02 | SEC DB |
+| ADR-126 | 採版本化 Migration 與失敗停止策略 | NFR-04 | DB |
+| ADR-127 | 建立可量化的效能與容量驗收目標 | NFR-06 | PERF |
+| ADR-128 | 採用分層測試與十六個驗證領域 | NFR-05 | GATE |
+| ADR-129 | 建立 Identity Golden Test Vectors | NFR-02 NFR-05 | ID |
+| ADR-130 | 核心資料完整性測試必須使用真實 MySQL | NFR-05 | DB |
+| ADR-131 | 採受控並行測試與故障注入 | NFR-03 NFR-05 | CON |
+| ADR-132 | 建立資料交換 Round-trip 驗證 | REQ-16 | EXP |
+| ADR-133 | 正式資料匯入前完成備份還原演練 | REQ-17 SEC-06 | BAK |
+| ADR-134 | 採 Playwright 真實瀏覽器與跨瀏覽器驗收 | NFR-05 UI-01 | UI |
+| ADR-135 | 採自動化與人工混合的多語及無障礙驗收 | NFR-07 | L10N |
+| ADR-136 | 建立 Repository、Runtime 及 Data Exchange 安全測試 | SEC-01 SEC-02 SEC-03 SEC-04 | SEC |
+| ADR-137 | 採隔離測試環境與資源歸屬檢查 | SEC-05 | ARC SEC |
+| ADR-138 | 採可重現的效能 Benchmark Protocol | NFR-06 | PERF |
+| ADR-139 | 採分模組 Code Coverage 門檻 | NFR-06 | GATE |
+| ADR-140 | 建立完整 Requirements Traceability Matrix | NFR-05 | GATE |
+| ADR-141 | 各開發階段採獨立 Verification Gate | NFR-05 | GATE |
+| ADR-142 | 採統一測試報告與測試證據管理 | NFR-05 | GATE |
+| ADR-143 | 正式 V1.0 Release 採十二項最終驗收條件 | NFR-05 SEC-06 | GATE |
+
+## Phase 1A closeout decisions (separate namespace)
+| ID | Decision/outcome |
+|---|---|
+| A-CLOSE-01 | Legacy D1/D2 not repaired; new UI replaces |
+| A-CLOSE-02 | Protect real collection data |
+| A-CLOSE-03 | Inspect and clean legacy refs containing secrets |
+| A-CLOSE-04 | Default localhost binding |
+| A-CLOSE-05 | Future local assets |
+| A-CLOSE-06 | Real browser acceptance |
+| A-CLOSE-07 | Defer acquisition date/preorder batch |
+| A-FINAL-01 | Remove legacy history without bundle |
+| A-FINAL-02 | Remove specified MySQL volume |
+| A-FINAL-03 | Clean confirmed Smart Inventory images |
+| A-FINAL-04 | GCP owner verified deletion |
+| A-FINAL-05 | Repository protection hardening approved |
+| A-FINAL-06 | Verified commit/push authorized for Phase 1A |
+| A-FINAL-07 | Namespace-only cleanup authorized; actual entire old cluster reset beyond authority, recorded A11 deviation |
+| A-FINAL-08 | Owner confirmed password not reused elsewhere |
+| A-FINAL-09 | Remaining project cleanup/report/VCS verification; completed per final report |
+
+See PROGRESS.md for evidence limitations. No extension of destructive authorization. ADR-111 refines ADR-041/044: independent revision, not timestamps. No persistent idempotency. ADR-063 and 143 govern gate before real data; no blanket approval to import.
+
+## Phase 1F.5.3 — owner-approved reconciliation (2026-12-22)
+Frank approved groups A–E in full. These supplements clarify ADR-001–143; no new ADR number is assigned. Earlier contradictory candidate wording is superseded only within the approved scope.
+- A-01–04: confirm ADR-065/075; nine reviewed documents are the development specification after synchronization/freeze; preserve Phase 1A evidence and deviations; escalate conflicts.
+- B-01–03: fixed 15-field identity order and exclusions in DATA_MODEL; normalization rules; seven business tables plus migration registry; unknown brand origin nullable (explicit change to earlier mandatory-origin rule); no fabricated country. Detailed DDL reviewed before implementation.
+- C-01–08: shared revision, fixed lock order and ascending model IDs; customization conserves owned total; merge default sums/union and confirmed notes; high-risk previews; stale writes rejected; no blind retry; detailed DTO/OpenAPI subject to implementation review.
+- D-01–04: 30-minute ephemeral import, one successful commit, restart invalidation, 20 MiB/10k; versioned XLSX/CSV, JSON export only, blank preserves, explicit zero/false, manual incomplete identity resolution; restore maintenance/write exclusion, isolated verification and owner-confirmed switch; localhost and private DB, Host/Origin, local assets, private data excluded.
+- E-01–04: quantitative targets and coverage in TEST_PLAN; 338 planning cases as starting basis, exact traceability and evidence completed incrementally; separate visual and frontend gates.
+No approval of exact new dependency versions, archive guardrail numbers, detailed global lock graph, CSV encoding envelope, or unreviewed DTO details is inferred. See PROGRESS for pre-implementation review obligations.
+
+## Phase 1F.5.5 — specification freeze (2026-12-22)
+Specification version: **DCMS V1.0 Specification**. These are owner approval records, not ADRs; no new ADR number is assigned.
+- ADR-001–143: approved register above.
+- Supplementary approvals A–E (A-01–04, B-01–03, C-01–08, D-01–04, E-01–04): approved in full in Phase 1F.5.3, above.
+- Phase 1F.5.4 final synchronization report approved. Confirmed there: new import rows without quantity default to 0; missing scale stays NULL; purchase/preorder clears wishlist by default with optional retain; POST /models/{id}/purchase applies to any existing item.
+- FREEZE-01: the nine latest repository documents are the authoritative source.
+- FREEZE-02: update outdated synchronization and review statuses.
+- FREEZE-03: original and Reconciled ZIP packages kept as historical records only.
+- FREEZE-04: accept the DATA_MODEL, API_SPEC and TEST_PLAN consistency corrections.
+- FREEZE-05: keep pre-implementation engineering reviews and hand them to Phase 2.
+- FREEZE-06: keep Phase 1A security reports and the recorded deviation.
+- FREEZE-07: defer the old document path comment in products.py to Phase 2.

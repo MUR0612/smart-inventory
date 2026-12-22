@@ -195,7 +195,7 @@ Changed: `redis.asyncio` subscriber with reconnect/back-off, lifespan start/stop
 | Clean shutdown | Implemented (tasks cancelled and awaited); no dedicated test |
 
 ### EVENT-03 Pub/Sub scope
-Documented as an event log only (README, architecture.md); e-mail/auto-replenishment/live push
+Documented as an event log only (README, LEGACY_ARCHITECTURE.md); e-mail/auto-replenishment/live push
 marked planned. Order correctness without Redis: **Passed** (order created while Redis was stopped, E3).
 
 ### CACHE-01 Redis failure handling
@@ -288,7 +288,7 @@ bad credentials). Test data uses unique `IT-`/`SMOKE-` prefixes; the Compose sui
 disposable project and volume.
 
 ### DOC-01 Documentation
-README, [architecture.md](architecture.md) (Mermaid source, Compose and Kubernetes/GKE, shared DB
+README, [LEGACY_ARCHITECTURE.md](LEGACY_ARCHITECTURE.md) (Mermaid source, Compose and Kubernetes/GKE, shared DB
 coupling), [SECURITY.md](SECURITY.md), [k8s/README.md](../k8s/README.md), this file,
 [resume-notes.md](resume-notes.md). The original `Architecture Design.png` and DOCX are not in the
 repository and were not modified.

@@ -1,0 +1,63 @@
+# DCMS V1.0 — Data model
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation; detailed DDL review remains a Phase 2 prerequisite. Seven business tables plus migration table.
+ 
+## Schema
+MySQL 8.4, InnoDB, utf8mb4, UTC DATETIME(6), strict mode. All FK types match parent signedness. 
+| Table | Columns |
+|---|---|
+| countries | id INT UNSIGNED PK; code CHAR(2) unique ISO; name VARCHAR(100) |
+| car_brands | id INT UNSIGNED PK; name VARCHAR(100); normalized_name unique; origin_country_id INT UNSIGNED NULL FK countries; timestamps |
+| model_manufacturers | id INT UNSIGNED PK; name VARCHAR(100); normalized_name unique; timestamps |
+| tags | id INT UNSIGNED PK; name VARCHAR(100); normalized_name unique; timestamps |
+| diecast_models | see fields below; unique identity_key |
+| collections | model_id BIGINT UNSIGNED PK/FK; owned_quantity INT UNSIGNED DEFAULT 0 NOT NULL; preorder_quantity same; is_wishlist BOOLEAN DEFAULT FALSE NOT NULL; notes TEXT NULL; timestamps |
+| diecast_model_tags | model_id BIGINT UNSIGNED FK; tag_id INT UNSIGNED FK; composite PK; reverse index tag_id/model_id |
+| schema_migrations | version unique PK, description, SHA-256 checksum, applied_at |
+
+### Model fields
+| Field | DDL candidate | Input |
+|---|---|---|
+| id | BIGINT UNSIGNED PK auto-increment | system |
+| car_brand_id | INT UNSIGNED FK NOT NULL | required |
+| model_manufacturer_id | INT UNSIGNED FK NOT NULL | required |
+| model_name | VARCHAR(150) NOT NULL | required |
+| generation | VARCHAR(50) NULL | common |
+| vehicle_variant | VARCHAR(150) NULL | common, real-car trim |
+| vehicle_year | SMALLINT UNSIGNED NULL | common, true vehicle year |
+| market_country_id | INT UNSIGNED FK NULL | advanced, independent market |
+| vehicle_category | VARCHAR(20) NULL | common, stable enum |
+| tuner | VARCHAR(100) NULL | advanced, independent optional brand |
+| product_series | VARCHAR(100) NULL | common |
+| product_code | VARCHAR(100) NULL | common, string preserve zeros |
+| scale_denominator | SMALLINT UNSIGNED NULL | common, 64 = 1:64 |
+| edition | VARCHAR(150) NULL | advanced, model-product version |
+| release_year | SMALLINT UNSIGNED NULL | advanced, model release year |
+| color | VARCHAR(100) NULL | common |
+| livery | VARCHAR(200) NULL | common |
+| race_number | VARCHAR(20) NULL | advanced, string |
+| is_customized | BOOLEAN NOT NULL DEFAULT FALSE | advanced |
+| customization_notes | TEXT NULL | advanced |
+| identity_key | BINARY(32) NOT NULL UNIQUE | system |
+| revision | BIGINT UNSIGNED DEFAULT 1 NOT NULL | aggregate version |
+| created_at, updated_at | DATETIME(6) NOT NULL | system |
+
+Blank optional text = NULL, required nonblank. Validate normalized/display lengths. Booleans 0/1; counts integer 0–4294967295, prevent overflow; scale positive (1–65535), NULL unknown. Years four digits if present (1000–9999 proposal). Enum proposal: road, tuned, race, police, emergency, commercial, concept, other; unknown NULL. Historical country of brand founding, not current parent company; market independent. Unknown origin is NULL, never fabricated (B-03). Optional tuner field, not eighth table.
+
+## Integrity
+One collection row per model created atomically. Cascades model→state/links and tag→links (increment affected model revisions atomically). Restrict deletion of referenced countries/brands/makers. Unique normalized names for brands/makers/tags: binary-safe equality with bounded index and Unicode cases tested on MySQL. Index foreign fields, category, scale, product code, timestamp, state filters; verify query plans. System initialization only necessary ISO countries, no sample brands/models/tags. Synthetic seed in test environment only.
+
+## Identity v1
+Exact identity is normalized fixed-order JSON array, SHA-256 bytes, stable FK IDs. Approved ordered elements (B-01, ADR-117): car_brand_id, model_manufacturer_id, model_name, generation, vehicle_variant, vehicle_year, tuner, product_series, product_code, scale_denominator, color, livery, race_number, edition, is_customized. Exclude counts, wishlist, tags, notes, timestamps, revision, category, market, release year, brand origin and customization_notes. Identical reissues share identity; distinguish materially different editions using edition.
+Approved normalization: NFKC, trim, collapse whitespace to single ASCII space, casefold; blank optional → JSON null; preserve hyphens and leading zeros; strip one leading # in race number; null distinct from literal Standard. Serialize Python json.dumps(array, ensure_ascii=False, separators=(',', ':'), allow_nan=False), UTF-8, no BOM/newline. Numbers integers, bool true/false. Golden vectors lock bytes; compare normalized fields if suspected hash collision; reject, never conflate. Destination recomputes keys with local IDs.
+Exact: block duplicate write, present existing item. Potential: maker/product code or compatible brand/model/scale metadata, explicit confirmation with differences. New: no match. Incomplete identity requires manual resolution; matching heuristics require review; no automatic merge.
+ 
+## State and concurrency
+All writes check expected revision under row lock; changes of model/state/tags increment shared model revision once per transaction. Lock multiple model IDs ascending, then dependent rows in defined order; document global FK/classification ordering before coding. Deadlock/lock timeout rollback; no blind retries of uncertain writes. 
+- Arrival n: owned+n, preorder−n, require positive n <= preorder. Cancel preorder decreases only. Correction explicit counts, not implicit arrival.
+- Wishlist conversion: add positive n to chosen count, clear wish by default, optional retain; the conversion action is offered for wishlist items, while POST /models/{id}/purchase accepts any existing model item and does not require the wishlist flag.
+- Customize transfer: owned−n source, owned+n existing/new customized target, source preorder/wishlist unchanged. Use explicit target fields and check both revisions if existing; note alone not distinct identity.
+- Merge: selected target identity preserved; quantities sum by default, editable approved totals; tags union, wishlist OR by default, explicit notes choice; delete source atomically. Validate overflow and revisions.
+- Zero count retained in All. Confirm permanent deletion with impacts and stale-version check.
+
+## Implementation review boundary
+Use VARCHAR + CHECK for vehicle category; validate four-digit years, positive scale, boolean 0/1, nonblank required fields and unsigned bounds. Use binary-safe normalized-name uniqueness. Final DDL, index widths, exact names and EXPLAIN evidence require review. Model manufacturer field naming in this package is model_manufacturer_id; earlier manufacturer_id naming must be reconciled explicitly in DDL/DTO review. Tag deletion must increment affected model revisions. Reject source=target customization/merge; customization target must be customized and total owned quantity conserved. Merge confirmed totals may differ from default sums; treat overrides as explicit correction. No new tables.

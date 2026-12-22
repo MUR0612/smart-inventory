@@ -5,7 +5,7 @@ services behind an Nginx gateway, with MySQL, Redis, Docker Compose and Kubernet
 cluster or GKE).
 
 Status of every feature and fix, with the evidence behind it: [docs/STATUS.md](docs/STATUS.md).
-Architecture diagrams (editable Mermaid): [docs/architecture.md](docs/architecture.md).
+Architecture diagrams (editable Mermaid): [docs/LEGACY_ARCHITECTURE.md](docs/LEGACY_ARCHITECTURE.md).
 
 ## What it does
 
@@ -159,7 +159,7 @@ local data) and secret-scans it.
 ## Known limitations
 
 - One shared MySQL schema for both services (foreign keys from order data to products). This is a
-  deliberate course-scale trade-off; see [docs/architecture.md](docs/architecture.md).
+  deliberate course-scale trade-off; see [docs/LEGACY_ARCHITECTURE.md](docs/LEGACY_ARCHITECTURE.md).
 - Cross-service consistency uses a recorded-intent + idempotent-retry saga, not a distributed
   transaction. Pending stock work is retried every 30 s; `inventory_sync` and `sync_error` show it.
 - Redis Pub/Sub is a non-durable event log; the cache can be up to 30 s stale only if Redis fails

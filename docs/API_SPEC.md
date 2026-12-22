@@ -1,0 +1,54 @@
+# DCMS V1.0 — REST API
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08).
+
+Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. 
+Error envelope: {"error":{"code":"STALE_DATA_VERSION","message":"The item has changed.","details":{"current_revision":"7"}}}. Stable code localizes; no stack trace/SQL/secret in response.
+| HTTP | Proposed codes |
+|---|---|
+| 400 | BAD_REQUEST, INVALID_MAPPING, INVALID_FORMAT, INVALID_QUANTITY |
+| 403 | REQUEST_ORIGIN_NOT_ALLOWED |
+| 404 | MODEL_NOT_FOUND, REFERENCE_NOT_FOUND, IMPORT_SESSION_NOT_FOUND |
+| 409 | DUPLICATE_MODEL, POTENTIAL_DUPLICATE, STALE_DATA_VERSION, REFERENCE_IN_USE, IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION, INSUFFICIENT_PREORDER_QUANTITY, INSUFFICIENT_OWNED_QUANTITY |
+| 410 | IMPORT_SESSION_EXPIRED (restart invalidation may be 404) |
+| 413 | FILE_TOO_LARGE, ROW_LIMIT_EXCEEDED |
+| 415 | UNSUPPORTED_FILE_TYPE |
+| 422 | VALIDATION_ERROR, INVALID_MERGE_TARGET, QUANTITY_OVERFLOW |
+| 503 | DATABASE_UNAVAILABLE |
+| 500 | INTERNAL_ERROR |
+Timeout after write = uncertain; fetch latest state, no blind retry. Conflict UI preserves unsaved input.
+
+## Routes
+Paths below relative to /api/v1. Every write to existing item uses expected_revision, and high-risk operations use explicit confirmation after read-only impact preview. Preview never substitutes for commit validation.
+| Method/path | Input / output |
+|---|---|
+| GET /system/health; /system/version | app/DB/migration health (503 when unavailable); app/API version |
+| GET /overview | distinct and summed owned/preorder counts, wishlist count, useful summary |
+| GET /models | filter/search/sort/page |
+| POST /models/duplicate-check | candidate fields, optional excluded ID; exact/potential/new, no write |
+| POST /models | validated fields, initial counts/wishlist/notes/tags, potential-confirmation if needed |
+| GET /models/{id} | aggregate detail |
+| PATCH /models/{id} | metadata/note/tag updates; not bypass quantity actions |
+| DELETE /models/{id} | expected_revision + explicit confirmation (transport review) |
+| POST /models/{id}/preorder | add positive qty |
+| POST /models/{id}/receive | positive qty from preorder→owned |
+| POST /models/{id}/cancel-preorder | decrease preorder |
+| PATCH /models/{id}/wishlist | set boolean |
+| POST /models/{id}/purchase | positive qty, keep_wishlist optional; applies to any existing model item, wishlist flag not required |
+| PATCH /models/{id}/quantities | explicit owned/preorder values at least one |
+| POST /models/{id}/customize | qty, source version, target ID/version or new target fields |
+| POST /models/{id}/merge | target ID/version, source version, confirmed totals/tags/notes |
+| GET, POST /{resource} | countries/car-brands/manufacturers/tags list/create |
+| GET, PATCH, DELETE /{resource}/{id} | view/update/restricted deletion; country seed/edit rules review |
+| GET /imports/template | XLSX template |
+| POST /imports/sessions | multipart upload → session ID, expiry, sheet/header information |
+| POST /imports/sessions/{sid}/preview | mappings/strategy/classification/row resolutions → token, row status, impacts, versions |
+| POST /imports/sessions/{sid}/commit | token, confirmed selected rows → atomic revalidated write |
+| GET, DELETE /imports/sessions/{sid} | status or cancel and clean |
+| GET /exports | format=xlsx/csv/json, scope=all/filtered, download |
+Static paths before parameter routes. No legacy auth/order/reservation/service-token APIs; no web restore endpoint.
+
+## List semantics
+Proposed q, status=all/owned/preorder/wishlist, country_id (origin), market_country_id, car_brand_id, model_manufacturer_id, scale_denominator, vehicle_category, tag_id, sort, direction, page, page_size. Different filter dimensions AND; same dimension OR by default; tags OR with optional AND; explicit unknown-scale filter. Parameterized substring search model name/product code; escape wildcard; optionally brand/maker labels after review. Stable allowlisted sorting default created_at desc then id desc; null order tested; default 50, selectable 25/50/100, max 100. Total matches same scope. Export same filters but no pagination. Zero rows visible All. 
+
+## Reviewed implementation obligations
+All mutations of existing aggregates require expected_revision (decimal string); two-model mutations validate both. Positive quantities, unsigned bounds and rollback enforced server-side. Purchase/preorder clears wishlist by default with optional retain; wishlist conversion uses those endpoints. Preview and explicit confirmation for high-risk actions must bind revisions and chosen quantities/fields; stale requires fresh preview. Exact preview transport, DTOs, catalog INT ID format, query grammar, status/error details and OpenAPI tests must be reviewed before coding the corresponding slice. No automatic retry of uncertain writes.

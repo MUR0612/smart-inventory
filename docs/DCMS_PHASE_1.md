@@ -1,5 +1,7 @@
 # DCMS Phase 1：MVP 與資料欄位草案
 
+> **Superseded（已被取代，2026-12-22）**：本文件僅供歷史參考，內容可能與現行規格相反。正式規格以新版九份文件為準：[DECISIONS](DECISIONS.md)、[REQUIREMENTS](REQUIREMENTS.md)、[ARCHITECTURE](ARCHITECTURE.md)、[DATA_MODEL](DATA_MODEL.md)、[API_SPEC](API_SPEC.md)、[DATA_EXCHANGE](DATA_EXCHANGE.md)、[DESIGN_BRIEF](DESIGN_BRIEF.md)、[TEST_PLAN](TEST_PLAN.md)、[PROGRESS](PROGRESS.md)。以下正文保留原樣。
+
 ## 已確認的 MVP
 
 - 以個人電腦為主要使用環境。多裝置同步留待後續評估。
