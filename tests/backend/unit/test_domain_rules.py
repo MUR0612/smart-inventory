@@ -9,8 +9,9 @@ import pytest
 
 from app.main import create_api
 from app.services import locks
-from app.services.duplicates import COMPATIBLE_DETAILS, SAME_PRODUCT_CODE, compare, loose, shortlist
-from app.services.identity import IdentityFields
+from app.services.duplicates import COMPATIBLE_DETAILS, SAME_PRODUCT_CODE, compare, loose, loose_values, shortlist
+from app.services.exchange.planner import _Index
+from app.services.identity import IdentityFields, identity_key, normalize
 from app.services.text import InvalidText, clean_line, clean_notes
 
 BASE = IdentityFields(
@@ -112,3 +113,13 @@ def test_openapi_contract_is_unchanged(settings):
     if evidence := os.environ.get("DCMS_EVIDENCE_DIR"):
         Path(evidence, "openapi.json").write_text(current, encoding="utf-8", newline="\n")
     assert current == SNAPSHOT.read_text(encoding="utf-8")
+
+
+@pytest.mark.tc("TC-IMP-015")
+def test_a_stored_match_comes_before_matches_in_the_same_file():
+    """Only the first matches are shown, and only a stored one can be chosen."""
+    item = {**asdict(BASE), "revision": 1, "id": 7, "identity_key": identity_key(BASE)}
+    index = _Index({7: item})
+    for number in range(1, 7):
+        index.add(loose_values(normalize(BASE)), {**item, "id": -number})
+    assert [match.id for match in index.matches(BASE)] == [7, -1, -2, -3, -4, -5, -6]

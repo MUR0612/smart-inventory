@@ -130,3 +130,44 @@ def raise_revisions(connection: Connection, ids: Iterable[int]) -> None:
 def remove(connection: Connection, model_id: int) -> None:
     """Also removes the state row and the tag links (ON DELETE CASCADE)."""
     connection.execute(delete(_models).where(_models.c.id == model_id))
+
+
+def all_items(connection: Connection) -> dict[int, dict[str, Any]]:
+    """Every item with its state and tag IDs, for comparing a whole import file with what is stored."""
+    query = select(
+        _models, *(_states.c[name] for name in ("owned_quantity", "preorder_quantity", "is_wishlist", "notes"))
+    ).join_from(_models, _states, _states.c.model_id == _models.c.id)
+    found = {row["id"]: {**row, "tag_ids": set()} for row in connection.execute(query).mappings()}
+    for model_id, tag_id in connection.execute(select(_links.c.model_id, _links.c.tag_id)):
+        if model_id in found:
+            found[model_id]["tag_ids"].add(tag_id)
+    return found
+
+
+# Bulk inserts for imports: up to 10,000 items cannot afford one round trip per row.
+BULK = 1000
+
+
+def add_models(connection: Connection, values: list[dict[str, Any]]) -> dict[bytes, int]:
+    """Returns identity key to new ID. Every dictionary must have the same keys."""
+    found: dict[bytes, int] = {}
+    for start in range(0, len(values), BULK):
+        batch = values[start : start + BULK]
+        with integrity_errors():
+            connection.execute(insert(_models), batch)
+        keys = [value["identity_key"] for value in batch]
+        query = select(_models.c.identity_key, _models.c.id).where(_models.c.identity_key.in_(keys))
+        found |= {bytes(key): model_id for key, model_id in connection.execute(query)}
+    return found
+
+
+def add_states(connection: Connection, values: list[dict[str, Any]]) -> None:
+    for start in range(0, len(values), BULK):
+        connection.execute(insert(_states), values[start : start + BULK])
+
+
+def add_links(connection: Connection, links: list[tuple[int, int]]) -> None:
+    """(model ID, tag ID) pairs that do not exist yet."""
+    values = [{"model_id": model_id, "tag_id": tag_id} for model_id, tag_id in sorted(links)]
+    for start in range(0, len(values), BULK):
+        connection.execute(insert(_links), values[start : start + BULK])

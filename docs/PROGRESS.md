@@ -10,19 +10,58 @@ Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 compl
 | 1F.1–1F.3 | Decisions approved (108–143), 1F.3 sealed at decision level |
 | 1F.4 | Nine Markdown documentation drafts generated and reviewed |
 | 1F.5 | 1F.5.1–.2 review completed; 1F.5.3 A–E approved; 1F.5.4 completed and approved; 1F.5.5 freeze approved and sealed in Git |
-| 2 | Batch 1 (M2.01–M2.04) accepted and closed; Batch 2 (M2.05–M2.07) accepted and closed; M2.08 and later not authorized |
+| 2 | Batches 1 to 3 (M2.01–M2.08) accepted and closed, Batch 3 as PASS WITH FINDINGS (ACC-04); M2.09 and later not authorized |
 | 3–6 | Not started here; separate task approvals and verification gates |
 
 ## Phase 1A evidence (reported by Claude Code and confirmed by Frank)
 Repo MUR0612/smart-inventory (private). Final main local and remote d37563cc3d6b4905628ab0688ac44f9f01dd2898, ahead/behind 0/0, clean; 4 commits; Gitleaks worktree/main/all refs exits 0. A11 annex already committed; no extra commit/push in final Git verification. Prior legacy validation verified Compose, migration, health, smoke/units/integration/fault/upgrade with isolated data; front-end D1 blank due CSS active/hidden mismatch, D2 contrast; accepted no repair, new frontend replaces. Reported 36+30 backend units, 2 frontend, 17 smoke, 29 integration/fault, 24+24 upgrade/smoke checks. These are legacy reported counts, not new DCMS pass results. Staff UI/K8s deployment not verified.
  
-Security closeout: legacy refs/reflog objects removed without bundle; exact old Compose MySQL volume removed; confirmed project image cleanup; ignore/build allowlist and canary test; localhost defaults; GCP deletion/API key revoke/password non-reuse owner-confirmed only. Unexpected local Kubernetes remnants were discovered. **Important deviation:** entire old local cluster reset during enablement, beyond authorized namespace-only cleanup. Physical erasure of etcd/disk not proven; other copies outside repository not examined. Do not run more cleanup in this package. Preserve original reports unchanged: DCMS_BASELINE_REPORT.md, DCMS_SECURITY_CLOSEOUT.md, DCMS_FINAL_SECURITY_REPORT.md incl A11. No claim independent verification of local Git or cloud.
+Security closeout: legacy refs/reflog objects removed without bundle; exact old Compose MySQL volume removed; confirmed project image cleanup; ignore/build allowlist and canary test; localhost defaults; GCP deletion/API key revoke/password non-reuse owner-confirmed only. Unexpected local Kubernetes remnants were discovered. **Important deviation:** entire old local cluster reset during enablement, beyond authorized namespace-only cleanup. Physical erasure of etcd/disk not proven; other copies outside repository not examined. Do not run more cleanup in this package. Original reports remain unchanged: [baseline](archive/DCMS_BASELINE_REPORT.md), [security closeout](archive/DCMS_SECURITY_CLOSEOUT.md), [final security report and A11](archive/DCMS_FINAL_SECURITY_REPORT.md). No claim independent verification of local Git or cloud.
  
 ## Phase 1F.5.4 — completed (approved by Frank)
 Nine specification documents synchronized into docs/. Legacy architecture document renamed to LEGACY_ARCHITECTURE.md; DCMS_PHASE_1.md marked Superseded. Consistency amendments to DATA_MODEL, API_SPEC and TEST_PLAN accepted (FREEZE-04). Document checks only; all 338 planned scenarios remain NOT RUN.
 
 ## Phase 1F.5.5 — freeze approved and sealed
 The nine repository documents are the authoritative source (FREEZE-01). The original and Reconciled ZIP packages are historical records only (FREEZE-03). Frank authorized the sealing commit and push; no tag was authorized; no force push. Claude Design conceptual work follows the brief after authorization; Phase 2 core tasks are specified separately, with phase gates maintained.
+
+## M2-ARCHITECTURE-REFACTOR-01 — architecture and trade-offs accepted
+Authorized by Frank on 2026-12-23 (DECISIONS B3-04 to B3-08); accepted by him the same day (ACC-03, ACC-04). Same branch and base as Batch 3.
+- **Root cause**: recovery progress was spread over a journal, the settings file, two copies of it, account locks and Docker, and each
+  command guessed the rest. Now two facts decide: the selected volume and `read_only` persisted in each volume
+  ([contract §5](contracts/BATCH3_CONTRACT.md)). M2.01 to M2.07 stay as accepted; only the duplicate rules and the tag limit,
+  which Batch 3 had copied, are shared now.
+- **Codex** (gpt-6.2-sol, high, read-only) took part in the diagnosis and made the one targeted check afterwards: **FAIL**, with one
+  class A, four class B and one class C finding. All six were addressed in the one allowed fix round. **The fixes are not
+  reviewed**, and Codex is not independent for this scope. An independent acceptance review is still missing.
+- **The class A finding**: the temporary application of a restore could accept a write that a failed restore then deleted with
+  its volume. Fixed by `pause_writes` in `scripts/dcms_backup.py`. The restore drill passes with it, and the drill shows that
+  `read_only` refuses writes on a closed volume; no test sends a write to the temporary application itself.
+- **Remaining risks**: Linux end to end, full disk and power loss not exercised; packages are not encrypted; kept volumes use
+  disk space; the host check `cross_database` leaves one test image per format behind (test script only, class C).
+- **Evidence**: `verify-3029bdd9` passed on tree `647f20e3…` ([TEST_EVIDENCE.md](TEST_EVIDENCE.md)); this file was edited after it.
+  The first full run, `verify-262c18b9`, failed: the random load test needed one successful customization and got none in
+  12 seconds. The test now picks owned items and runs on until each kind of write has succeeded; no assertion was relaxed.
+  Both full runs of the authorization are used.
+- **Resource control**: `scripts/budget.py`, counter only. Used: 1 of 1 diagnosis, 1 of 1 post-check, 2 of 2 full runs, 0 of 2 reviews.
+
+## Phase 2, Batch 3 — accepted (PASS WITH FINDINGS) and closed
+Branch `dcms/batch-3-data-exchange-recovery` from the Batch 2 checkpoint `b470c7c`. Authorized by Frank on 2026-12-22
+(DECISIONS B3-01 to B3-03). Accepted by Frank on 2026-12-23 (ACC-04), who authorized two commits and a push of this branch. Merge, tag, force push, reset, real data and M2.09 are not authorized.
+
+| Slice | State |
+|---|---|
+| M2.08 import | Implemented and tested: template, upload, mapping, preview, atomic commit |
+| M2.08 export | Implemented and tested: XLSX, CSV, JSON; round trip through CSV and XLSX |
+| M2.08 recovery | Refactored and tested (below): backup, restore into a new volume, switch in both directions, resume, status |
+
+Contract: [contracts/BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md); traceability and verification limits:
+[contracts/BATCH3_TRACEABILITY.md](contracts/BATCH3_TRACEABILITY.md). Codex review DCMS-B3-IR-01: FAIL with nine findings. Targeted re-review: FAIL; it closed IR-01, 04, 05, 06, 07 and 09
+and reported IR-02, 03, 08 open and IR-10 to 15 new. The implementer then fixed IR-02, 03, 08 and 10 to 15. **Those
+fixes are not reviewed:** Frank stopped the review on 2026-12-22, so the last independent verdict is FAIL.
+The recovery part of this was replaced by the refactor above, whose evidence is the current one.
+Implementer evidence after the fixes: `verify-86213eee` passed (795 pytest, 19 host checks); 240 PASS, 18 PARTIAL,
+80 NOT RUN of 338.
+ACC-01 B-2 (real data import) and B-3 (container and OS packages, external release) stay open; nothing here lifts them.
 
 ## Phase 2, Batch 2 — accepted and closed
 Branch `dcms/batch-2-state-mutations-query` from the Batch 1 checkpoint `daf898b`. Authorized by Frank on 2026-12-22 with
@@ -38,24 +77,26 @@ authorized.
 | M2.07 advanced query | Implemented and tested: search, filters, sorting, paging, overview |
 | ACC-01 risks | B-1, B-4 (F-3), B-5 (AMD-05) and B-6 addressed; B-2, B-3 keep their later dates |
 
-Contract: [contracts/BATCH2_CONTRACT.md](contracts/BATCH2_CONTRACT.md); traceability:
-[contracts/BATCH2_TRACEABILITY.md](contracts/BATCH2_TRACEABILITY.md). Implementer evidence: `verify-28aaa0f2` passed,
-171 PASS, 17 PARTIAL, 150 NOT RUN of 338. Codex review DCMS-B2-IR-01 ended in FAIL with five findings (one P1, two P2, two P3); all were fixed
-and closed by a targeted re-review: **PASS**, no new defect. The acceptance rests on this evidence; the tests were not
+Contract: [BATCH2_CONTRACT.md](archive/contracts/BATCH2_CONTRACT.md); traceability:
+[BATCH2_TRACEABILITY.md](archive/contracts/BATCH2_TRACEABILITY.md). Implementer evidence: `verify-28aaa0f2` passed,
+171 PASS, 17 PARTIAL, 150 NOT RUN of 338. [Initial Codex review](archive/reviews/DCMS-B2-IR-01.md) ended in FAIL with five findings (one P1, two P2, two P3); all were fixed
+and closed by the [targeted re-review](archive/reviews/DCMS-B2-IR-01-REREVIEW.md): **PASS**, no new defect. The acceptance rests on this evidence; the tests were not
 re-run and no further review was made for it. The Codex re-review did not run the Docker/MySQL tests, lock contention,
 migrations or `verify_batch.py`.
 
-Accepted by Frank and still open: ACC-01 B-2 and B-3; the unverified paths in BATCH2_TRACEABILITY §1; the formal TC-PERF
-benchmark under TEST_PLAN conditions (not run); the preview confirmation binds content and is no proof of a human check.
+Accepted by Frank and still open:
+- ACC-01 B-2: before real import, verify data exclusion beyond the Git delivery set (including ignored files and static paths). B-3: before external release, audit container images and OS packages; the cited PyMySQL advisory was not found in OSV.
+- Batch 2 verification limits: no forced pre-lock revision race for merge/transfer; lost COMMIT acknowledgement exercised on edit only (shared UoW); random load does not prove deadlock absence. The preview digest binds content but does not prove human confirmation.
+- Sorts by updated_at, release_year, product_code and preorder_quantity share the tested ordering code but have no direct assertion. A metadata-lock wait beyond 120 s and recovery after a failed migration were not exercised by Batch 2. Formal TC-PERF benchmarking remains not run.
 
 No schema change and no migration 003. Not the TC-PERF benchmark: 10k query times are recorded in the contract only.
 
 ## Phase 2, Batch 1 — accepted and closed
 Branch `dcms/batch-1-core-foundation` from `24f69cc`. The RTM in TEST_EVIDENCE.md is implementer-generated; IR-02 independently re-ran the tests (technical evidence). Accepted by Frank on 2026-12-22, which also closes M2.01 to M2.04 and the governance closeout.
-Codex review DCMS-B1-IR-01 ended in FAIL; its findings were fixed in DCMS-B1-REMEDIATION-01. The re-review
-[DCMS-B1-IR-02](reviews/DCMS-B1-IR-02.md) closed them and ran the tests independently, but ended in BLOCKED on G-1,
+[Initial Codex review DCMS-B1-IR-01](archive/reviews/DCMS-B1-IR-01.md) ended in FAIL; its findings were fixed in DCMS-B1-REMEDIATION-01. The re-review
+[DCMS-B1-IR-02](archive/reviews/DCMS-B1-IR-02.md) closed them and ran the tests independently, but ended in BLOCKED on G-1,
 G-3 and G-4 and found TC-SEC-005 overstated. DCMS-B1-GOVERNANCE-CLOSEOUT-01 settled those under
-[GOVERNANCE.md](GOVERNANCE.md): [closeout report](reviews/DCMS-B1-GOVERNANCE-CLOSEOUT-01.md). The governance closeout was reviewed read-only by Codex (DCMS-B1-RESUME-CLOSEOUT-01: FAIL on one P2 tiering error, ADR-130,
+GOV-01–04 ([closeout report](archive/reviews/DCMS-B1-GOVERNANCE-CLOSEOUT-01.md)). The governance closeout was reviewed read-only by Codex (DCMS-B1-RESUME-CLOSEOUT-01: FAIL on one P2 tiering error, ADR-130,
 and one P3 wording issue; both fixed and closed by a targeted re-review: PASS). Remaining Class B risks B-1 to B-7 are
 listed in the closeout report; none is a Class A gate. Frank accepted Batch 1 and the remaining Class B risks B-1 to B-7, to be handled at the times listed in the closeout
 report. He authorized one commit and a normal push of this branch; merge to main, tag, force push and M2.05 are not authorized.
@@ -69,7 +110,7 @@ report. He authorized one commit and a normal push of this branch; merge to main
 | M2.04 API | Implemented and tested: items, tag links, brands, manufacturers, tags; countries read-only |
 | M2.05 and later | See the Batch 2 section |
 
-Contract (CP-1 to CP-8 approved by Frank): [contracts/BATCH1_CONTRACT.md](contracts/BATCH1_CONTRACT.md). Amendments AMD-01 to
+Contract (CP-1 to CP-8 approved by Frank): [BATCH1_CONTRACT.md](archive/contracts/BATCH1_CONTRACT.md). Amendments AMD-01 to
 AMD-03 to API_SPEC are recorded in DECISIONS.md. Results by case: [TEST_EVIDENCE.md](TEST_EVIDENCE.md).
 
 `keep_wishlist` for purchase **and** preorder is recorded as AMD-05.
@@ -99,5 +140,8 @@ Task, approved ADR/REQ IDs, scope and forbidden changes, baseline commit, files 
 ## Review handover
 Original review found 21 documentation findings (9 P1, 10 P2, 2 P3); A–E approval resolves decision-level questions, not every detailed contract or test. Do not mark all findings closed without evidence. Before relevant Phase 2/3 slices, review exact DDL/naming/indexes, global lock graph, DTO/OpenAPI/preview transport, session state/crash handling, CSV version/escaping and parser caps, Host/Origin missing/null policy, restore switch/rollback mechanics, tool pins and coverage/benchmark definitions. Exact case-level RTM is completed incrementally per E-03. Preserve original A11 including renamed stale Docker directories; no new cleanup. No application test performed.
 
+## Engineering documents
+DOCUMENTATION-REFACTOR-01 adopts the three V3.0 engineering documents through [AGENTS.md](../AGENTS.md). Batch 1/2 acceptance evidence, superseded guidance and legacy security reports are in [docs/archive/](archive/). Batch 3 was accepted later (ACC-04). Starting M2.09 requires separate authorization.
+
 ## Authorization boundary
-Further commits, pushes or tags need Frank's authorization. Freeze approval does not authorize Phase 2, code, schema, real-data or destructive changes; dependencies follow GOVERNANCE.md §2.
+Further commits, pushes or tags need Frank's authorization. Freeze approval does not authorize Phase 2, code, schema, real-data or destructive changes; dependencies follow [Workflow V3.0 §8](AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md#8-依賴資料與安全).

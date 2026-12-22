@@ -9,6 +9,7 @@ set -euo pipefail
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export LC_ALL=C.UTF-8
+source scripts/worktree-files.sh
 fail=0
 # Prints those of the given paths that Git ignores, sorted.
 matching() { printf '%s\0' "$@" | { git check-ignore --no-index -z --stdin || [[ $? -eq 1 ]]; } | tr '\0' '\n' | sort; }
@@ -16,6 +17,7 @@ matching() { printf '%s\0' "$@" | { git check-ignore --no-index -z --stdin || [[
 echo "== .gitignore: must be ignored"
 ignored=(list.xls list.XLSX list.XlSx list.csv LIST.CSV list.Tsv a/b/list.ods 模型清單.xlsx
   backup.sql DUMP.SQL dump.sql.gz x.Dump x.BAK x.backup x.db x.SQLite3 volume.TAR.GZ x.7z x.Zip app.LOG
+  .dcms-maintenance/owner.env.restore-0a1b2c3d sub/.dcms-maintenance/settings.txt.before-0a1b2c3d
   .env .ENV .env.local prod.Env .env.credentials key.PEM secrets/token.txt .secrets/token
   backups/a.json Imports/a.json exports/a.json data/a.json private/a.json private-data/a.json runtime/a.json
   frontend/data/a.json db/dump.sql db/migrations/dump.sql tests/fixtures/real.csv tests/dump.sql
@@ -39,12 +41,12 @@ wrong="$(matching "${allowed[@]}")"
 [[ -z "$wrong" ]] || { echo "FAIL wrongly ignored:"; echo "$wrong"; fail=1; }
 echo "checked ${#allowed[@]} paths"
 
-tracked_ignored="$(git ls-files -ci --exclude-standard)"
+tracked_ignored="$(git ls-files -z -ci --exclude-standard | existing_paths | tr '\0' '\n')"
 [[ -z "$tracked_ignored" ]] || { echo "FAIL tracked files match ignore rules:"; echo "$tracked_ignored"; fail=1; }
 
 echo "== .dockerignore: approved migrations"
 approved="$(tr -d '\r' < .dockerignore | sed -n 's#^!\(db/migrations/[^*?]*\.sql\)$#\1#p' | sort)"
-present="$(git ls-files --cached --others --exclude-standard -- 'db/*.sql' | sort)"
+present="$(worktree_files 'db/*.sql' | tr '\0' '\n' | sort)"
 if [[ -z "$approved" || "$approved" != "$present" ]]; then
   echo "FAIL approved in .dockerignore (<) differs from the SQL files under db/ that Git would take (>):"
   diff <(echo "$approved") <(echo "$present") || true
@@ -53,8 +55,12 @@ fi
 echo "approved: $(wc -l <<<"$approved")"
 
 # Exactly what the image may be built from.
-expected="$( { git ls-files --cached --others --exclude-standard -- 'backend/app/*.py' \
-  backend/requirements/runtime.lock.txt backend/requirements/dev.lock.txt; echo "$approved"; } | sort)"
+expected="$(
+  {
+    worktree_files 'backend/app/*.py' backend/requirements/runtime.lock.txt backend/requirements/dev.lock.txt | tr '\0' '\n'
+    printf '%s\n' "$approved"
+  } | sort
+)"
 # Listed from inside the stream, so the names are exactly what a COPY could see.
 build_context() {
   printf 'FROM scratch\nCOPY . /\n' | (cd "$1" && docker build -q -f - --output type=tar,dest=- .) \
@@ -72,7 +78,7 @@ cleanup() {
   rm -rf "$work" "${private:-}"
 }
 trap cleanup EXIT
-git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | tar -xf - -C "$work"
+worktree_files | tar --null -T - -cf - | tar -xf - -C "$work"
 canaries=(.env .env.local synthetic_private.xlsx synthetic_backup.sql.gz db/synthetic_private.dump
   backend/.env backend/synthetic_private.csv backend/app/.env backend/app/synthetic_private.XLSX
   backend/app/synthetic_private.json backend/app/data/synthetic_list.csv backend/app/core/synthetic_key.pem

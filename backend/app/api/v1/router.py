@@ -2,10 +2,11 @@
 
 from fastapi import APIRouter
 
-from . import catalog, models, overview, system
+from . import catalog, exchange, models, overview, system
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(system.router)
 router.include_router(models.router)
 router.include_router(overview.router)
 router.include_router(catalog.router)
+router.include_router(exchange.router)

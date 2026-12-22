@@ -35,6 +35,7 @@ PARTIAL = {
     "TC-ARC-015": "Python packages only; container images, their OS packages and frontend tooling not reviewed",
     "TC-GATE-003": "exact versions and hashes checked by script; architecture review is the reviewer's",
     "TC-GATE-004": "ADR links in the BATCH1 and BATCH2 traceability documents by the implementer; later batches open",
+    "TC-BAK-002": "on Linux only the package checks ran, in a container; no end-to-end run of the program",
     "TC-GATE-005": "thresholds checked; the implementer's critical lists still name unverified paths",
     "TC-ARC-007": "import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open",
 }

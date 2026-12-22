@@ -9,14 +9,14 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | | |
 |---|---|
 | Command | `python scripts/verify_batch.py`, all steps passed |
-| Evidence | `test-evidence/verify-28aaa0f2/` (git-ignored, on the machine that ran it) |
-| Baseline | `daf898b3c86fdbf4b794e03a6f70c6158ca0cfd1`, branch `dcms/batch-2-state-mutations-query`, uncommitted |
-| Tree fingerprint | `ab9cced995589d60ad58bf80591cbbacb48cae80180fae9a1013cd811be9a80a` over 232 files, same before and after |
+| Evidence | `test-evidence/verify-3029bdd9/` (git-ignored, on the machine that ran it) |
+| Baseline | `b470c7c4a17dfcf4ef28f40903571613e0070081`, branch `dcms/batch-3-data-exchange-recovery`, uncommitted |
+| Tree fingerprint | `647f20e33147503cbef900687749c446be12d00765f27fe5d0b38ff1da06f735` over 287 files, same before and after |
 | Not fingerprinted | `docs/TEST_EVIDENCE.md`, `docs/reviews/` (generated afterwards) |
-| Time (UTC) | 2026-12-22T12:50:50+00:00 to 2026-12-22T12:55:23+00:00 |
+| Time (UTC) | 2026-12-22T17:09:32+00:00 to 2026-12-22T17:19:56+00:00 |
 | Environment | Windows-11-10.0.26300-SP0, Docker 28.5.1, MySQL 8.4.13, Python 3.12.16 |
-| pytest | 665 run, 0 failed, 0 errors, 0 skipped (run `544aca10`) |
-| Host checks | 15 |
+| pytest | 813 run, 0 failed, 0 errors, 0 skipped (run `024a55c0`) |
+| Host checks | 21 |
 
 | Step | Command | Exit (expected) |
 |---|---|---|
@@ -26,24 +26,24 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | secret-scan | `bash scripts/secret-scan.sh` | 0 (0) |
 | secret-scan-history | `bash scripts/secret-scan.sh --history` | 0 (0) |
 | secret-scan-unavailable | `DOCKER_HOST=tcp://127.0.0.1:1 bash scripts/secret-scan.sh` | 3 (3) |
-| dependency-audit | `python scripts/audit_deps.py .\test-evidence\verify-28aaa0f2\dependencies.json` | 0 (0) |
+| dependency-audit | `python scripts/audit_deps.py .\test-evidence\verify-3029bdd9\dependencies.json` | 0 (0) |
 
 ## Coverage of the code that exists
 
 | Module | Lines | Branches |
 |---|---|---|
-| (top level) | 69/109 | 3/8 |
-| api | 692/698 | 69/74 |
-| core | 215/215 | 34/34 |
+| (top level) | 95/136 | 6/12 |
+| api | 909/918 | 88/96 |
+| core | 224/224 | 34/34 |
 | db | 242/245 | 59/62 |
-| repositories | 162/162 | 34/34 |
-| services | 670/670 | 134/134 |
+| repositories | 197/197 | 43/44 |
+| services | 1733/1762 | 514/546 |
 | web | 31/31 | 8/8 |
 
-Thresholds: backend overall 97.5 % (minimum 85 %), services 100.0 % (minimum 95 %), identity 100.0 % (minimum 100 %).
+Thresholds: backend overall 96.9 % (minimum 85 %), services 97.4 % (minimum 95 %), identity 100.0 % (minimum 100 %), import and export 95.9 % (minimum 90 %).
 `__main__.py` and `healthcheck.py` count as not covered: they run in the real container, without measurement.
 
-## Planned cases: 171 PASS, 17 PARTIAL, 150 NOT RUN of 338
+## Planned cases: 240 PASS, 18 PARTIAL, 80 NOT RUN of 338
 
 PARTIAL: what ran passed, but part of the planned case is not covered. UI behavior has its own TC-UI cases.
 
@@ -54,7 +54,7 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-ARC-003 | No Redis Nginx Kubernetes or order runtime dependency | PASS | 10 |  |
 | TC-ARC-004 | DB internal service has no host port | PASS | 2 |  |
 | TC-ARC-006 | Build pinned lockfiles with clean installs | PARTIAL | 1 | backend lockfiles only; there is no frontend lockfile yet |
-| TC-ARC-007 | Backend architecture review: router/service/repo/DB responsibilities distinct | PARTIAL | 51 | import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open |
+| TC-ARC-007 | Backend architecture review: router/service/repo/DB responsibilities distinct | PARTIAL | 64 | import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open |
 | TC-ARC-009 | Transient DB unavailable yields safe readiness 503 | PASS | 2 |  |
 | TC-ARC-010 | Graceful app shutdown releases connections | PASS | 1 |  |
 | TC-ARC-011 | Runtime log correlation and redaction | PARTIAL | 9 | import, export and restore do not exist yet |
@@ -178,12 +178,15 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-CON-008 | Failure after model insert before state creation rolls back | PASS | 3 |  |
 | TC-CON-009 | Failure after source decrement before target increment rolls back | PASS | 5 |  |
 | TC-CON-010 | Failure after merge target update before source delete rolls back | PASS | 4 |  |
+| TC-CON-011 | Failure midway import selected batch rolls back | PASS | 5 |  |
 | TC-CON-012 | Failure after tag link deletion rolls back | PASS | 8 |  |
-| TC-CON-013 | Version change between preview and commit prevents write | PASS | 4 |  |
-| TC-CON-014 | New exact match after preview prevents unsafe insert | PASS | 3 |  |
+| TC-CON-013 | Version change between preview and commit prevents write | PASS | 8 |  |
+| TC-CON-014 | New exact match after preview prevents unsafe insert | PASS | 7 |  |
+| TC-CON-015 | Mapping renamed/deleted during preview detected | PASS | 6 |  |
+| TC-CON-016 | Two commit requests same session at most one writes | PASS | 2 |  |
 | TC-CON-017 | DB lock timeout rollback; safe error | PASS | 2 |  |
 | TC-CON-018 | Injected deadlock rollback; no silent retry | PASS | 4 |  |
-| TC-CON-019 | Network timeout after committed mutation reconciles by GET | PASS | 2 |  |
+| TC-CON-019 | Network timeout after committed mutation reconciles by GET | PASS | 3 |  |
 | TC-CON-020 | Disconnected DB mid-transaction no partial persisted changes | PASS | 3 |  |
 | TC-QRY-001 | Literal product code substring search | PASS | 1 |  |
 | TC-QRY-002 | CJK and Latin model search | PASS | 1 |  |
@@ -217,6 +220,70 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-API-014 | Unexpected backend error redacted | PASS | 1 |  |
 | TC-API-015 | No old order/auth endpoints | PASS | 8 |  |
 | TC-API-016 | Mutation response reflects committed aggregate | PASS | 1 |  |
+| TC-IMP-001 | Official template parses fixed field keys | PASS | 1 |  |
+| TC-IMP-002 | Custom header mapping with missing required fields flagged | PASS | 1 |  |
+| TC-IMP-003 | Select workbook sheet/header explicitly | PASS | 2 |  |
+| TC-IMP-004 | UTF-8 and BOM CSV parses | PASS | 2 |  |
+| TC-IMP-005 | Quoted CSV comma and newline preserved | PASS | 2 |  |
+| TC-IMP-006 | XLSX literal product code leading zero retained | PASS | 2 |  |
+| TC-IMP-007 | Numeric Excel code warning, no guessed zeros | PASS | 2 |  |
+| TC-IMP-008 | 1:64 scale maps to 64 | PASS | 4 |  |
+| TC-IMP-009 | Blank scale maps unknown | PASS | 2 |  |
+| TC-IMP-010 | Invalid year/scale/boolean/qty rejected per row | PASS | 16 |  |
+| TC-IMP-011 | Explicit false and zero distinguished from blank | PASS | 4 |  |
+| TC-IMP-012 | Brand/maker mapping existing manual confirmation | PASS | 3 |  |
+| TC-IMP-013 | New category mapping staged not persisted in preview | PASS | 1 |  |
+| TC-IMP-014 | Exact duplicate within file requires explicit resolution | PASS | 1 |  |
+| TC-IMP-015 | Potential duplicate differences shown | PASS | 3 |  |
+| TC-IMP-016 | Preview does not mutate DB | PASS | 1 |  |
+| TC-IMP-017 | Skip existing no change | PASS | 2 |  |
+| TC-IMP-018 | Snapshot explicit values replace | PASS | 4 |  |
+| TC-IMP-019 | Incremental explicit counts add | PASS | 3 |  |
+| TC-IMP-020 | Blank fields preserve existing values across strategies | PASS | 2 |  |
+| TC-IMP-021 | New rows default zero/false correctly | PASS | 1 |  |
+| TC-IMP-022 | Notes and tag choices previewed | PASS | 2 |  |
+| TC-IMP-023 | Invalid rows explicitly skipped selected batch atomic | PASS | 7 |  |
+| TC-IMP-024 | No valid selected rows no writes | PASS | 1 |  |
+| TC-IMP-025 | Expired session cannot commit | PASS | 2 |  |
+| TC-IMP-026 | Restart invalidates session | PASS | 2 |  |
+| TC-IMP-027 | Cancel session cleans temporary data | PASS | 2 |  |
+| TC-IMP-028 | Commit single-use, duplicate submission no double increment | PASS | 5 |  |
+| TC-IMP-029 | Stale mapping/revision abort entire batch | PASS | 6 |  |
+| TC-IMP-030 | 20 MiB boundary and above enforced | PASS | 2 |  |
+| TC-IMP-031 | 10,000 data rows boundary and above enforced | PASS | 2 |  |
+| TC-IMP-032 | Malformed or unsupported file rejected safely | PASS | 6 |  |
+| TC-EXP-001 | Full XLSX includes all rows and metadata version | PASS | 2 |  |
+| TC-EXP-002 | Filtered XLSX includes all matches not page | PASS | 1 |  |
+| TC-EXP-003 | Full CSV header/version and count correct | PASS | 1 |  |
+| TC-EXP-004 | Filtered CSV matching set complete | PASS | 1 |  |
+| TC-EXP-005 | JSON valid version and stable fields | PASS | 1 |  |
+| TC-EXP-006 | Export preserves CJK and original raw strings | PASS | 4 |  |
+| TC-EXP-007 | Leading zeros and quoted strings roundtrip | PASS | 4 |  |
+| TC-EXP-008 | Unknown null and explicit zero/false distinguish | PASS | 4 |  |
+| TC-EXP-009 | Tags roundtrip semantically | PASS | 5 |  |
+| TC-EXP-010 | Formula-like text inert XLSX | PASS | 4 |  |
+| TC-EXP-011 | CSV reversible escaping formula and apostrophe literals | PASS | 4 |  |
+| TC-EXP-012 | Untrusted CSV apostrophe not stripped | PASS | 1 |  |
+| TC-EXP-013 | Cross-DB XLSX roundtrip destination identity recomputed | PASS | 3 |  |
+| TC-EXP-014 | Cross-DB CSV roundtrip destination identity recomputed | PASS | 3 |  |
+| TC-EXP-015 | Auxiliary XLSX sheets not double imported | PASS | 2 |  |
+| TC-EXP-016 | No secret/config/host path in any export | PASS | 1 |  |
+| TC-BAK-001 | Backup CLI valid on Windows | PASS | 1 |  |
+| TC-BAK-002 | Backup CLI valid on Linux | PARTIAL | 1 | on Linux only the package checks ran, in a container; no end-to-end run of the program |
+| TC-BAK-003 | Manifest schema/format/DB version recorded | PASS | 2 |  |
+| TC-BAK-004 | SHA-256 verifies all package entries | PASS | 2 |  |
+| TC-BAK-005 | Backup outside project path | PASS | 2 |  |
+| TC-BAK-006 | Reject corrupted checksum | PASS | 2 |  |
+| TC-BAK-007 | Reject unsupported package version | PASS | 1 |  |
+| TC-BAK-008 | Reject unsafe path/oversize archive | PASS | 1 |  |
+| TC-BAK-009 | Missing required dump/manifest fails | PASS | 1 |  |
+| TC-BAK-010 | Mandatory pre-restore backup and verification | PASS | 1 |  |
+| TC-BAK-011 | Restore into isolated database validates schema/counts/FKs | PASS | 2 |  |
+| TC-BAK-012 | Restored app starts and ready | PASS | 14 |  |
+| TC-BAK-013 | Synthetic source and destination semantic equality | PASS | 2 |  |
+| TC-BAK-014 | Injected restore failure leaves original intact | PASS | 11 |  |
+| TC-BAK-015 | Confirmation required before switch to restored database | PASS | 1 |  |
+| TC-BAK-016 | Clean only owned temporary resources | PASS | 7 |  |
 | TC-SEC-001 | Gitleaks working files zero findings | PASS | 1 |  |
 | TC-SEC-002 | Gitleaks main and all refs zero findings | PASS | 1 |  |
 | TC-SEC-003 | Case-insensitive ignore canaries for sensitive formats | PASS | 1 |  |
@@ -229,8 +296,11 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-SEC-010 | Unapproved Origin mutation denied | PASS | 59 |  |
 | TC-SEC-011 | CORS not permissive, content type enforced | PASS | 17 |  |
 | TC-SEC-012 | Security headers and CSP verified browser | PARTIAL | 9 | headers checked over HTTP, not in a browser |
-| TC-SEC-015 | SQL injection payload search/catalog harmless | PASS | 104 |  |
-| TC-SEC-016 | Upload byte/row limits and malformed type bounded | PARTIAL | 3 | JSON bodies only; uploads do not exist yet |
+| TC-SEC-015 | SQL injection payload search/catalog harmless | PASS | 130 |  |
+| TC-SEC-016 | Upload byte/row limits and malformed type bounded | PARTIAL | 10 | JSON bodies only; uploads do not exist yet |
+| TC-SEC-017 | XLSX macro/formula and archive traversal rejected | PASS | 2 |  |
+| TC-SEC-018 | CSV injection-safe export and roundtrip | PASS | 2 |  |
+| TC-SEC-019 | Backup archive integrity and unsafe paths rejected | PASS | 2 |  |
 | TC-SEC-020 | No credentials in logs/errors/export manifests | PARTIAL | 21 | logs and errors only; exports do not exist yet |
 | TC-SEC-023 | Least privilege DML vs migration/restore | PARTIAL | 3 | application and migration accounts; the restore account comes later |
 | TC-SEC-024 | Test cleanup exact ownership, no foreign resources deleted | PASS | 1 |  |
@@ -256,7 +326,7 @@ Additions by the implementer. They do not change the frozen plan. Number M201-02
 | TC-SUP-M201-010 | No data in exception logs | PASS | 2 |
 | TC-SUP-M201-011 | No path or query data in logs | PASS | 1 |
 | TC-SUP-M201-012 | Invalid configuration stops the app, names only | PASS | 18 |
-| TC-SUP-M201-013 | No ORM, no assembled SQL | PASS | 154 |
+| TC-SUP-M201-013 | No ORM, no assembled SQL | PASS | 193 |
 | TC-SUP-M201-014 | Unit of Work rolls back without commit | PASS | 3 |
 | TC-SUP-M201-015 | Unknown COMMIT result reported, not repeated | PASS | 4 |
 | TC-SUP-M201-016 | Exhausted pool fails fast | PASS | 1 |

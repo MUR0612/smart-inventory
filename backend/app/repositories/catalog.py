@@ -54,3 +54,8 @@ def remove(connection: Connection, kind: Kind, entry_id: int) -> None:
     source = getattr(tables, kind)
     with integrity_errors():
         connection.execute(delete(source).where(source.c.id == entry_id))
+
+
+def names(connection: Connection, kind: Kind) -> dict[int, dict[str, Any]]:
+    """Every entry by ID, without the usage counts."""
+    return {row["id"]: dict(row) for row in connection.execute(select(getattr(tables, kind))).mappings()}

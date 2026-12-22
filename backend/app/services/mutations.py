@@ -23,9 +23,8 @@ from .collection import CollectionService, check_revision, model_not_found, stat
 from .duplicates import identity_of
 from .identity import IdentityFields, identity_key, normalize
 from .locks import OrderedLocks
-from .transitions import add_owned, merge_defaults, take_owned
+from .transitions import MAX_TAGS, add_owned, merge_defaults, take_owned
 
-MAX_TAGS = 50  # the limit of one item, as in every other write
 # Fields that are not part of the identity, but that a person wants to see before a merge.
 _OTHER_FIELDS = ("vehicle_category", "market_country_id", "release_year", "customization_notes")
 

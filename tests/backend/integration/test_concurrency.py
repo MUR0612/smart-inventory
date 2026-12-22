@@ -381,9 +381,17 @@ def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
     for _ in range(3):
         client.brand()
     seen, lock, stop = Counter(), threading.Lock(), time.monotonic() + 12
+    wanted = [("create", 201), ("edit", 200), ("tags", 200), ("delete", 204), ("untag", 204)]
+    wanted += [("state", 200), ("merge", 200), ("custom", 201)]
 
-    def pick(chance, path):
-        items = client.get(path)["items"]
+    def unfinished():
+        """At least 12 seconds, and longer only while a kind of write has not succeeded yet."""
+        now = time.monotonic()
+        with lock:
+            return now < stop or (now < stop + 30 and any(not seen[kind] for kind in wanted))
+
+    def pick(chance, path, **query):
+        items = client.get(path, **query)["items"]
         return chance.choice(items) if items else None
 
     def two(chance):
@@ -401,7 +409,8 @@ def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
             source, target = found
             prepare = merge_previewed if action == "merge" else transfer_previewed
             return action, prepare(client, source, target)()
-        if action == "custom" and (item := pick(chance, "/models")) and (brand := pick(chance, "/car-brands")):
+        owned = pick(chance, "/models", status="owned") if action == "custom" else None
+        if (item := owned) and (brand := pick(chance, "/car-brands")):
             new = {"car_brand_id": brand["id"], "model_manufacturer_id": chance.choice(makers)}
             body = {"expected_revision": item["revision"], "quantity": 1, "confirm": True}
             body["new_target"] = {**new, "model_name": f"C{chance.randrange(30)}"}
@@ -434,7 +443,7 @@ def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
 
     def work(seed):
         chance = random.Random(seed)
-        while time.monotonic() < stop:
+        while unfinished():
             action, result = step(chance)
             if result is not None:
                 with lock:
@@ -450,8 +459,6 @@ def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
     refusals |= {"REFERENCE_IN_USE", "INVALID_MERGE_TARGET", "POTENTIAL_DUPLICATE"}
     refusals |= {"INSUFFICIENT_PREORDER_QUANTITY", "INSUFFICIENT_OWNED_QUANTITY"}
     assert codes <= refusals | {200, 201, 204}, seen
-    wanted = [("create", 201), ("edit", 200), ("tags", 200), ("delete", 204), ("untag", 204)]
-    wanted += [("state", 200), ("merge", 200), ("custom", 201)]
     for action, code in wanted:
         assert seen[action, code] > 0, seen
     orphans = (

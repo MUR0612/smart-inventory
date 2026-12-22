@@ -4,6 +4,8 @@
 *.[eE][nN][vV]
 *.[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL][sS]
 !.env.example
+# Journal and settings copies of scripts/dcms_backup.py, for any env file name. They hold passwords.
+.dcms-maintenance/
 
 # Private collection data - never commit real lists, imports, exports or backups.
 # Character classes make the match case-insensitive on every system.

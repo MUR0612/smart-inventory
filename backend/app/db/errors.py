@@ -10,7 +10,7 @@ from app.core.logging import database_errno
 
 _CONCURRENCY = frozenset({1205, 1213, 3572})  # lock wait timeout, deadlock, NOWAIT
 _NOT_MIGRATED = frozenset({1044, 1142, 1146})  # no right to the database or table, no such table
-_REFUSED = frozenset({1040, 1045, 1049, 1053, 1129, 1203, 1226})  # limits, login, shutdown
+_REFUSED = frozenset({1040, 1045, 1049, 1053, 1129, 1203, 1226, 1290})  # limits, login, shutdown, closed for a restore
 _CONNECTION = frozenset({2002, 2003, 2005, 2006, 2013, 2014, 2026, 2055, 3159, 4031})  # network, TLS, timeout
 _DUPLICATE_KEY = 1062
 _STILL_REFERENCED = 1451

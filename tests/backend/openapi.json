@@ -54,6 +54,52 @@
     "title": "Brand",
     "type": "object"
    },
+   "BrandChoice": {
+    "additionalProperties": false,
+    "properties": {
+     "create": {
+      "default": false,
+      "title": "Create",
+      "type": "boolean"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "maximum": 4294967295.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "origin_country_code": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Z]{2}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origin Country Code"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "BrandChoice",
+    "type": "object"
+   },
    "BrandCreate": {
     "additionalProperties": false,
     "properties": {
@@ -183,6 +229,201 @@
     "title": "Checks",
     "type": "object"
    },
+   "Classification": {
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "matched": {
+      "anyOf": [
+       {
+        "const": "chosen",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matched"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "origin_country_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origin Country Code"
+     },
+     "status": {
+      "enum": [
+       "existing",
+       "new",
+       "suggested",
+       "unresolved"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "stored_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stored Name"
+     }
+    },
+    "required": [
+     "name",
+     "status",
+     "id",
+     "stored_name",
+     "matched",
+     "origin_country_code"
+    ],
+    "title": "Classification",
+    "type": "object"
+   },
+   "Classifications": {
+    "properties": {
+     "brands": {
+      "items": {
+       "$ref": "#/components/schemas/Classification"
+      },
+      "title": "Brands",
+      "type": "array"
+     },
+     "manufacturers": {
+      "items": {
+       "$ref": "#/components/schemas/Classification"
+      },
+      "title": "Manufacturers",
+      "type": "array"
+     },
+     "tags": {
+      "items": {
+       "$ref": "#/components/schemas/Classification"
+      },
+      "title": "Tags",
+      "type": "array"
+     }
+    },
+    "required": [
+     "brands",
+     "manufacturers",
+     "tags"
+    ],
+    "title": "Classifications",
+    "type": "object"
+   },
+   "CommitRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "rows": {
+      "description": "The rows that the user confirmed.",
+      "items": {
+       "maximum": 100000.0,
+       "minimum": 1.0,
+       "type": "integer"
+      },
+      "maxItems": 10000,
+      "title": "Rows",
+      "type": "array"
+     },
+     "token": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "rows"
+    ],
+    "title": "CommitRequest",
+    "type": "object"
+   },
+   "CommitResult": {
+    "properties": {
+     "created": {
+      "title": "Created",
+      "type": "integer"
+     },
+     "created_entries": {
+      "$ref": "#/components/schemas/CreatedEntries"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CommitRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     },
+     "updated": {
+      "title": "Updated",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "created",
+     "updated",
+     "unchanged",
+     "created_entries",
+     "rows"
+    ],
+    "title": "CommitResult",
+    "type": "object"
+   },
+   "CommitRow": {
+    "properties": {
+     "model_id": {
+      "title": "Model Id",
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "new",
+       "update",
+       "unchanged"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "row": {
+      "title": "Row",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "row",
+     "result",
+     "model_id"
+    ],
+    "title": "CommitRow",
+    "type": "object"
+   },
    "Conversion": {
     "additionalProperties": false,
     "description": "Adding units clears the wishlist flag unless the client asks to keep it.",
@@ -254,6 +495,29 @@
      "total"
     ],
     "title": "CountryList",
+    "type": "object"
+   },
+   "CreatedEntries": {
+    "properties": {
+     "brands": {
+      "title": "Brands",
+      "type": "integer"
+     },
+     "manufacturers": {
+      "title": "Manufacturers",
+      "type": "integer"
+     },
+     "tags": {
+      "title": "Tags",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "brands",
+     "manufacturers",
+     "tags"
+    ],
+    "title": "CreatedEntries",
     "type": "object"
    },
    "CustomizeCommit": {
@@ -808,6 +1072,47 @@
      "checks"
     ],
     "title": "Health",
+    "type": "object"
+   },
+   "ImportSession": {
+    "properties": {
+     "default_sheet": {
+      "title": "Default Sheet",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+     },
+     "file_type": {
+      "enum": [
+       "xlsx",
+       "csv"
+      ],
+      "title": "File Type",
+      "type": "string"
+     },
+     "session_id": {
+      "title": "Session Id",
+      "type": "string"
+     },
+     "sheets": {
+      "items": {
+       "$ref": "#/components/schemas/Sheet"
+      },
+      "title": "Sheets",
+      "type": "array"
+     }
+    },
+    "required": [
+     "session_id",
+     "expires_at",
+     "file_type",
+     "default_sheet",
+     "sheets"
+    ],
+    "title": "ImportSession",
     "type": "object"
    },
    "InitialState": {
@@ -1906,6 +2211,41 @@
     "title": "Movement",
     "type": "object"
    },
+   "NameChoice": {
+    "additionalProperties": false,
+    "description": "Either an existing entry or an explicit new one, for a name as the file writes it.",
+    "properties": {
+     "create": {
+      "default": false,
+      "title": "Create",
+      "type": "boolean"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "maximum": 4294967295.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "NameChoice",
+    "type": "object"
+   },
    "NewTargetItem": {
     "additionalProperties": false,
     "description": "The item a transfer creates. It is always customized.",
@@ -2230,6 +2570,328 @@
     "title": "Pagination",
     "type": "object"
    },
+   "Preview": {
+    "properties": {
+     "classifications": {
+      "$ref": "#/components/schemas/Classifications"
+     },
+     "headers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Headers",
+      "type": "array"
+     },
+     "mapping": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Mapping",
+      "type": "object"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "summary": {
+      "$ref": "#/components/schemas/PreviewSummary"
+     },
+     "token": {
+      "title": "Token",
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "token",
+     "headers",
+     "mapping",
+     "warnings",
+     "classifications",
+     "summary",
+     "rows"
+    ],
+    "title": "Preview",
+    "type": "object"
+   },
+   "PreviewMatch": {
+    "properties": {
+     "differing_fields": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Differing Fields",
+      "type": "array"
+     },
+     "model_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Id"
+     },
+     "model_name": {
+      "title": "Model Name",
+      "type": "string"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "row": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Row"
+     }
+    },
+    "required": [
+     "model_id",
+     "row",
+     "model_name",
+     "reasons",
+     "differing_fields"
+    ],
+    "title": "PreviewMatch",
+    "type": "object"
+   },
+   "PreviewRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "brands": {
+      "items": {
+       "$ref": "#/components/schemas/BrandChoice"
+      },
+      "maxItems": 10000,
+      "title": "Brands",
+      "type": "array"
+     },
+     "header_row": {
+      "default": 1,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Header Row",
+      "type": "integer"
+     },
+     "manufacturers": {
+      "items": {
+       "$ref": "#/components/schemas/NameChoice"
+      },
+      "maxItems": 10000,
+      "title": "Manufacturers",
+      "type": "array"
+     },
+     "mapping": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "maximum": 99.0,
+         "minimum": 0.0,
+         "type": "integer"
+        },
+        "propertyNames": {
+         "maxLength": 40
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mapping"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/RowChoice"
+      },
+      "maxItems": 10000,
+      "title": "Rows",
+      "type": "array"
+     },
+     "sheet": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sheet"
+     },
+     "strategy": {
+      "default": "skip",
+      "enum": [
+       "skip",
+       "snapshot",
+       "incremental"
+      ],
+      "title": "Strategy",
+      "type": "string"
+     },
+     "tags": {
+      "items": {
+       "$ref": "#/components/schemas/NameChoice"
+      },
+      "maxItems": 10000,
+      "title": "Tags",
+      "type": "array"
+     }
+    },
+    "title": "PreviewRequest",
+    "type": "object"
+   },
+   "PreviewRow": {
+    "properties": {
+     "changes": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Changes",
+      "type": "object"
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewMatch"
+      },
+      "title": "Matches",
+      "type": "array"
+     },
+     "model_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Id"
+     },
+     "reasons": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "revision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revision"
+     },
+     "row": {
+      "title": "Row",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "new",
+       "update",
+       "unchanged",
+       "skipped",
+       "error",
+       "needs_resolution"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": true,
+      "title": "Values",
+      "type": "object"
+     },
+     "warnings": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "row",
+     "status",
+     "reasons",
+     "warnings",
+     "values",
+     "model_id",
+     "revision",
+     "changes",
+     "matches"
+    ],
+    "title": "PreviewRow",
+    "type": "object"
+   },
+   "PreviewSummary": {
+    "properties": {
+     "error": {
+      "title": "Error",
+      "type": "integer"
+     },
+     "needs_resolution": {
+      "title": "Needs Resolution",
+      "type": "integer"
+     },
+     "new": {
+      "title": "New",
+      "type": "integer"
+     },
+     "skipped": {
+      "title": "Skipped",
+      "type": "integer"
+     },
+     "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+     },
+     "update": {
+      "title": "Update",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "new",
+     "update",
+     "unchanged",
+     "skipped",
+     "error",
+     "needs_resolution"
+    ],
+    "title": "PreviewSummary",
+    "type": "object"
+   },
    "QuantityPatch": {
     "additionalProperties": false,
     "description": "Manual correction. A count that is omitted stays; at least one is required.",
@@ -2256,6 +2918,106 @@
      "expected_revision"
     ],
     "title": "QuantityPatch",
+    "type": "object"
+   },
+   "RowChoice": {
+    "additionalProperties": false,
+    "properties": {
+     "accept_numeric": {
+      "default": false,
+      "title": "Accept Numeric",
+      "type": "boolean"
+     },
+     "action": {
+      "default": "import",
+      "enum": [
+       "import",
+       "skip"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "apply_changes": {
+      "default": false,
+      "title": "Apply Changes",
+      "type": "boolean"
+     },
+     "create_distinct": {
+      "default": false,
+      "title": "Create Distinct",
+      "type": "boolean"
+     },
+     "match_model_id": {
+      "anyOf": [
+       {
+        "pattern": "^[1-9][0-9]{0,19}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Match Model Id"
+     },
+     "product_code": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Code"
+     },
+     "race_number": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Race Number"
+     },
+     "row": {
+      "maximum": 100000.0,
+      "minimum": 1.0,
+      "title": "Row",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "row"
+    ],
+    "title": "RowChoice",
+    "type": "object"
+   },
+   "Sheet": {
+    "properties": {
+     "first_rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "First Rows",
+      "type": "array"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "first_rows"
+    ],
+    "title": "Sheet",
     "type": "object"
    },
    "State": {
@@ -3012,6 +3774,1009 @@
     "summary": "Get Country",
     "tags": [
      "countries"
+    ]
+   }
+  },
+  "/api/v1/exports": {
+   "get": {
+    "description": "Download every item, or every item that matches the filters.",
+    "operationId": "export_items",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "maxLength": 150,
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "all",
+         "owned",
+         "preorder",
+         "wishlist"
+        ],
+        "type": "string"
+       },
+       "maxItems": 4,
+       "title": "Status",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 300,
+       "title": "Country Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "market_country_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 300,
+       "title": "Market Country Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "car_brand_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 100,
+       "title": "Car Brand Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "model_manufacturer_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 100,
+       "title": "Model Manufacturer Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scale_denominator",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 100,
+       "title": "Scale Denominator",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scale_unknown",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Scale Unknown",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vehicle_category",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "road",
+         "tuned",
+         "race",
+         "police",
+         "emergency",
+         "commercial",
+         "concept",
+         "other"
+        ],
+        "type": "string"
+       },
+       "maxItems": 8,
+       "title": "Vehicle Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tag_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 20,
+       "title": "Tag Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tag_mode",
+      "required": false,
+      "schema": {
+       "default": "any",
+       "enum": [
+        "any",
+        "all"
+       ],
+       "title": "Tag Mode",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "created_at",
+       "enum": [
+        "created_at",
+        "updated_at",
+        "model_name",
+        "brand",
+        "manufacturer",
+        "vehicle_year",
+        "release_year",
+        "scale_denominator",
+        "product_code",
+        "owned_quantity",
+        "preorder_quantity"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "direction",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "title": "Direction",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "maximum": 1000000,
+       "minimum": 1,
+       "title": "Page",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page_size",
+      "required": false,
+      "schema": {
+       "default": "50",
+       "enum": [
+        "25",
+        "50",
+        "100"
+       ],
+       "title": "Page Size",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "format",
+      "required": true,
+      "schema": {
+       "enum": [
+        "xlsx",
+        "csv",
+        "json"
+       ],
+       "title": "Format",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scope",
+      "required": false,
+      "schema": {
+       "default": "all",
+       "enum": [
+        "all",
+        "filtered"
+       ],
+       "title": "Scope",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Export Items",
+    "tags": [
+     "exports"
+    ]
+   }
+  },
+  "/api/v1/imports/sessions": {
+   "post": {
+    "description": "Read the file into a session that lasts 30 minutes. Nothing is written to the database.",
+    "operationId": "upload_import",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "properties": {
+         "file": {
+          "format": "binary",
+          "type": "string"
+         }
+        },
+        "required": [
+         "file"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportSession"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "CONCURRENT_OPERATION"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "FILE_TOO_LARGE, ROW_LIMIT_EXCEEDED"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "UNSUPPORTED_FILE_TYPE"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Upload Import",
+    "tags": [
+     "imports"
+    ]
+   }
+  },
+  "/api/v1/imports/sessions/{session_id}": {
+   "delete": {
+    "operationId": "cancel_import",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{32}$",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION"
+     },
+     "410": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_EXPIRED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Cancel Import",
+    "tags": [
+     "imports"
+    ]
+   },
+   "get": {
+    "operationId": "get_import",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{32}$",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportSession"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION"
+     },
+     "410": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_EXPIRED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Get Import",
+    "tags": [
+     "imports"
+    ]
+   }
+  },
+  "/api/v1/imports/sessions/{session_id}/commit": {
+   "post": {
+    "description": "Write the confirmed rows of the latest preview, all or nothing.",
+    "operationId": "commit_import",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{32}$",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CommitRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CommitResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION"
+     },
+     "410": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_EXPIRED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Commit Import",
+    "tags": [
+     "imports"
+    ]
+   }
+  },
+  "/api/v1/imports/sessions/{session_id}/preview": {
+   "post": {
+    "description": "Show what each row would do. Writes nothing.",
+    "operationId": "preview_import",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[A-Za-z0-9_-]{32}$",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Preview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST, INVALID_FORMAT, INVALID_MAPPING"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_PREVIEW_STALE, IMPORT_SESSION_CONSUMED, CONCURRENT_OPERATION"
+     },
+     "410": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "IMPORT_SESSION_EXPIRED"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "FILE_TOO_LARGE, ROW_LIMIT_EXCEEDED"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "UNSUPPORTED_FILE_TYPE"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Preview Import",
+    "tags": [
+     "imports"
+    ]
+   }
+  },
+  "/api/v1/imports/template": {
+   "get": {
+    "description": "An empty XLSX file with the column names, instructions and the allowed codes.",
+    "operationId": "import_template",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Import Template",
+    "tags": [
+     "imports"
     ]
    }
   },

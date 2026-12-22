@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from app.core.errors import AppError, ErrorCode
 
 MAX_QUANTITY = 2**32 - 1
+MAX_TAGS = 50  # of one item, in every write
 
 
 @dataclass(frozen=True)

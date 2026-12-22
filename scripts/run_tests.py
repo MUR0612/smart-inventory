@@ -12,6 +12,7 @@ Evidence goes to test-evidence/<run id>/ (git-ignored, contains no secrets).
 
 import contextlib
 import datetime
+import hashlib
 import http.client
 import json
 import os
@@ -23,11 +24,14 @@ import sys
 import tempfile
 import time
 import traceback
+import zipfile
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import dcms_backup  # noqa: E402
 from init_env import render, write_new  # noqa: E402
 
 HEALTH, LIVE = "/api/v1/system/health", "/api/v1/system/live"
@@ -163,8 +167,15 @@ class Stack:
         return found
 
     def remove(self) -> None:
+        for path in (ROOT / ".dcms-maintenance").glob(f"{self.project}.*"):
+            path.unlink()
         self.owned()
+        restored = restore_volumes(self)  # compose does not know them, and may be using one
         self.compose("--profile", "tests", "down", "--volumes", "--timeout", "10")
+        for name in restored:
+            remove_restore(name)
+        # After a drill that stopped on a restored volume, compose did not see the original one.
+        run("docker", "volume", "rm", f"{self.project}_mysql_data", check=False)
         for image in (f"dcms-app:test-{self.run_id}", f"dcms-tests:test-{self.run_id}"):
             run("docker", "image", "rm", image, check=False)
         shutil.rmtree(self.private)
@@ -306,6 +317,374 @@ def check_invalid_configuration_stops_the_app(stack: Stack) -> str:
     return "exit code 78, names only"
 
 
+def api(stack: Stack, method: str, path: str, body: dict | None = None) -> tuple[int, bytes]:
+    connection = http.client.HTTPConnection("127.0.0.1", stack.port, timeout=30)
+    host = f"127.0.0.1:{stack.port}"
+    headers = {"Host": host, "Origin": f"http://{host}", "Content-Type": "application/json"}
+    try:
+        connection.request(method, f"/api/v1{path}", body=None if body is None else json.dumps(body), headers=headers)
+        response = connection.getresponse()
+        return response.status, response.read()
+    finally:
+        connection.close()
+
+
+def add(stack: Stack, path: str, **body: object) -> dict:
+    status, raw = api(stack, "POST", path, body)
+    assert status == 201, (status, raw)
+    return json.loads(raw)
+
+
+def stored(stack: Stack) -> list[dict]:
+    """The whole collection as the export sees it, without the time of the export."""
+    status, raw = api(stack, "GET", "/exports?format=json&sort=model_name&direction=asc")
+    assert status == 200, (status, raw)
+    return json.loads(raw)["items"]
+
+
+# Runs the program and ends the process, without any clean-up, when the named method has returned for the n-th time.
+KILL_AFTER = """
+import os, sys
+sys.path.insert(0, "scripts")
+import dcms_backup
+path, left = sys.argv.pop(1).split(":")
+owner, name = path.split(".")
+left = int(left)
+owner = getattr(dcms_backup, owner)
+real = getattr(owner, name)
+def cut(self, *args, **options):
+    global left
+    result = real(self, *args, **options)
+    left -= 1
+    if not left:
+        os._exit(9)
+    return result
+setattr(owner, name, cut)
+sys.exit(dcms_backup.main(sys.argv[1:]))
+"""
+
+
+def tool_command(stack: Stack, *args: str, kill_after: str | None = None) -> list[str]:
+    program = ["scripts/dcms_backup.py"] if kill_after is None else ["-c", KILL_AFTER, kill_after]
+    files = ["--file", "compose.yaml", "--file", "compose.test.yaml"]
+    return [sys.executable, *program, "--env-file", str(stack.env_file), "--project", stack.project, *files, *args]
+
+
+def tool(stack: Stack, *args: str, expect: int = 0, kill_after: str | None = None) -> str:
+    """The backup program, pointed at this run's stack and nothing else."""
+    result = run(*tool_command(stack, *args, kill_after=kill_after), check=False)
+    expect = 9 if kill_after else expect
+    output = result.stdout + result.stderr
+    assert result.returncode == expect, f"{args[0]} exited with {result.returncode}: {output[-1500:]}"
+    assert not [secret for secret in stack.secrets if secret in output], "a password appears in the output"
+    return output
+
+
+def restore_volumes(stack: Stack) -> list[str]:
+    names = run(*KINDS["volume"]).stdout.split()
+    return sorted(name for name in names if name.startswith(f"{stack.project}_mysql_restore_"))
+
+
+def remove_restore(volume: str) -> None:
+    """What a killed restore leaves. Its containers and networks carry the ID that ends the volume's name."""
+    label = f"label=dcms.restore_id={volume[-8:]}"
+    for kind, remove in (("container", ["rm", "-f"]), ("network", ["network", "rm"])):
+        for name in run(*KINDS[kind], "--filter", label).stdout.split():
+            run("docker", *remove, name, check=False)
+    run("docker", "volume", "rm", volume, check=False)
+
+
+def repackaged(source: Path, target: Path, change: Callable[[bytes], bytes]) -> None:
+    """A package with another dump and matching checksums: what only loading it can find out."""
+    with zipfile.ZipFile(source) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        dump = change(archive.read("dump.sql"))
+    work = target.with_suffix(".sql")
+    work.write_bytes(dump)
+    manifest["files"]["dump.sql"] = {"size": len(dump), "sha256": hashlib.sha256(dump).hexdigest()}
+    manifest["rows"] = dcms_backup.rows_in(work)
+    dcms_backup.write_package(target, work, manifest)
+    work.unlink()
+
+
+def check_backup(stack: Stack) -> str:
+    brand = add(stack, "/car-brands", name="合成ブランド", origin_country_id=None)["id"]
+    maker = add(stack, "/manufacturers", name="Synthetic 'maker'")["id"]
+    tag = add(stack, "/tags", name="drill;tag")["id"]
+    for number in range(3):
+        add(
+            stack,
+            "/models",
+            car_brand_id=brand,
+            model_manufacturer_id=maker,
+            model_name=f"drill {number}",
+            product_code=f"00{number}",
+            tag_ids=[tag],
+            collection={"owned_quantity": number, "notes": "line one\nline two -- ; \\! sh"},
+        )
+    folder = stack.private / "backups"
+    output = tool(stack, "backup", "--output", str(folder))
+    (package,) = folder.glob("dcms-backup-*.zip")
+    with zipfile.ZipFile(package) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        everything = b"".join(archive.read(name) for name in archive.namelist())
+    assert sorted(manifest["files"]) == ["dump.sql"] and manifest["mysql_version"].startswith("8.4")
+    # The tests before this one leave their own synthetic items behind.
+    assert manifest["schema_version"] == 2 and manifest["rows"]["diecast_models"] == len(stored(stack))
+    assert not [secret for secret in stack.secrets if secret.encode() in everything]
+    env = stack.env_file.read_bytes()
+    stack.env_file.write_bytes(env + b"\nDCMS_DB_VOLUME=dcms-test-absent\n")
+    try:
+        assert "volume" in tool(stack, "backup", "--output", str(folder), expect=1)
+    finally:
+        stack.env_file.write_bytes(env)
+    assert "dcms-test-absent" not in run(*KINDS["volume"]).stdout and stack.get(HEALTH) == 200
+    refused = tool(stack, "backup", "--output", str(ROOT / "backups"), expect=1)
+    assert "outside the project" in refused and "written and checked" in output
+    stack.package, stack.at_backup = package, stored(stack)
+    return f"{sum(manifest['rows'].values())} rows, no password inside"
+
+
+def raw(stack: Stack, method: str, path: str, body: bytes, content_type: str) -> tuple[int, bytes]:
+    connection = http.client.HTTPConnection("127.0.0.1", stack.port, timeout=60)
+    host = f"127.0.0.1:{stack.port}"
+    headers = {"Host": host, "Origin": f"http://{host}", "Content-Type": content_type}
+    try:
+        connection.request(method, f"/api/v1{path}", body=body, headers=headers)
+        response = connection.getresponse()
+        return response.status, response.read()
+    finally:
+        connection.close()
+
+
+def import_into(stack: Stack, filename: str, data: bytes) -> None:
+    """Upload, create or confirm every name, and commit every row."""
+    boundary = secrets.token_hex(16)
+    head = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            "Content-Type: application/octet-stream\r\n\r\n")  # fmt: skip
+    body = head.encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    status, answer = raw(stack, "POST", "/imports/sessions", body, f"multipart/form-data; boundary={boundary}")
+    assert status == 201, (status, answer)
+    path = f"/imports/sessions/{json.loads(answer)['session_id']}"
+    options: dict = {}
+    for _ in range(2):
+        status, answer = api(stack, "POST", f"{path}/preview", options)
+        assert status == 200, (status, answer)
+        found = json.loads(answer)
+        for kind, entries in found["classifications"].items():
+            if options.get(kind):
+                continue
+            origins = {row["values"]["car_brand"]: row["values"].get("origin_country_code") for row in found["rows"]}
+            chosen = []
+            for entry in entries:
+                if entry["status"] == "suggested":
+                    chosen.append({"name": entry["name"], "id": entry["id"]})
+                    continue
+                choice = {"name": entry["name"], "create": True}
+                if kind == "brands":
+                    choice["origin_country_code"] = origins.get(entry["name"])
+                chosen.append(choice)
+            options[kind] = chosen
+    rows = [row["row"] for row in found["rows"] if row["status"] == "new"]
+    assert len(rows) == len(found["rows"]), [row["reasons"] for row in found["rows"] if row["status"] != "new"][:3]
+    status, answer = api(stack, "POST", f"{path}/commit", {"token": found["token"], "rows": rows})
+    assert status == 200, (status, answer)
+
+
+def portable(stack: Stack) -> list[str]:
+    items = stored(stack)
+    return sorted(json.dumps({**item, "tags": sorted(item["tags"])}, sort_keys=True) for item in items)
+
+
+def check_cross_database(stack: Stack) -> str:
+    """CSV and XLSX of one installation, imported into another one with its own database."""
+    japan = json.loads(api(stack, "GET", "/countries")[1])["items"]
+    japan = next(country["id"] for country in japan if country["code"] == "JP")
+    add(
+        stack,
+        "/models",
+        car_brand_id=add(stack, "/car-brands", name="豊田", origin_country_id=japan)["id"],
+        model_manufacturer_id=add(stack, "/manufacturers", name="'quoted maker")["id"],
+        model_name="=1+1; 豆腐",
+        product_code="007",
+        market_country_id=japan,
+        scale_denominator=64,
+        tag_ids=[add(stack, "/tags", name="a;b")["id"], add(stack, "/tags", name="c\\d")["id"]],
+        collection={"owned_quantity": 2, "notes": "@note\n  second line"},
+    )
+    expected = portable(stack)
+
+    def round_trip(file_format: str) -> None:
+        status, data = api(stack, "GET", f"/exports?format={file_format}")
+        assert status == 200
+        other = Stack(ROOT / "test-evidence")
+        try:
+            other.compose("up", "-d", "--wait", "--wait-timeout", "180", "db")
+            other.compose("run", "--rm", "migrate")
+            other.compose("up", "-d", "--wait", "--wait-timeout", "120", "app")
+            assert other.project != stack.project and portable(other) == []
+            import_into(other, f"export.{file_format}", data)
+            assert portable(other) == expected, f"{file_format}: the two databases differ"
+        finally:
+            other.compose("down", "--volumes", "--timeout", "30", check=False)
+            shutil.rmtree(other.private, ignore_errors=True)
+            shutil.rmtree(other.evidence, ignore_errors=True)
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(round_trip, ("csv", "xlsx")))
+    return f"{len(expected)} items equal in a second database, from CSV and from XLSX"
+
+
+def check_restore_failures_leave_the_original(stack: Stack) -> str:
+    folder, before = stack.private / "backups", stored(stack)
+    env = stack.env_file.read_bytes()
+    damaged = stack.private / "damaged.zip"
+    content = bytearray(stack.package.read_bytes())
+    content[len(content) // 2] ^= 0xFF
+    damaged.write_bytes(content)
+    tool(stack, "restore", "--input", str(damaged), "--output", str(folder), expect=1)
+
+    bad_sql, escape = stack.private / "bad-sql.zip", stack.private / "escape.zip"
+    repackaged(stack.package, bad_sql, lambda dump: dump.replace(b"INSERT INTO `tags`", b"INSERT INTO `absent`"))
+    # A dump may not run a program or create an account, even with valid checksums.
+    repackaged(stack.package, escape, lambda dump: b"CREATE USER 'intruder'@'%' IDENTIFIED BY 'x';\n" + dump)
+    for package in (bad_sql, escape):
+        output = tool(stack, "restore", "--input", str(package), "--output", str(folder), expect=1)
+        assert "loading the dump failed" in output, output
+        stack.wait_for(HEALTH, 200, 60)
+    assert stored(stack) == before and stack.env_file.read_bytes() == env and not restore_volumes(stack)
+    add(stack, "/tags", name="writable again")
+    return "damaged package, broken SQL and a privileged statement: refused, data and settings unchanged"
+
+
+def check_changes_after_the_backup(stack: Stack) -> None:
+    add(
+        stack,
+        "/models",
+        car_brand_id=add(stack, "/car-brands", name="later")["id"],
+        model_manufacturer_id=add(stack, "/manufacturers", name="later")["id"],
+        model_name="added after the backup",
+    )
+
+
+def check_restore_killed_while_loading(stack: Stack) -> str:
+    """The program is killed at an arbitrary moment, with its second database running."""
+    check_changes_after_the_backup(stack)
+    before, env = stored(stack), stack.env_file.read_bytes()
+    restore = ("restore", "--input", str(stack.package), "--output", str(stack.private / "backups"))
+    process = subprocess.Popen(
+        tool_command(stack, *restore), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    deadline = time.monotonic() + 120
+    while (
+        not (found := restore_volumes(stack))
+        or not run("docker", "ps", "-q", "--filter", f"label=dcms.restore_id={found[0][-8:]}").stdout.strip()
+    ):
+        assert process.poll() is None and time.monotonic() < deadline, "the restore did not get to its second database"
+        time.sleep(0.2)
+    process.kill()
+    process.communicate()
+    (unfinished,) = found
+    assert stack.env_file.read_bytes() == env and "not finished" in tool(stack, "status")
+    assert "not finished" in tool(stack, "switch", unfinished, "--confirm", expect=1)
+    tool(stack, "resume")
+    assert stored(stack) == before
+    add(stack, "/tags", name="writable after the kill")
+    remove_restore(unfinished)
+
+    # Killed when the new volume is finished, but its own database still runs on it.
+    tool(stack, *restore, kill_after="Compose.close:2")
+    (finished,) = restore_volumes(stack)
+    assert "in use by" in tool(stack, "switch", finished, "--confirm", expect=1)
+    tool(stack, "resume")
+    assert stack.env_file.read_bytes() == env
+    add(stack, "/tags", name="writable after the second kill")
+    remove_restore(finished)
+
+    # A second server on the same volume, started by hand under the same project.
+    stack.compose("stop")
+    stray = f"{stack.project}-stray"
+    stack.compose("run", "-d", "--no-deps", "--name", stray, "db")
+    try:
+        assert f"in use by {stray}" in tool(stack, "resume", expect=1)
+    finally:
+        run("docker", "stop", stray)
+        run("docker", "rm", stray)
+    tool(stack, "resume")
+    return "unfinished or still used volume refused, resume gives the unchanged data back"
+
+
+def check_restore_switch_and_back(stack: Stack) -> str:
+    folder, later = stack.private / "backups", stored(stack)
+    settings = stack.env_file.read_text(encoding="utf-8")
+    original, packages = f"{stack.project}_mysql_data", len(list(folder.glob("*.zip")))
+    output = tool(stack, "restore", "--input", str(stack.package), "--output", str(folder))
+    (restored,) = restore_volumes(stack)
+    assert len(list(folder.glob("*.zip"))) == packages + 1, "no safety backup"
+    assert '"identity_mismatches": 0' in output and f"switch {restored} --confirm" in output, output
+    assert "app" not in set(stack.compose("ps", "--services", "--status", "running").stdout.split())
+    assert "--confirm" in tool(stack, "switch", restored, expect=3)
+    assert stack.env_file.read_text(encoding="utf-8") == settings
+
+    # Closed for every account but root, also after a restart of the database.
+    stack.compose("restart", "db")
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "120", "app")
+    assert api(stack, "POST", "/tags", {"name": "too late"})[0] == 503 and stored(stack) == later
+    login = 'MYSQL_PWD="$DCMS_DB_MIGRATOR_PASSWORD" mysql -h127.0.0.1 -u"$DCMS_DB_MIGRATOR_USER" dcms'
+    write = f'{login} -e "CREATE TABLE x (y INT)"'
+    refused = stack.compose("exec", "-T", "db", "sh", "-c", write, check=False)
+    assert refused.returncode and "1290" in refused.stderr, refused.stderr
+
+    def uses(volume: str) -> None:
+        assert volume in {mount.get("Name") for mount in stack.inspect("db")["Mounts"]}
+        expected = [line for line in settings.splitlines() if not line.startswith("DCMS_DB_VOLUME=")]
+        assert stack.env_file.read_text(encoding="utf-8").splitlines() == [*expected, f"DCMS_DB_VOLUME={volume}"]
+
+    # Killed with the containers gone, then with the settings changed; each time the same command goes on.
+    tool(stack, "switch", restored, "--confirm", kill_after="Installation.remove_containers:1")
+    assert stack.env_file.read_text(encoding="utf-8") == settings and not stack.container("db")
+    # Someone starts the old database by hand just before the settings change. The message says what to do.
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "120", "db")
+    stack.env_file.write_text(f"{settings}DCMS_DB_VOLUME = {restored}\n", encoding="utf-8", newline="\n")
+    assert "docker compose down" in tool(stack, "resume", expect=1)
+    stack.compose("down")
+    assert f"{restored}: in use, closed" in tool(stack, "status")
+    stack.env_file.write_text(settings, encoding="utf-8", newline="\n")
+
+    tool(stack, "switch", restored, "--confirm", kill_after="Tool.point_to:1")
+    tool(stack, "resume")
+    uses(restored)
+    assert stored(stack) == stack.at_backup
+    add(stack, "/tags", name="written on the restored database")
+
+    # Back, killed with the original database started but still closed. The first start is for closing the other one.
+    tool(stack, "switch", original, "--confirm", kill_after="Installation.start_database:2")
+    tool(stack, "resume")
+    uses(original)
+    assert stored(stack) == later
+    add(stack, "/tags", name="original is writable")
+
+    # The application cannot start: its port is taken. The message names the way back, and both volumes are whole.
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        busy = f"DCMS_HOST_PORT={taken.getsockname()[1]}"
+        usual = stack.env_file.read_text(encoding="utf-8")
+        stack.env_file.write_text(usual.replace(f"DCMS_HOST_PORT={stack.port}", busy), encoding="utf-8", newline="\n")
+        assert f"switch {original} --confirm" in tool(stack, "switch", restored, "--confirm", expect=1)
+    changed = stack.env_file.read_text(encoding="utf-8")
+    stack.env_file.write_text(changed.replace(busy, f"DCMS_HOST_PORT={stack.port}"), encoding="utf-8", newline="\n")
+    tool(stack, "resume")
+    tags = [tag["name"] for tag in json.loads(api(stack, "GET", "/tags")[1])["items"]]
+    assert "written on the restored database" in tags and "original is writable" not in tags
+    tool(stack, "switch", original, "--confirm")
+    uses(original)
+    assert stored(stack) == later and restore_volumes(stack) == [restored]
+    assert "kept, can be switched to" in tool(stack, "status")
+    assert not list(stack.private.glob(".env.partial*"))
+    return "switched and back through three kills and a failed start; both volumes keep their own data"
+
+
 def check_database_outage(stack: Stack) -> str:
     restarts = stack.inspect("app")["RestartCount"]
     stack.compose("stop", "--timeout", "30", "db")
@@ -366,6 +745,44 @@ BEFORE_STOP = [
     ("TC-ARC-011 TC-SEC-020", check_logs_are_structured_and_clean),
 ]
 
+# Each list runs in a stack of its own, at the same time as the others. They share nothing.
+SEPARATE = [
+    [("TC-BAK-001", check_backup), ("TC-EXP-013 TC-EXP-014", check_cross_database)],
+    [
+        ("TC-BAK-001 TC-BAK-003 TC-BAK-004 TC-BAK-005", check_backup),
+        ("TC-BAK-006 TC-BAK-014 TC-SEC-019", check_restore_failures_leave_the_original),
+    ],
+    [
+        ("TC-BAK-001", check_backup),
+        ("TC-BAK-014 TC-BAK-016", check_restore_killed_while_loading),
+    ],
+    [
+        ("TC-BAK-001", check_backup),
+        ("TC-BAK-014", check_changes_after_the_backup),
+        ("TC-BAK-010 TC-BAK-011 TC-BAK-012 TC-BAK-013 TC-BAK-015 TC-BAK-016", check_restore_switch_and_back),
+    ],
+]
+
+
+def run_separately(checks: list) -> tuple[dict[str, dict[str, str]], str]:
+    """The results and what went wrong outside of them. Removes its stack."""
+    stack, problem = Stack(ROOT / "test-evidence"), ""
+    try:
+        stack.compose("up", "-d", "--wait", "--wait-timeout", "180", "db")
+        stack.compose("run", "--rm", "migrate")
+        stack.compose("up", "-d", "--wait", "--wait-timeout", "120", "app")
+        for cases, action in checks:
+            stack.check(cases, action)
+    except Exception as error:
+        problem = f"{type(error).__name__}: {error}"
+    finally:
+        try:
+            stack.remove()
+            shutil.rmtree(stack.evidence, ignore_errors=True)
+        except Exception as error:
+            problem += f" clean-up of {stack.project}: {error}"
+    return stack.checks, problem
+
 
 TEST_SCRIPT = r"""
 part() {  # part <name> <pytest arguments>
@@ -411,8 +828,19 @@ def main() -> int:
         pytest_exit = tests.returncode
         (stack.evidence / "pytest.txt").write_text(tests.stdout + tests.stderr, encoding="utf-8")
         print(tests.stdout[-6000:], flush=True)
-        for cases, action in BEFORE_STOP:
-            stack.check(cases, action)
+        # Not at the same time as the tests: six database servers on one disk make those much slower.
+        with ThreadPoolExecutor(len(SEPARATE)) as pool:
+            others = [pool.submit(run_separately, checks) for checks in SEPARATE]
+            for cases, action in BEFORE_STOP:
+                stack.check(cases, action)
+        for other in others:
+            results, problem = other.result()
+            for case, found in results.items():
+                known = stack.checks.setdefault(case, {})
+                # The same check can run in two stacks: one failure is a failure.
+                known.update({name: result for name, result in found.items() if known.get(name) != "failed"})
+            if problem:
+                raise RuntimeError(f"a separate stack failed: {problem}")
     except Exception as error:
         print(f"ERROR {error}", file=sys.stderr)
         print(stack.compose("logs", "--tail", "40", check=False).stdout, file=sys.stderr)

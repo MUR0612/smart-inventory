@@ -36,6 +36,7 @@ def call(
     headers: dict[str, str] | list[tuple[str, str]] | None = None,
     chunks: list[bytes] | None = None,
     host: str | None = HOST,
+    timeout: float = 20,
 ) -> Result:
     pairs = list(headers.items()) if isinstance(headers, dict) else list(headers or [])
     if host is not None:
@@ -73,7 +74,7 @@ def call(
         elif message["type"] == "http.response.body":
             result.body += message.get("body", b"")
 
-    asyncio.run(asyncio.wait_for(app(scope, receive, send), timeout=20))
+    asyncio.run(asyncio.wait_for(app(scope, receive, send), timeout=timeout))
     return result
 
 

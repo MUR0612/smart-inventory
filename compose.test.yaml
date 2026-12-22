@@ -47,6 +47,7 @@ services:
       - ./tests/backend:/src/tests/backend:ro
       - ./db/migrations:/src/db/migrations:ro
       - ./tests/fixtures:/src/tests/fixtures:ro
+      - ./scripts:/src/scripts:ro
       - ./pyproject.toml:/src/pyproject.toml:ro
       - ./.dockerignore:/src/.dockerignore:ro
       - ${DCMS_EVIDENCE_HOST:?use scripts/run_tests.py}:/evidence

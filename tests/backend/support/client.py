@@ -13,6 +13,7 @@ _numbers = itertools.count(1)
 class Client:
     def __init__(self, app):
         self.app = app
+        self.timeout = 20.0
 
     def send(self, method: str, path: str, payload: Any = None, **query: Any) -> Result:
         target = f"/api/v1{path}" + (f"?{urlencode(query)}" if query else "")
@@ -22,7 +23,7 @@ class Client:
             body = json.dumps(payload).encode()
             headers |= {"content-type": "application/json", "content-length": str(len(body))}
             chunks = [body]
-        return call(self.app, method, target, headers, chunks)
+        return call(self.app, method, target, headers, chunks, timeout=self.timeout)
 
     def merge(self, source_id: str, body: dict[str, Any]) -> Result:
         """Preview the chosen values, then commit them. A refused preview leaves a confirmation that fits nothing."""
@@ -79,3 +80,25 @@ class Client:
 
     def edit(self, item: Any, **changes: Any) -> Result:
         return self.send("PATCH", f"/models/{item['id']}", {"expected_revision": item["revision"], **changes})
+
+    # --- files
+
+    def upload(self, filename: str, data: bytes, field: str = "file") -> Result:
+        body, content_type = multipart(filename, data, field)
+        headers = {"origin": ORIGIN, "content-type": content_type, "content-length": str(len(body))}
+        return call(self.app, "POST", "/api/v1/imports/sessions", headers, [body], timeout=self.timeout)
+
+    def download(self, path: str, **query: Any) -> bytes:
+        result = self.send("GET", path, **query)
+        assert result.status == 200, result.body
+        return result.body
+
+
+def multipart(filename: str, data: bytes, field: str = "file") -> tuple[bytes, str]:
+    boundary = "dcms-test-boundary-7f3a"
+    head = (
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'
+        "Content-Type: application/octet-stream\r\n\r\n"
+    )
+    body = head.encode("utf-8") + data + f"\r\n--{boundary}--\r\n".encode()
+    return body, f"multipart/form-data; boundary={boundary}"

@@ -119,4 +119,7 @@ networks:
     internal: true
 
 volumes:
-  mysql_data: {}
+  # A restore loads into a new volume; switching to it sets DCMS_DB_VOLUME (scripts/dcms_backup.py).
+  # The volume it replaces is kept.
+  mysql_data:
+    name: ${DCMS_DB_VOLUME:-${COMPOSE_PROJECT_NAME}_mysql_data}

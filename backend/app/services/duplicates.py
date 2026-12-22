@@ -14,6 +14,7 @@ from .identity import IdentityFields, normalize, normalize_text
 SAME_PRODUCT_CODE = "SAME_PRODUCT_CODE"
 COMPATIBLE_DETAILS = "COMPATIBLE_DETAILS"
 _NAMES = tuple(field.name for field in fields(IdentityFields))
+_REQUIRED = frozenset({"car_brand_id", "model_manufacturer_id", "model_name", "is_customized"})
 
 
 @dataclass(frozen=True)
@@ -48,16 +49,27 @@ def shortlist(wanted: IdentityFields, rows: Iterable[tuple[int, int, str, str | 
     ]
 
 
+def loose_values(normalized: IdentityFields) -> dict[str, Any]:
+    return {name: loose(getattr(normalized, name)) for name in _NAMES}
+
+
+def common_reasons(ours: dict[str, Any], theirs: dict[str, Any]) -> list[str]:
+    """The two rules, on loose values of two items of the same maker. No reason: not similar."""
+    reasons = []
+    if ours["product_code"] is not None and ours["product_code"] == theirs["product_code"]:
+        reasons.append(SAME_PRODUCT_CODE)
+    if all(
+        value == theirs[name] or (name not in _REQUIRED and (value is None or theirs[name] is None))
+        for name, value in ours.items()
+    ):
+        reasons.append(COMPATIBLE_DETAILS)
+    return reasons
+
+
 def compare(wanted: IdentityFields, row: dict[str, Any]) -> Match | None:
     """The full comparison with one stored item of the same maker."""
     ours, theirs = normalize(wanted), normalize(identity_of(row))
-    pairs = {name: (loose(getattr(ours, name)), loose(getattr(theirs, name))) for name in _NAMES}
-    required = ("car_brand_id", "model_manufacturer_id", "model_name", "is_customized")
-    reasons = []
-    if pairs["product_code"][0] is not None and pairs["product_code"][0] == pairs["product_code"][1]:
-        reasons.append(SAME_PRODUCT_CODE)
-    if all(a == b or (name not in required and None in (a, b)) for name, (a, b) in pairs.items()):
-        reasons.append(COMPATIBLE_DETAILS)
+    reasons = common_reasons(loose_values(ours), loose_values(theirs))
     if not reasons:
         return None
     differing = [name for name in _NAMES if getattr(ours, name) != getattr(theirs, name)]

@@ -33,10 +33,8 @@ Mutations = Annotated[MutationService, Depends(_mutations)]
 _CHANGE = "STALE_DATA_VERSION, CONCURRENT_OPERATION"
 
 
-@router.get("", response_model=schemas.ItemList, responses=errors())
-def list_items(service: Service, params: Annotated[schemas.ItemQuery, Query()]) -> dict[str, Any]:
-    """Search, filter, sort and page. Without parameters: all items, newest first."""
-    query = SearchQuery(
+def search_query(params: schemas.ItemQuery) -> SearchQuery:
+    return SearchQuery(
         text=params.q,
         statuses=() if "all" in params.status else tuple(params.status),
         origin_country_ids=tuple(params.country_id),
@@ -51,6 +49,12 @@ def list_items(service: Service, params: Annotated[schemas.ItemQuery, Query()]) 
         sort=params.sort,
         descending=params.direction == "desc",
     )
+
+
+@router.get("", response_model=schemas.ItemList, responses=errors())
+def list_items(service: Service, params: Annotated[schemas.ItemQuery, Query()]) -> dict[str, Any]:
+    """Search, filter, sort and page. Without parameters: all items, newest first."""
+    query = search_query(params)
     size = int(params.page_size)
     items, total = service.items(query, params.page, size)
     pages = -(-total // size)

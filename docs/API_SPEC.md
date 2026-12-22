@@ -29,7 +29,7 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 | POST /models | validated fields, initial counts/wishlist/notes/tags, potential-confirmation if needed |
 | GET /models/{id} | aggregate detail |
 | PATCH /models/{id} | metadata/note/tag updates; not bypass quantity actions |
-| DELETE /models/{id} | expected_revision + explicit confirmation (transport review) |
+| DELETE /models/{id} | query: expected_revision and confirm=true |
 | POST /models/{id}/preorder | add positive qty, keep_wishlist optional (AMD-05) |
 | POST /models/{id}/receive | positive qty from preorder→owned |
 | POST /models/{id}/cancel-preorder | decrease preorder |
@@ -38,6 +38,7 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 | PATCH /models/{id}/quantities | explicit owned/preorder values at least one |
 | POST /models/{id}/customize | qty, source version, target ID/version or new target fields |
 | POST /models/{id}/merge | target ID/version, source version, confirmed totals/tags/notes |
+| POST /models/{id}/merge/preview; /models/{id}/customize/preview | read-only proposed impact and confirmation bound to revisions and chosen values |
 | GET /countries; /countries/{id} | read-only system seed |
 | GET, POST /{resource} | car-brands/manufacturers/tags list/create |
 | GET, PATCH, DELETE /{resource}/{id} | car-brands/manufacturers/tags view/update/restricted deletion |
@@ -50,10 +51,18 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 Static paths before parameter routes. No legacy auth/order/reservation/service-token APIs; no web restore endpoint.
 
 ## List semantics
-Proposed q, status=all/owned/preorder/wishlist, country_id (origin), market_country_id, car_brand_id, model_manufacturer_id, scale_denominator, vehicle_category, tag_id, sort, direction, page, page_size. Different filter dimensions AND; same dimension OR by default; tags OR with optional AND; explicit unknown-scale filter. Parameterized substring search model name/product code; escape wildcard; optionally brand/maker labels after review. Stable allowlisted sorting default created_at desc then id desc; null order tested; default 50, selectable 25/50/100, max 100. Total matches same scope. Export same filters but no pagination. Zero rows visible All. 
+GET /models accepts q, status (all/owned/preorder/wishlist), country_id (origin), market_country_id, car_brand_id, model_manufacturer_id, scale_denominator, scale_unknown, vehicle_category, tag_id, tag_mode (any/all), sort, direction, page and page_size. Different dimensions combine with AND; repeat a filter for alternatives, and use tag_mode=all to require every tag. scale_unknown=true includes unknown scales as an alternative. Unknown parameters return 422.
+
+Search compares a trimmed, whitespace-collapsed substring (max 150 characters) with model name and product code, case and accent insensitively. Wildcards are literal. Sort keys are created_at (default descending), updated_at, model_name, brand, manufacturer, vehicle_year, release_year, scale_denominator, product_code, owned_quantity and preorder_quantity. Nulls come last; ties use ID in the sort direction. The default page size is 50, selectable 25/50/100. Totals use identical filters. All includes zero-count models. Export uses the same filters without pagination.
 
 ## Reviewed implementation obligations
 All mutations of existing aggregates require expected_revision (decimal string); two-model mutations validate both. Positive quantities, unsigned bounds and rollback enforced server-side. Purchase/preorder clears wishlist by default with optional retain; wishlist conversion uses those endpoints. Preview and explicit confirmation for high-risk actions must bind revisions and chosen quantities/fields; stale requires fresh preview. Exact preview transport, DTOs, catalog INT ID format, query grammar, status/error details and OpenAPI tests must be reviewed before coding the corresponding slice. No automatic retry of uncertain writes. STALE_DATA_VERSION details: current_revision for items, current_updated_at for catalog entries; a tag deletion refused because the linked-item count changed carries current_updated_at and current_model_count.
+
+## Accepted implementation details
+
+Core wire shapes, limits and types are in the [OpenAPI snapshot](../tests/backend/openapi.json) and checked by integration tests. Catalog edits and deletes use the observed expected_updated_at; deletes also require confirm=true, and tag deletion requires expected_model_count. Collection PATCH accepts notes, with dedicated endpoints for quantities and wishlist. A no-op keeps the revision. Positive state quantities are integers through 4294967295; keep_wishlist defaults to false and never sets an unset flag.
+
+Potential duplicate responses include all match IDs and details for up to 20 matches. confirmed_duplicate_ids must cover all current potential matches after revalidation; exact matches cannot be overridden. Two-item previews do not write. Merge/customize commits require confirm: true, the preview’s confirmation and matching revisions and values. A changed item returns STALE_DATA_VERSION; a commit differing from its preview returns CONFIRMATION_MISMATCH. Two-item STALE_DATA_VERSION and MODEL_NOT_FOUND include details.model_id. The confirmation binds content and is not proof that a human approved.
 
 ## Amendments
 Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or migration impact. UI impact: AMD-02 removes country editing; AMD-03 means catalog screens receive whole lists.
@@ -63,8 +72,7 @@ Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or
 
 - **AMD-05 (ACC-01 B-5, additive):** `/preorder` accepts `keep_wishlist` like `/purchase`. The reviewed obligations above already give both the default clear with optional retain.
 
-Exact DTOs, limits, confirmations and routes of Batch 1: [contracts/BATCH1_CONTRACT.md](contracts/BATCH1_CONTRACT.md) and the OpenAPI snapshot `tests/backend/openapi.json`.
-
 - **AMD-06 (additive):** 409 `CONFIRMATION_MISMATCH`: a merge or customize commit does not match its preview.
 
-Routes, query grammar, preview transport and error details of Batch 2: [contracts/BATCH2_CONTRACT.md](contracts/BATCH2_CONTRACT.md).
+Accepted contract history: [Batch 1](archive/contracts/BATCH1_CONTRACT.md) and [Batch 2](archive/contracts/BATCH2_CONTRACT.md).
+[Data exchange and recovery](DATA_EXCHANGE.md) retains the approved product requirements. [Batch 3](contracts/BATCH3_CONTRACT.md) describes import, export and recovery, accepted on 2026-12-23 (DECISIONS ACC-04).

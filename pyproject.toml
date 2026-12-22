@@ -18,7 +18,7 @@ skip_covered = true
 target-version = "py312"
 line-length = 120
 include = ["backend/**/*.py", "tests/backend/**/*.py", "scripts/init_env.py", "scripts/lock_deps.py", "scripts/run_tests.py", "scripts/audit_deps.py",
-  "scripts/verify_batch.py", "scripts/make_evidence.py"]
+  "scripts/verify_batch.py", "scripts/make_evidence.py", "scripts/dcms_backup.py", "scripts/budget.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
@@ -27,7 +27,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "support"]
+known-first-party = ["app", "support", "budget"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["RUF001", "S101", "S311", "S105", "S106", "S608"]

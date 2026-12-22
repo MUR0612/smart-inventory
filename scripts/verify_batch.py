@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import budget
+
 ROOT = Path(__file__).resolve().parent.parent
 GENERATED = ("docs/TEST_EVIDENCE.md", "docs/reviews/")
 # File types that can carry a collection, and the only places where one may be.
@@ -27,7 +29,12 @@ DATA_TYPES = re.compile(r"\.(sql|csv|tsv|xlsx?|xls[mb]|ods|db|sqlite3?|dump|bak|
 SYNTHETIC = re.compile(
     r"db/migrations/\d{3}_\w+\.sql|tests/upgrade/legacy_(compose|k8s)\.sql|tests/fixtures/synthetic_.+"
 )
-THRESHOLDS = {"backend overall": ("", 85), "services": ("services/", 95), "identity": ("services/identity.py", 100)}
+THRESHOLDS = {
+    "backend overall": ("", 85),
+    "services": ("services/", 95),
+    "identity": ("services/identity.py", 100),
+    "import and export": ("services/exchange/", 90),
+}
 
 
 def git(*arguments: str) -> list[str]:
@@ -81,6 +88,11 @@ def now() -> str:
 
 
 def main() -> int:
+    try:
+        print(budget.take("l3"))  # one full verification of the current authorization
+    except budget.Refused as refusal:
+        print(f"BUDGET REFUSED: {refusal}", file=sys.stderr)
+        return 2
     run_id = secrets.token_hex(4)
     out = ROOT / "test-evidence" / f"verify-{run_id}"
     out.mkdir(parents=True)
