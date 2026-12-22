@@ -166,3 +166,113 @@ Docker Desktop 會在 `docker ps -a` 中隱藏 Kubernetes 容器。實際上有 
 
 1. 舊本機 Kubernetes 資源與 2 個保留映像的處置（需 Frank 核准）。可在 Docker Desktop 重設 Kubernetes 叢集（會清除整個本機叢集），或啟用後只刪除 `smart-inventory` namespace。
 2. 確認舊資料庫密碼沒有在任何地方繼續使用。
+
+---
+
+# 附錄：Final Closeout Addendum（2026-12-22）
+
+本附錄是 Phase 1A.2 的補充。以上第 1 至 14 節保留原樣；有差異時以本附錄為準。執行前 `main` 與 `origin/main` 都是 `58b3d80`，工作目錄乾淨。
+
+**結果：A-FINAL-07 受阻（本機 Kubernetes API 未啟用），沒有刪除任何 Kubernetes、Docker 映像或 volume 資源。建議 Phase 1A 有條件結案。**
+
+## A1. 核准紀錄
+
+核准人：Frank（專案負責人），2026-12-22。
+
+| 編號 | 內容 | 狀態 |
+|---|---|---|
+| A-FINAL-07 | 只刪除本機 Docker Desktop 的 `smart-inventory` namespace | **受阻，未執行** |
+| A-FINAL-08 | 確認舊資料庫密碼沒有在其他系統重複使用 | **CLOSED — Owner Verified** |
+| A-FINAL-09 | 移除剩餘確認的專案資源、更新報告、commit、push、驗證 | 部分完成：剩餘資源仍被引用而保留 |
+
+## A2. 叢集身分驗證
+
+| 檢查 | 結果 |
+|---|---|
+| Docker context | `desktop-linux`（本機 named pipe），Server 28.5.1 |
+| Docker Desktop 設定 | `KubernetesEnabled=False` |
+| `kubectl config get-contexts` | 沒有任何 context；`KUBECONFIG` 未設定 |
+| 本機 6443 port | 沒有監聽 |
+
+沒有可驗證的叢集 API，因此依授權第 4.1 節停止 Task 1。沒有啟用 Kubernetes，沒有啟動舊工作負載，沒有發出任何刪除指令，沒有操作 GCP、GKE 或其他遠端叢集。
+
+## A3. Namespace 清查
+
+無法透過 API 清查，因此 Deployment、Service、ConfigMap、Secret、PVC、PV、NetworkPolicy 與叢集層級資源**都未清查**，也沒有保存基準可供刪除後比對。以下只來自容器中繼資料：
+
+| 容器 | 映像 | 掛載 |
+|---|---|---|
+| `inventory-service`（`0ad667227018`） | `78729392510d` | 無資料掛載 |
+| `order-service`（`f85ee1ad4d9c`） | `629a5487ebf3` | 無資料掛載 |
+| `mysql`（`7bf5cee0bfa6`） | `4a8843ef1c30`（`mysql:8.0`） | init 目錄、`/var/lib/mysql`（主機路徑掛載） |
+| `redis`（`b3aa49c14fa2`） | `3b73847e7287`（`redis:7-alpine`） | volume `797f1f87…` → `/data` |
+| `redis`（`320255dc02eb`，較舊的一次啟動） | 同上 | volume `75a602ca…` → `/data` |
+
+另有 5 個 pause 容器。沒有讀取資料內容、環境變數或設定內容。
+
+## A4. 保留的其他 Kubernetes 資源
+
+47 個停止的容器全部保留（含 `smart-inventory` 的 10 個與 `kube-system` 的 37 個），前後數量相同。
+
+## A5. Docker 映像
+
+本次沒有移除。
+
+| 映像 | 歸屬 | 保留原因 |
+|---|---|---|
+| `inventory-service:latest`（`78729392510d`） | Smart Inventory | 仍被 `0ad667227018` 引用 |
+| `order-service:latest`（`629a5487ebf3`） | Smart Inventory | 仍被 `f85ee1ad4d9c` 引用 |
+
+`mysql:8.0`、`redis:7-alpine` 是一般基底映像，不列為刪除目標。
+
+## A6. 匿名 volume
+
+本次沒有移除。
+
+| Volume | 歸屬 | 保留原因 |
+|---|---|---|
+| `797f1f878442…`（建於 2025-10-28） | Smart Inventory Redis，只被 `b3aa49c14fa2` 引用 | 容器仍存在 |
+| `75a602ca3713…`（建於 2025-10-27） | Smart Inventory Redis，只被 `320255dc02eb` 引用 | 容器仍存在 |
+
+其他匿名 volume 沒有容器引用（含隱藏容器），歸屬未確認，全部保留。`docker ps --filter volume=…` 看不到 Kubernetes 容器的引用，判斷引用須用 `docker inspect`。
+
+## A7. 憑證與 GCP 狀態
+
+| 項目 | 狀態 | 依據 |
+|---|---|---|
+| 舊資料庫密碼 | **CLOSED — Owner Verified**：未在其他系統重複使用 | Frank，2026-12-22 |
+| A-FINAL-04 GCP 資源與資料 | **CLOSED — Owner Verified**：已刪除 | Frank，2026-12-22 |
+| API 憑證 | Frank 表示已撤銷 | 未獨立驗證 |
+
+本次沒有獨立驗證 GCP 帳單結清或憑證撤銷，也不主張舊憑證的所有副本已實體抹除。新的 DCMS 環境必須使用新產生的憑證，不得沿用舊 Smart Inventory 密碼。
+
+## A8. 最終安全驗證
+
+| 檢查 | Exit | 結果 |
+|---|---|---|
+| `bash scripts/secret-scan.sh` | 0 | 無發現 |
+| `bash scripts/secret-scan.sh --history` | 0 | 2 commits，無發現 |
+| `gitleaks git /repo --log-opts=--all --redact` | 0 | 2 commits，無發現 |
+| `bash scripts/check-repo-protection.sh` | 0 | 38 個應忽略、10 個可追蹤；build context 39 檔；canary 未進入映像 |
+| `git cat-file -e`（6 個舊 commit） | 128 | 全部無法讀取 |
+| `docker volume inspect smart-inventory_mysql-data` | 1 | 不存在 |
+
+Refs 只有 `main`、`origin/main`、`origin/HEAD`。驗證前後 volume、映像、網路清單與容器總數（47）相同。
+
+**沒有重跑**：單元、整合、升級與 smoke 測試。本次只修改本文件，沒有改應用程式、Compose、Dockerfile 或 build context 規則，沿用第 10 節的結果。
+
+## A9. 剩餘限制與風險
+
+- 舊 Kubernetes 部署仍在本機，含舊 MySQL 資料目錄與可能的 etcd 紀錄。
+- 若日後啟用 Docker Desktop Kubernetes（kubeadm 模式）並沿用舊叢集狀態，舊工作負載預期會重新啟動。啟用前應先知道這一點。
+- 密碼未重複使用，降低了舊資料外洩時影響其他系統的風險；舊資料本身是否敏感，未查核。
+- 即使刪除 namespace，也不能證明 etcd 紀錄、snapshot 或磁碟區塊已實體抹除。
+- 第 12 節其他限制仍適用。
+
+## A10. Phase 1A 驗收建議
+
+**建議：有條件結案。** 技術基準、儲存庫保護、歷史清理、憑證與 GCP 狀態均已處理。
+
+唯一阻礙是本機舊 Kubernetes 部署（含 2 個映像、2 個匿名 volume）。解除方式：Frank 核准暫時啟用 Docker Desktop Kubernetes，確認本機叢集身分後立即刪除 `smart-inventory` namespace，再移除映像與 volume。啟用期間舊服務可能短暫啟動。
+
+此殘留只在本機且目前沒有執行，不影響後續需求與規格工作。
