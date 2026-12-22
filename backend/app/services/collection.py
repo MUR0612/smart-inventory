@@ -1,19 +1,21 @@
-"""Collection items: create, edit, delete, and what counts as a duplicate."""
+"""Collection items: reading, create, edit, delete, state changes, and what counts as a duplicate."""
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import asdict, dataclass
 from typing import Any
 
 from app.core.errors import AppError, ConcurrentOperation, ErrorCode
+from app.core.search import SearchQuery
 from app.db.errors import DuplicateKey
 from app.db.uow import Database
-from app.repositories import catalog
+from app.repositories import catalog, search
 from app.repositories import models as repository
 
 from .catalog import reference_not_found
 from .duplicates import Match, compare, identity_of, shortlist
 from .identity import IdentityFields, identity_key, normalize
 from .locks import OrderedLocks
+from .transitions import State
 
 SHOWN_MATCHES = 20
 
@@ -35,12 +37,22 @@ class DuplicateReport:
         return {"result": result, "match_ids": [str(match.id) for match in matches], "matches": shown}
 
 
-def _model_not_found() -> AppError:
-    return AppError(404, ErrorCode.MODEL_NOT_FOUND, "The item does not exist.")
+def model_not_found(details: dict[str, str] | None = None) -> AppError:
+    return AppError(404, ErrorCode.MODEL_NOT_FOUND, "The item does not exist.", details)
 
 
-def _stale(revision: int) -> AppError:
-    return AppError(409, ErrorCode.STALE_DATA_VERSION, "The item has changed.", {"current_revision": str(revision)})
+def check_revision(row: dict[str, Any] | None, expected: int, which: int | None = None) -> None:
+    """``which`` names the item in operations that involve two."""
+    named = {} if which is None else {"model_id": str(which)}
+    if row is None:
+        raise model_not_found(named)
+    if row["revision"] != expected:
+        details = {"current_revision": str(row["revision"]), **named}
+        raise AppError(409, ErrorCode.STALE_DATA_VERSION, "The item has changed.", details)
+
+
+def state_of(row: dict[str, Any]) -> State:
+    return State(row["owned_quantity"], row["preorder_quantity"], bool(row["is_wishlist"]))
 
 
 def _duplicate(report: DuplicateReport) -> AppError:
@@ -55,10 +67,14 @@ class CollectionService:
 
     # --- reading
 
-    def items(self, page: int, page_size: int) -> tuple[list[dict[str, Any]], int]:
+    def items(self, query: SearchQuery, page: int, page_size: int) -> tuple[list[dict[str, Any]], int]:
         with self._database.read() as connection:
-            ids, total = repository.newest(connection, (page - 1) * page_size, page_size)
-            return [_present(row) for row in repository.details(connection, ids)], total
+            ids, total = search.find(connection, query, (page - 1) * page_size, page_size)
+            return [present(row) for row in repository.details(connection, ids)], total
+
+    def overview(self) -> dict[str, int]:
+        with self._database.read() as connection:
+            return search.totals(connection)
 
     def item(self, model_id: int) -> dict[str, Any]:
         with self._database.read() as connection:
@@ -107,7 +123,7 @@ class CollectionService:
             with self._database.write() as tx:
                 # Read without a lock to learn which catalog rows must be locked first.
                 before = repository.row(tx.connection, model_id)
-                self._check_revision(before, expected_revision)
+                check_revision(before, expected_revision)
                 changes = {name: value for name, value in fields.items() if before[name] != value}
                 after = {**before, **changes}
                 identity = identity_of(after)
@@ -120,7 +136,7 @@ class CollectionService:
                 references = after if new_identity else changes
                 self._lock_references(locks, references, wanted - linked, identity=new_identity)
                 locked = locks.exclusive("diecast_models", [model_id]).get(model_id)
-                self._check_revision(locked, expected_revision)
+                check_revision(locked, expected_revision)
                 # The revision is unchanged, so everything read above is still true.
                 if new_identity:
                     self._refuse_duplicates(tx.connection, identity, model_id, confirmed)
@@ -143,14 +159,31 @@ class CollectionService:
     def delete(self, model_id: int, expected_revision: int) -> None:
         with self._database.write() as tx:
             locked = OrderedLocks(tx.connection).exclusive("diecast_models", [model_id]).get(model_id)
-            self._check_revision(locked, expected_revision)
+            check_revision(locked, expected_revision)
             repository.remove(tx.connection, model_id)
             tx.commit()
+
+    def change_state(self, model_id: int, expected_revision: int, change: Callable[[State], State]) -> dict[str, Any]:
+        """Apply one quantity or wishlist operation under the lock of the item.
+
+        A change is one new revision; an operation that changes nothing is none.
+        """
+        with self._database.write() as tx:
+            locked = OrderedLocks(tx.connection).exclusive("diecast_models", [model_id]).get(model_id)
+            check_revision(locked, expected_revision)
+            before = state_of(repository.state(tx.connection, model_id))
+            after = change(before)
+            if after != before:
+                repository.change_model(tx.connection, model_id, {})
+                repository.change_state(tx.connection, model_id, asdict(after))
+            changed = self._detail(tx.connection, model_id)
+            tx.commit()
+        return changed
 
     # --- shared steps
 
     @staticmethod
-    def _reference(found: dict[int, Any], field: str) -> None:
+    def _reference(found: Collection[int], field: str) -> None:
         if not found:
             raise reference_not_found(field)
 
@@ -169,13 +202,6 @@ class CollectionService:
             )
         if len(locks.share("tags", tag_ids)) != len(tag_ids):
             raise reference_not_found("tag_ids")
-
-    @staticmethod
-    def _check_revision(row: dict[str, Any] | None, expected: int) -> None:
-        if row is None:
-            raise _model_not_found()
-        if row["revision"] != expected:
-            raise _stale(row["revision"])
 
     @staticmethod
     def _find_duplicates(connection: Any, identity: IdentityFields, exclude: int | None) -> DuplicateReport:
@@ -206,11 +232,11 @@ class CollectionService:
     def _detail(connection: Any, model_id: int) -> dict[str, Any]:
         found = repository.details(connection, [model_id])
         if not found:
-            raise _model_not_found()
-        return _present(found[0])
+            raise model_not_found()
+        return present(found[0])
 
 
-def _present(row: dict[str, Any]) -> dict[str, Any]:
+def present(row: dict[str, Any]) -> dict[str, Any]:
     """Nest the flat row the way the API shows it."""
 
     def country(prefix: str) -> dict[str, Any] | None:

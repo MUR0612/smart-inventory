@@ -3,13 +3,14 @@
 import hashlib
 import shutil
 import threading
+import time
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from app import migrate as command
-from app.db.engine import build_engine
+from app.db.engine import LOCK_WAIT_SECONDS, build_engine
 from app.db.migrations import MigrationError, load_migrations, migrate
 from app.db.schema_version import EXPECTED_SCHEMA_VERSION
 from app.db.uow import Database
@@ -199,3 +200,53 @@ def test_command_exit_codes(sandbox, monkeypatch, logs):
     monkeypatch.setenv("DCMS_DB_MIGRATOR_PASSWORD", "CHANGE_ME")
     assert command.main(sandbox.files) == 78
     assert "CHANGE_ME" not in "".join(logs)
+
+
+def add_version(sandbox, statement):
+    """A third migration on top of an applied database."""
+    number = EXPECTED_SCHEMA_VERSION + 1
+    (sandbox.files / f"{number:03}_probe.sql").write_bytes(f"{statement};\n".encode())
+    return number
+
+
+@pytest.mark.tc("TC-DB-008", "TC-SUP-M207-002")
+def test_an_upgrade_waits_longer_for_a_table_than_a_request_would(sandbox):
+    """F-3: a transaction of the running application holds the table for more than the request limit."""
+    sandbox.run()
+    version = add_version(sandbox, "ALTER TABLE tags ADD COLUMN probe INT NULL")
+    with mysql.raw_connect(sandbox.settings, autocommit=False) as holder:
+        mysql.query(holder, "SELECT COUNT(*) FROM tags")  # holds a metadata lock until the end of the transaction
+        release = threading.Timer(LOCK_WAIT_SECONDS + 2, holder.rollback)
+        release.start()
+        try:
+            assert sandbox.run() == 1
+        finally:
+            release.join()
+    assert sandbox.registry()[-1][0] == version and sandbox.registry()[-1][3] is not None
+
+
+@pytest.mark.tc("TC-DB-004", "TC-SUP-M207-003")
+def test_a_connection_lost_during_a_version_leaves_it_marked_as_started(sandbox, migrator):
+    sandbox.run()
+    add_version(sandbox, "SELECT SLEEP(30)")
+    failures = []
+
+    def run():
+        try:
+            sandbox.run()
+        except MigrationError as error:
+            failures.append(str(error))
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    find = "SELECT id FROM information_schema.processlist WHERE db = %s AND info LIKE 'SELECT SLEEP%%'"
+    deadline, sessions = time.monotonic() + 10, ()
+    while not sessions and time.monotonic() < deadline:
+        sessions = mysql.query(migrator, find, sandbox.name)
+        time.sleep(0.05)
+    mysql.query(migrator, "KILL %s", sessions[0][0])
+    thread.join(30)
+    assert failures and "failed at statement 1" in failures[0]
+    assert sandbox.registry()[-1][3] is None
+    with pytest.raises(MigrationError, match="was interrupted"):
+        sandbox.run()

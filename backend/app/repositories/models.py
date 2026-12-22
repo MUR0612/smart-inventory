@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, delete, insert, select, update
 
 from app.db import tables
 from app.db.errors import integrity_errors
@@ -50,12 +50,6 @@ def details(connection: Connection, ids: Iterable[int]) -> list[dict[str, Any]]:
     return [found[item] for item in wanted if item in found]
 
 
-def newest(connection: Connection, offset: int, limit: int) -> tuple[list[int], int]:
-    query = select(_models.c.id).order_by(_models.c.created_at.desc(), _models.c.id.desc()).offset(offset).limit(limit)
-    total = connection.execute(select(func.count()).select_from(_models)).scalar_one()
-    return list(connection.execute(query).scalars()), total
-
-
 def row(connection: Connection, model_id: int) -> dict[str, Any] | None:
     found = connection.execute(select(_models).where(_models.c.id == model_id)).mappings().one_or_none()
     return dict(found) if found else None
@@ -98,6 +92,11 @@ def change_model(connection: Connection, model_id: int, values: dict[str, Any]) 
 
 def change_state(connection: Connection, model_id: int, values: dict[str, Any]) -> None:
     connection.execute(update(_states).where(_states.c.model_id == model_id).values(values))
+
+
+def state(connection: Connection, model_id: int) -> dict[str, Any]:
+    query = select(_states).where(_states.c.model_id == model_id)
+    return dict(connection.execute(query).mappings().one())
 
 
 def notes(connection: Connection, model_id: int) -> str | None:

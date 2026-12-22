@@ -214,3 +214,9 @@ Frank approved DCMS-B1-GOVERNANCE-CLOSEOUT-01. These are owner approval records;
 - GOV-03 / G-4: layered traceability (AMD-04).
 - GOV-04: TC-SEC-005 changes from PASS to PARTIAL as DCMS-B1-IR-02 found. Its planned scope is unchanged. No real data exposure was found.
 - ACC-01: Frank accepted Batch 1 (M2.01 to M2.04) and the governance closeout on 2026-12-22, accepted the remaining Class B risks B-1 to B-7 to be handled at the times in the closeout report, and authorized one commit and a normal push of dcms/batch-1-core-foundation. Merge to main, tag, force push, reset and M2.05 were not authorized.
+
+## Phase 2 Batch 2 (2026-12-22)
+- B2-01: Frank authorized Batch 2 (M2.05 to M2.07) from the Batch 1 checkpoint `daf898b`, on a new branch, with detailed engineering design delegated to Claude and independent review by Codex. Not authorized: commit, push, merge, tag, reset, real data, M2.08.
+- B2-02 (implementer, under B2-01): contract [contracts/BATCH2_CONTRACT.md](contracts/BATCH2_CONTRACT.md). No schema change. AMD-05 records `keep_wishlist` for preorder; AMD-06 adds `CONFIRMATION_MISMATCH` (after review DCMS-B2-IR-01, finding B2-IR-01).
+- B2-03 (implementer, GOVERNANCE 2): new test-only dependencies hypothesis 6.170.33 (MPL-2.0, property tests) and its dependency sortedcontainers 2.4.0 (Apache-2.0). Neither is in the runtime image. The evidence script now checks that dependencies are exact and hash-locked instead of comparing them with the Batch 1 list (ACC-01 B-6).
+- ACC-02: Frank accepted Batch 2 (M2.05 to M2.07) on 2026-12-22, with the disclosed remaining risks and verification limits (PROGRESS.md, Batch 2), and approved AMD-05, AMD-06 and the batch engineering design. He authorized a separate commit of the model routing change in CLAUDE.md, the Batch 2 commit, and a normal push of dcms/batch-2-state-mutations-query. Merge, tag, force push, reset and M2.08 were not authorized.

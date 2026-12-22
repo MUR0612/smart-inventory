@@ -24,6 +24,26 @@ class Client:
             chunks = [body]
         return call(self.app, method, target, headers, chunks)
 
+    def merge(self, source_id: str, body: dict[str, Any]) -> Result:
+        """Preview the chosen values, then commit them. A refused preview leaves a confirmation that fits nothing."""
+        chosen = {name: body[name] for name in ("target_id", "collection", "tag_ids") if name in body}
+        return self._confirmed(f"/models/{source_id}/merge", chosen, body)
+
+    def customize(self, source_id: str, body: dict[str, Any]) -> Result:
+        chosen = {name: body[name] for name in ("quantity", "target_id", "new_target") if name in body}
+        return self._confirmed(f"/models/{source_id}/customize", chosen, body)
+
+    def _confirmed(self, path: str, chosen: dict[str, Any], body: dict[str, Any]) -> Result:
+        preview = self.send("POST", f"{path}/preview", chosen)
+        found = preview.json().get("confirmation") if preview.status == 200 else None
+        return self.send("POST", path, {"confirmation": found or "0" * 64, **body})
+
+    def get_pairs(self, path: str, pairs: list[tuple[str, Any]]) -> Any:
+        """A GET whose query may repeat a name."""
+        result = self.send("GET", f"{path}?{urlencode(pairs)}")
+        assert result.status == 200, result.body
+        return result.json()
+
     def get(self, path: str, **query: Any) -> Any:
         result = self.send("GET", path, **query)
         assert result.status == 200, result.body

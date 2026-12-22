@@ -27,8 +27,6 @@ DATA_TYPES = re.compile(r"\.(sql|csv|tsv|xlsx?|xls[mb]|ods|db|sqlite3?|dump|bak|
 SYNTHETIC = re.compile(
     r"db/migrations/\d{3}_\w+\.sql|tests/upgrade/legacy_(compose|k8s)\.sql|tests/fixtures/synthetic_.+"
 )
-# Direct dependencies of the M2.01A approval matrix that Batch 1 took over.
-APPROVED = {"fastapi", "starlette", "uvicorn", "pydantic", "sqlalchemy", "pymysql", "pytest", "coverage", "ruff"}
 THRESHOLDS = {"backend overall": ("", 85), "services": ("services/", 95), "identity": ("services/identity.py", 100)}
 
 
@@ -56,6 +54,26 @@ def bash() -> str:
         return shutil.which("bash") or "bash"
     git_exe = Path(shutil.which("git") or "git").resolve()
     return str(next(p / "bin" / "bash.exe" for p in git_exe.parents if (p / "bin" / "bash.exe").is_file()))
+
+
+def unpinned(folder: Path) -> tuple[list[str], list[str]]:
+    """The direct dependencies, and what is wrong with how any of them is fixed."""
+    direct, problems = [], []
+    for source in sorted(folder.glob("*.in")):
+        lock = (folder / f"{source.stem}.lock.txt").read_text(encoding="utf-8")
+        locked = dict(re.findall(r"^([A-Za-z0-9_.-]+)==([^\s;\\]+) \\\n\s+--hash=sha256:", lock, re.M))
+        locked = {name.lower(): version for name, version in locked.items()}
+        for line in source.read_text(encoding="utf-8").splitlines():
+            if not line or line.startswith(("#", "-c ")):
+                continue
+            found = re.fullmatch(r"([A-Za-z0-9_.-]+)==([0-9][0-9A-Za-z.]*)", line)
+            if not found:
+                problems.append(f"{source.name}: not an exact version: {line}")
+                continue
+            direct.append(line)
+            if locked.get(found[1].lower()) != found[2]:
+                problems.append(f"{source.name}: {line} is not locked with a hash")
+    return direct, problems
 
 
 def now() -> str:
@@ -127,12 +145,9 @@ def main() -> int:
     data = [name for name in before if DATA_TYPES.search(name)]
     check("data-files", [f"unexpected data file {n}" for n in data if not SYNTHETIC.fullmatch(n)], data)
 
-    direct = set()
-    for requirements in (ROOT / "backend" / "requirements").glob("*.in"):
-        direct |= {m.lower() for m in re.findall(r"^([A-Za-z0-9_.-]+)==", requirements.read_text("utf-8"), re.M)}
-    check(
-        "approved-dependencies", [f"not in the approval matrix: {n}" for n in sorted(direct - APPROVED)], sorted(direct)
-    )
+    # GOVERNANCE 2: no per-package approval, but every version is exact and every locked file has a hash.
+    direct, problems = unpinned(ROOT / "backend" / "requirements")
+    check("pinned-dependencies", problems, direct)
 
     found = re.search(r"evidence in (.+?)\s*$", tests, re.M)
     if found:

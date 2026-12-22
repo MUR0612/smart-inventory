@@ -20,6 +20,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.logging import log_event
 
 LOCK_WAIT_SECONDS = 10
+# A schema change waits for transactions that still use the table. Requests are given far less (app.db.engine),
+# which would fail an upgrade, and then ask for a restore, only because the application was still running.
+SCHEMA_LOCK_WAIT_SECONDS = 120
 _FILE = re.compile(r"(\d{3})_([a-z0-9_]+)\.sql")
 _REGISTRY = """
 CREATE TABLE schema_migrations (
@@ -90,6 +93,7 @@ def migrate(engine: Engine, directory: Path, application_user: str) -> int:
             engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection,
             _exclusive(connection),
         ):
+            connection.execute(text("SET SESSION lock_wait_timeout = :seconds"), {"seconds": SCHEMA_LOCK_WAIT_SECONDS})
             pending = _pending(connection, migrations)
             for migration in pending:
                 _apply(connection, migration)

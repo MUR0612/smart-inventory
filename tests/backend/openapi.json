@@ -183,6 +183,35 @@
     "title": "Checks",
     "type": "object"
    },
+   "Conversion": {
+    "additionalProperties": false,
+    "description": "Adding units clears the wishlist flag unless the client asks to keep it.",
+    "properties": {
+     "expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Expected Revision",
+      "type": "string"
+     },
+     "keep_wishlist": {
+      "default": false,
+      "title": "Keep Wishlist",
+      "type": "boolean"
+     },
+     "quantity": {
+      "description": "How many units the operation moves or adds.",
+      "maximum": 4294967295.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "expected_revision",
+     "quantity"
+    ],
+    "title": "Conversion",
+    "type": "object"
+   },
    "Country": {
     "properties": {
      "code": {
@@ -225,6 +254,152 @@
      "total"
     ],
     "title": "CountryList",
+    "type": "object"
+   },
+   "CustomizeCommit": {
+    "additionalProperties": false,
+    "properties": {
+     "confirm": {
+      "title": "Confirm",
+      "type": "boolean"
+     },
+     "confirmation": {
+      "description": "The confirmation of the preview.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Confirmation",
+      "type": "string"
+     },
+     "expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Expected Revision",
+      "type": "string"
+     },
+     "new_target": {
+      "$ref": "#/components/schemas/NewTargetItem"
+     },
+     "quantity": {
+      "description": "How many units the operation moves or adds.",
+      "maximum": 4294967295.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+     },
+     "target_expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Target Expected Revision",
+      "type": "string"
+     },
+     "target_id": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Target Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "expected_revision",
+     "quantity",
+     "confirm",
+     "confirmation"
+    ],
+    "title": "CustomizeCommit",
+    "type": "object"
+   },
+   "CustomizePreview": {
+    "additionalProperties": false,
+    "description": "Name an existing customized item or describe a new one.",
+    "properties": {
+     "new_target": {
+      "$ref": "#/components/schemas/NewTargetItem"
+     },
+     "quantity": {
+      "description": "How many units the operation moves or adds.",
+      "maximum": 4294967295.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+     },
+     "target_id": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Target Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "quantity"
+    ],
+    "title": "CustomizePreview",
+    "type": "object"
+   },
+   "CustomizePreviewResult": {
+    "properties": {
+     "confirmation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmation"
+     },
+     "duplicate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DuplicateReport"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "$ref": "#/components/schemas/ItemDetail"
+     },
+     "source_owned_after": {
+      "title": "Source Owned After",
+      "type": "integer"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ItemDetail"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "target_owned_after": {
+      "title": "Target Owned After",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "source",
+     "target",
+     "duplicate",
+     "source_owned_after",
+     "target_owned_after",
+     "confirmation"
+    ],
+    "title": "CustomizePreviewResult",
+    "type": "object"
+   },
+   "CustomizeResult": {
+    "properties": {
+     "source": {
+      "$ref": "#/components/schemas/ItemDetail"
+     },
+     "target": {
+      "$ref": "#/components/schemas/ItemDetail"
+     }
+    },
+    "required": [
+     "source",
+     "target"
+    ],
+    "title": "CustomizeResult",
     "type": "object"
    },
    "DuplicateCheck": {
@@ -1485,6 +1660,548 @@
     "title": "Live",
     "type": "object"
    },
+   "MergeCommit": {
+    "additionalProperties": false,
+    "properties": {
+     "collection": {
+      "$ref": "#/components/schemas/MergedState"
+     },
+     "confirm": {
+      "title": "Confirm",
+      "type": "boolean"
+     },
+     "confirmation": {
+      "description": "The confirmation of the preview.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Confirmation",
+      "type": "string"
+     },
+     "expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Expected Revision",
+      "type": "string"
+     },
+     "tag_ids": {
+      "items": {
+       "maximum": 4294967295.0,
+       "minimum": 1.0,
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Tag Ids",
+      "type": "array"
+     },
+     "target_expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Target Expected Revision",
+      "type": "string"
+     },
+     "target_id": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Target Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "expected_revision",
+     "target_id",
+     "target_expected_revision",
+     "confirm",
+     "collection",
+     "tag_ids",
+     "confirmation"
+    ],
+    "title": "MergeCommit",
+    "type": "object"
+   },
+   "MergePreview": {
+    "properties": {
+     "confirmation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmation"
+     },
+     "differing_fields": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Differing Fields",
+      "type": "array"
+     },
+     "notes_conflict": {
+      "title": "Notes Conflict",
+      "type": "boolean"
+     },
+     "proposed": {
+      "$ref": "#/components/schemas/MergeProposal"
+     },
+     "quantity_overflow": {
+      "title": "Quantity Overflow",
+      "type": "boolean"
+     },
+     "source": {
+      "$ref": "#/components/schemas/ItemDetail"
+     },
+     "tag_limit_exceeded": {
+      "title": "Tag Limit Exceeded",
+      "type": "boolean"
+     },
+     "target": {
+      "$ref": "#/components/schemas/ItemDetail"
+     }
+    },
+    "required": [
+     "source",
+     "target",
+     "proposed",
+     "quantity_overflow",
+     "tag_limit_exceeded",
+     "notes_conflict",
+     "differing_fields",
+     "confirmation"
+    ],
+    "title": "MergePreview",
+    "type": "object"
+   },
+   "MergePreviewRequest": {
+    "additionalProperties": false,
+    "description": "Without collection and tag_ids, the proposal is what gets confirmed.",
+    "properties": {
+     "collection": {
+      "$ref": "#/components/schemas/MergedState"
+     },
+     "tag_ids": {
+      "items": {
+       "maximum": 4294967295.0,
+       "minimum": 1.0,
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Tag Ids",
+      "type": "array"
+     },
+     "target_id": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Target Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "target_id"
+    ],
+    "title": "MergePreviewRequest",
+    "type": "object"
+   },
+   "MergeProposal": {
+    "properties": {
+     "is_wishlist": {
+      "title": "Is Wishlist",
+      "type": "boolean"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "owned_quantity": {
+      "title": "Owned Quantity",
+      "type": "integer"
+     },
+     "preorder_quantity": {
+      "title": "Preorder Quantity",
+      "type": "integer"
+     },
+     "tag_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Tag Ids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "owned_quantity",
+     "preorder_quantity",
+     "is_wishlist",
+     "notes",
+     "tag_ids"
+    ],
+    "title": "MergeProposal",
+    "type": "object"
+   },
+   "MergedState": {
+    "additionalProperties": false,
+    "description": "Every value is stated: the client confirms what will be stored.",
+    "properties": {
+     "is_wishlist": {
+      "title": "Is Wishlist",
+      "type": "boolean"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 10000,
+      "title": "Notes"
+     },
+     "owned_quantity": {
+      "maximum": 4294967295.0,
+      "minimum": 0.0,
+      "title": "Owned Quantity",
+      "type": "integer"
+     },
+     "preorder_quantity": {
+      "maximum": 4294967295.0,
+      "minimum": 0.0,
+      "title": "Preorder Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "owned_quantity",
+     "preorder_quantity",
+     "is_wishlist",
+     "notes"
+    ],
+    "title": "MergedState",
+    "type": "object"
+   },
+   "Movement": {
+    "additionalProperties": false,
+    "properties": {
+     "expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Expected Revision",
+      "type": "string"
+     },
+     "quantity": {
+      "description": "How many units the operation moves or adds.",
+      "maximum": 4294967295.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "expected_revision",
+     "quantity"
+    ],
+    "title": "Movement",
+    "type": "object"
+   },
+   "NewTargetItem": {
+    "additionalProperties": false,
+    "description": "The item a transfer creates. It is always customized.",
+    "properties": {
+     "car_brand_id": {
+      "maximum": 4294967295.0,
+      "minimum": 1.0,
+      "title": "Car Brand Id",
+      "type": "integer"
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 100,
+      "title": "Color"
+     },
+     "confirmed_duplicate_ids": {
+      "items": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "type": "string"
+      },
+      "title": "Confirmed Duplicate Ids",
+      "type": "array"
+     },
+     "customization_notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 10000,
+      "title": "Customization Notes"
+     },
+     "edition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 150,
+      "title": "Edition"
+     },
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 50,
+      "title": "Generation"
+     },
+     "is_customized": {
+      "default": true,
+      "title": "Is Customized",
+      "type": "boolean"
+     },
+     "livery": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 200,
+      "title": "Livery"
+     },
+     "market_country_id": {
+      "anyOf": [
+       {
+        "maximum": 4294967295.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market Country Id"
+     },
+     "model_manufacturer_id": {
+      "maximum": 4294967295.0,
+      "minimum": 1.0,
+      "title": "Model Manufacturer Id",
+      "type": "integer"
+     },
+     "model_name": {
+      "maxLength": 150,
+      "title": "Model Name",
+      "type": "string"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 10000,
+      "title": "Notes"
+     },
+     "product_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 100,
+      "title": "Product Code"
+     },
+     "product_series": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 100,
+      "title": "Product Series"
+     },
+     "race_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 20,
+      "title": "Race Number"
+     },
+     "release_year": {
+      "anyOf": [
+       {
+        "maximum": 9999.0,
+        "minimum": 1000.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Release Year"
+     },
+     "scale_denominator": {
+      "anyOf": [
+       {
+        "maximum": 65535.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scale Denominator"
+     },
+     "tag_ids": {
+      "items": {
+       "maximum": 4294967295.0,
+       "minimum": 1.0,
+       "type": "integer"
+      },
+      "maxItems": 50,
+      "title": "Tag Ids",
+      "type": "array"
+     },
+     "tuner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 100,
+      "title": "Tuner"
+     },
+     "vehicle_category": {
+      "anyOf": [
+       {
+        "enum": [
+         "road",
+         "tuned",
+         "race",
+         "police",
+         "emergency",
+         "commercial",
+         "concept",
+         "other"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Category"
+     },
+     "vehicle_variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 150,
+      "title": "Vehicle Variant"
+     },
+     "vehicle_year": {
+      "anyOf": [
+       {
+        "maximum": 9999.0,
+        "minimum": 1000.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Year"
+     }
+    },
+    "required": [
+     "car_brand_id",
+     "model_manufacturer_id",
+     "model_name"
+    ],
+    "title": "NewTargetItem",
+    "type": "object"
+   },
+   "Overview": {
+    "properties": {
+     "item_count": {
+      "title": "Item Count",
+      "type": "integer"
+     },
+     "owned_item_count": {
+      "title": "Owned Item Count",
+      "type": "integer"
+     },
+     "owned_quantity_total": {
+      "title": "Owned Quantity Total",
+      "type": "integer"
+     },
+     "preorder_item_count": {
+      "title": "Preorder Item Count",
+      "type": "integer"
+     },
+     "preorder_quantity_total": {
+      "title": "Preorder Quantity Total",
+      "type": "integer"
+     },
+     "wishlist_item_count": {
+      "title": "Wishlist Item Count",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "item_count",
+     "owned_quantity_total",
+     "preorder_quantity_total",
+     "owned_item_count",
+     "preorder_item_count",
+     "wishlist_item_count"
+    ],
+    "title": "Overview",
+    "type": "object"
+   },
    "Pagination": {
     "properties": {
      "page": {
@@ -1511,6 +2228,34 @@
      "total_pages"
     ],
     "title": "Pagination",
+    "type": "object"
+   },
+   "QuantityPatch": {
+    "additionalProperties": false,
+    "description": "Manual correction. A count that is omitted stays; at least one is required.",
+    "properties": {
+     "expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Expected Revision",
+      "type": "string"
+     },
+     "owned_quantity": {
+      "maximum": 4294967295.0,
+      "minimum": 0.0,
+      "title": "Owned Quantity",
+      "type": "integer"
+     },
+     "preorder_quantity": {
+      "maximum": 4294967295.0,
+      "minimum": 0.0,
+      "title": "Preorder Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "expected_revision"
+    ],
+    "title": "QuantityPatch",
     "type": "object"
    },
    "State": {
@@ -1583,6 +2328,26 @@
      }
     },
     "title": "Version",
+    "type": "object"
+   },
+   "WishlistPatch": {
+    "additionalProperties": false,
+    "properties": {
+     "expected_revision": {
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "title": "Expected Revision",
+      "type": "string"
+     },
+     "is_wishlist": {
+      "title": "Is Wishlist",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "expected_revision",
+     "is_wishlist"
+    ],
+    "title": "WishlistPatch",
     "type": "object"
    }
   }
@@ -2745,9 +3510,219 @@
   },
   "/api/v1/models": {
    "get": {
-    "description": "All items, newest first.",
+    "description": "Search, filter, sort and page. Without parameters: all items, newest first.",
     "operationId": "list_items",
     "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "maxLength": 150,
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "all",
+         "owned",
+         "preorder",
+         "wishlist"
+        ],
+        "type": "string"
+       },
+       "maxItems": 4,
+       "title": "Status",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "country_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 300,
+       "title": "Country Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "market_country_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 300,
+       "title": "Market Country Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "car_brand_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 100,
+       "title": "Car Brand Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "model_manufacturer_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 100,
+       "title": "Model Manufacturer Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scale_denominator",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 100,
+       "title": "Scale Denominator",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "scale_unknown",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Scale Unknown",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vehicle_category",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "road",
+         "tuned",
+         "race",
+         "police",
+         "emergency",
+         "commercial",
+         "concept",
+         "other"
+        ],
+        "type": "string"
+       },
+       "maxItems": 8,
+       "title": "Vehicle Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tag_id",
+      "required": false,
+      "schema": {
+       "items": {
+        "maximum": 4294967295,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "maxItems": 20,
+       "title": "Tag Id",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tag_mode",
+      "required": false,
+      "schema": {
+       "default": "any",
+       "enum": [
+        "any",
+        "all"
+       ],
+       "title": "Tag Mode",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "created_at",
+       "enum": [
+        "created_at",
+        "updated_at",
+        "model_name",
+        "brand",
+        "manufacturer",
+        "vehicle_year",
+        "release_year",
+        "scale_denominator",
+        "product_code",
+        "owned_quantity",
+        "preorder_quantity"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "direction",
+      "required": false,
+      "schema": {
+       "default": "desc",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "title": "Direction",
+       "type": "string"
+      }
+     },
      {
       "in": "query",
       "name": "page",
@@ -3354,6 +4329,1225 @@
     "summary": "Edit Item",
     "tags": [
      "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/cancel-preorder": {
+   "post": {
+    "description": "Cancel preordered units. Owned units stay.",
+    "operationId": "cancel_preorder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Movement"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION, INSUFFICIENT_PREORDER_QUANTITY"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Cancel Preorder",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/customize": {
+   "post": {
+    "description": "Move owned units to a customized item. 201 when that item is created.",
+    "operationId": "customize",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomizeCommit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomizeResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomizeResult"
+        }
+       }
+      },
+      "description": "The customized target was created.",
+      "headers": {
+       "Location": {
+        "description": "The new item.",
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND, REFERENCE_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INSUFFICIENT_OWNED_QUANTITY, STALE_DATA_VERSION, CONCURRENT_OPERATION, DUPLICATE_MODEL, POTENTIAL_DUPLICATE, CONFIRMATION_MISMATCH"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, INVALID_MERGE_TARGET, QUANTITY_OVERFLOW"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Customize",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/customize/preview": {
+   "post": {
+    "description": "What moving units to a customized item would produce. Writes nothing.",
+    "operationId": "preview_customize",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomizePreview"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomizePreviewResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND, REFERENCE_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INSUFFICIENT_OWNED_QUANTITY"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, INVALID_MERGE_TARGET, QUANTITY_OVERFLOW"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Preview Customize",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/merge": {
+   "post": {
+    "description": "Keep the target with the confirmed values and delete this item. Returns the target.",
+    "operationId": "merge",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MergeCommit"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND, REFERENCE_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION, CONFIRMATION_MISMATCH"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, INVALID_MERGE_TARGET"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Merge",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/merge/preview": {
+   "post": {
+    "description": "What merging this item into the target would produce. Writes nothing.",
+    "operationId": "preview_merge",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MergePreviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MergePreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND, REFERENCE_NOT_FOUND"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, INVALID_MERGE_TARGET"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Preview Merge",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/preorder": {
+   "post": {
+    "description": "Preorder more units. Clears the wishlist flag unless keep_wishlist is true.",
+    "operationId": "add_preorder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Conversion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, QUANTITY_OVERFLOW"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Add Preorder",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/purchase": {
+   "post": {
+    "description": "Add owned units to any item. Clears the wishlist flag unless keep_wishlist is true.",
+    "operationId": "purchase",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Conversion"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, QUANTITY_OVERFLOW"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Purchase",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/quantities": {
+   "patch": {
+    "description": "Manual correction of the stored counts.",
+    "operationId": "correct_quantities",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuantityPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Correct Quantities",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/receive": {
+   "post": {
+    "description": "Preordered units arrive: they become owned.",
+    "operationId": "receive",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Movement"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION, INSUFFICIENT_PREORDER_QUANTITY"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, QUANTITY_OVERFLOW"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Receive",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/wishlist": {
+   "patch": {
+    "operationId": "set_wishlist",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WishlistPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Set Wishlist",
+    "tags": [
+     "models"
+    ]
+   }
+  },
+  "/api/v1/overview": {
+   "get": {
+    "description": "Distinct items and summed units, read in one consistent view.",
+    "operationId": "overview",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Overview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Overview",
+    "tags": [
+     "overview"
     ]
    }
   },

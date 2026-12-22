@@ -30,7 +30,7 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 | GET /models/{id} | aggregate detail |
 | PATCH /models/{id} | metadata/note/tag updates; not bypass quantity actions |
 | DELETE /models/{id} | expected_revision + explicit confirmation (transport review) |
-| POST /models/{id}/preorder | add positive qty |
+| POST /models/{id}/preorder | add positive qty, keep_wishlist optional (AMD-05) |
 | POST /models/{id}/receive | positive qty from preorder→owned |
 | POST /models/{id}/cancel-preorder | decrease preorder |
 | PATCH /models/{id}/wishlist | set boolean |
@@ -61,4 +61,10 @@ Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or
 - **AMD-02 (CP-6):** countries are read-only in V1.0. New countries come only with a migration. Replaces the write routes listed before for this resource.
 - **AMD-03:** the four catalog lists (GET /countries, /car-brands, /manufacturers, /tags) are exceptions to the general list format: each returns every entry as `{items, total}`, with no `page` or `page_size` parameter and no `pagination` object. All other lists, including GET /models, keep the paginated format.
 
+- **AMD-05 (ACC-01 B-5, additive):** `/preorder` accepts `keep_wishlist` like `/purchase`. The reviewed obligations above already give both the default clear with optional retain.
+
 Exact DTOs, limits, confirmations and routes of Batch 1: [contracts/BATCH1_CONTRACT.md](contracts/BATCH1_CONTRACT.md) and the OpenAPI snapshot `tests/backend/openapi.json`.
+
+- **AMD-06 (additive):** 409 `CONFIRMATION_MISMATCH`: a merge or customize commit does not match its preview.
+
+Routes, query grammar, preview transport and error details of Batch 2: [contracts/BATCH2_CONTRACT.md](contracts/BATCH2_CONTRACT.md).

@@ -16,6 +16,7 @@ from pydantic import (
     PlainSerializer,
     StringConstraints,
     WithJsonSchema,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -78,6 +79,7 @@ ModelName = _text(150, required=True)
 EntryName = Annotated[_text(100, required=True), AfterValidator(_name_fits)]
 Text20, Text50, Text100, Text150, Text200 = (_text(limit) for limit in (20, 50, 100, 150, 200))
 Notes = _text(NOTES_LENGTH, clean_notes)
+Search = _text(150)
 
 
 def _unique(values: list[int]) -> list[int]:
@@ -152,6 +154,41 @@ class StatePatch(Request):
     notes: Notes = None
 
 
+class ItemQuery(BaseModel):
+    """Filters of GET /models. Different filters must all hold; repeated values of one are alternatives."""
+
+    # Query strings are text, so no strict mode; an unknown parameter is still refused.
+    model_config = ConfigDict(extra="forbid")
+
+    q: Search = None
+    status: list[Literal["all", "owned", "preorder", "wishlist"]] = Field(default_factory=list, max_length=4)
+    country_id: list[CatalogId] = Field(default_factory=list, max_length=300)
+    market_country_id: list[CatalogId] = Field(default_factory=list, max_length=300)
+    car_brand_id: list[CatalogId] = Field(default_factory=list, max_length=100)
+    model_manufacturer_id: list[CatalogId] = Field(default_factory=list, max_length=100)
+    scale_denominator: list[Annotated[int, Field(ge=1, le=65535)]] = Field(default_factory=list, max_length=100)
+    scale_unknown: bool = False
+    vehicle_category: list[Category] = Field(default_factory=list, max_length=8)
+    tag_id: list[CatalogId] = Field(default_factory=list, max_length=20)
+    tag_mode: Literal["any", "all"] = "any"
+    sort: Literal[
+        "created_at",
+        "updated_at",
+        "model_name",
+        "brand",
+        "manufacturer",
+        "vehicle_year",
+        "release_year",
+        "scale_denominator",
+        "product_code",
+        "owned_quantity",
+        "preorder_quantity",
+    ] = "created_at"
+    direction: Literal["asc", "desc"] = "desc"
+    page: int = Field(1, ge=1, le=1_000_000)
+    page_size: Literal["25", "50", "100"] = "50"
+
+
 class ItemPatch(ItemCreate):
     """An omitted field stays as it is; null clears an optional one.
 
@@ -165,6 +202,125 @@ class ItemPatch(ItemCreate):
     is_customized: bool = None
     collection: StatePatch = None
     tag_ids: TagIds = None
+
+
+Amount = Annotated[int, Field(ge=1, le=MAX_INT, description="How many units the operation moves or adds.")]
+
+
+def _agreed(value: bool) -> bool:
+    if value is not True:
+        raise PydanticCustomError("confirmation_required", "The operation needs an explicit confirmation")
+    return value
+
+
+Confirmation = Annotated[bool, AfterValidator(_agreed)]
+
+
+class Revised(Request):
+    expected_revision: BigId
+
+
+class Movement(Revised):
+    quantity: Amount
+
+
+class Conversion(Movement):
+    """Adding units clears the wishlist flag unless the client asks to keep it."""
+
+    keep_wishlist: bool = False
+
+
+class WishlistPatch(Revised):
+    is_wishlist: bool
+
+
+class QuantityPatch(Revised):
+    """Manual correction. A count that is omitted stays; at least one is required."""
+
+    owned_quantity: Quantity = None
+    preorder_quantity: Quantity = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "QuantityPatch":
+        if self.owned_quantity is None and self.preorder_quantity is None:
+            raise PydanticCustomError("missing", "Give owned_quantity, preorder_quantity or both")
+        return self
+
+
+Previewed = Annotated[
+    str, StringConstraints(pattern=r"^[0-9a-f]{64}$"), Field(description="The confirmation of the preview.")
+]
+
+
+class MergedState(Request):
+    """Every value is stated: the client confirms what will be stored."""
+
+    owned_quantity: Quantity
+    preorder_quantity: Quantity
+    is_wishlist: bool
+    notes: Notes
+
+
+class MergePreviewRequest(Request):
+    """Without collection and tag_ids, the proposal is what gets confirmed."""
+
+    target_id: BigId
+    collection: MergedState = None
+    tag_ids: TagIds = None
+
+
+class MergeCommit(Revised):
+    target_id: BigId
+    target_expected_revision: BigId
+    confirm: Confirmation
+    collection: MergedState
+    tag_ids: TagIds
+    confirmation: Previewed
+
+
+class NewTargetItem(IdentityInput):
+    """The item a transfer creates. It is always customized."""
+
+    is_customized: bool = True
+    market_country_id: CatalogId | None = None
+    vehicle_category: Category | None = None
+    release_year: Year | None = None
+    customization_notes: Notes = None
+    notes: Notes = None
+    tag_ids: TagIds = Field(default_factory=list)
+    confirmed_duplicate_ids: list[BigId] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _customized(self) -> "NewTargetItem":
+        if not self.is_customized:
+            raise PydanticCustomError("not_customized", "The new item must be customized")
+        return self
+
+
+class CustomizePreview(Request):
+    """Name an existing customized item or describe a new one."""
+
+    quantity: Amount
+    target_id: BigId = None
+    new_target: NewTargetItem = None
+
+    @model_validator(mode="after")
+    def _one_target(self) -> "CustomizePreview":
+        if (self.target_id is None) == (self.new_target is None):
+            raise PydanticCustomError("one_target", "Give either target_id or new_target")
+        return self
+
+
+class CustomizeCommit(CustomizePreview, Revised):
+    target_expected_revision: BigId = None
+    confirm: Confirmation
+    confirmation: Previewed
+
+    @model_validator(mode="after")
+    def _target_revision(self) -> "CustomizeCommit":
+        if (self.target_id is None) != (self.target_expected_revision is None):
+            raise PydanticCustomError("target_revision", "target_expected_revision belongs to target_id")
+        return self
 
 
 class EntryCreate(Request):
@@ -299,6 +455,34 @@ class ItemList(BaseModel):
     pagination: Pagination
 
 
+class MergeProposal(BaseModel):
+    owned_quantity: int
+    preorder_quantity: int
+    is_wishlist: bool
+    notes: str | None
+    tag_ids: list[int]
+
+
+class MergePreview(BaseModel):
+    source: ItemDetail
+    target: ItemDetail
+    proposed: MergeProposal
+    quantity_overflow: bool
+    tag_limit_exceeded: bool
+    notes_conflict: bool
+    differing_fields: list[str]
+    confirmation: str | None
+
+
+class Overview(BaseModel):
+    item_count: int
+    owned_quantity_total: int
+    preorder_quantity_total: int
+    owned_item_count: int
+    preorder_item_count: int
+    wishlist_item_count: int
+
+
 class DuplicateMatch(BaseModel):
     id: str
     revision: str
@@ -311,6 +495,20 @@ class DuplicateReport(BaseModel):
     result: Literal["exact", "potential", "new"]
     match_ids: list[str]
     matches: list[DuplicateMatch]
+
+
+class CustomizePreviewResult(BaseModel):
+    source: ItemDetail
+    target: ItemDetail | None
+    duplicate: DuplicateReport | None
+    source_owned_after: int
+    target_owned_after: int
+    confirmation: str | None
+
+
+class CustomizeResult(BaseModel):
+    source: ItemDetail
+    target: ItemDetail
 
 
 class ErrorBody(BaseModel):

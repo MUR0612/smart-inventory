@@ -1,5 +1,7 @@
 import pytest
 
+from app.repositories import catalog as catalog_repository
+
 FAR = "2020-01-01T00:00:00.000000Z"
 PATHS = ("/car-brands", "/manufacturers", "/tags")
 
@@ -173,3 +175,16 @@ def test_sql_in_names_is_only_text(client):
     for name in names:
         assert client.add("/tags", name=name)["name"] == name
     assert client.get("/tags")["total"] == len(names)
+
+
+@pytest.mark.tc("TC-CAT-007", "TC-SUP-M207-001")
+@pytest.mark.parametrize("path", ["/car-brands", "/manufacturers"])
+def test_the_foreign_key_protects_an_entry_that_the_count_did_not_see(client, monkeypatch, path):
+    item = client.item()
+    label = "car_brand" if path == "/car-brands" else "model_manufacturer"
+    entry = client.get(f"{path}/{item[label]['id']}")
+    monkeypatch.setattr(catalog_repository, "usage", lambda *_: 0)
+    result = remove(client, path, entry)
+    assert (result.status, result.code) == (409, "REFERENCE_IN_USE")
+    monkeypatch.undo()
+    assert client.get(f"{path}/{entry['id']}") == entry

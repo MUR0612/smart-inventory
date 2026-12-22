@@ -6,6 +6,7 @@ A local web application for a private diecast model collection. In development: 
 ```bash
 python scripts/init_env.py                    # creates .env with random secrets, never overwrites one
 docker compose build app
+docker compose stop app                       # before an upgrade: a schema change waits for open transactions
 docker compose run --rm migrate               # creates or upgrades the database; repeat after every update
 docker compose up -d --wait                   # http://127.0.0.1:8080/api/v1/system/health
 python scripts/run_tests.py                   # all tests, in a disposable stack with its own MySQL

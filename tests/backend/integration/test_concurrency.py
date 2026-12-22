@@ -302,19 +302,112 @@ def test_connection_lost_in_the_middle(client, monkeypatch, sql):
     assert client.send("POST", "/models", payload).status == 201
 
 
+@pytest.mark.tc("TC-CON-002")
+def test_simultaneous_arrivals_never_overdraw(client):
+    for _ in range(5):
+        item = client.item(collection={"preorder_quantity": 1})
+        body = {"expected_revision": item["revision"], "quantity": 1}
+        path = f"/models/{item['id']}/receive"
+        results = together(*[lambda path=path, body=body: client.send("POST", path, body)] * 4)
+        assert Counter(map(outcome, results)) == {200: 1, "STALE_DATA_VERSION": 3}
+        after = client.get(f"/models/{item['id']}")["collection"]
+        assert (after["owned_quantity"], after["preorder_quantity"]) == (1, 0)
+
+
+@pytest.mark.tc("TC-CON-003")
+def test_arrival_and_cancellation_of_the_same_units_are_serialized(client):
+    for _ in range(5):
+        item = client.item(collection={"preorder_quantity": 2})
+        body = {"expected_revision": item["revision"], "quantity": 2}
+        base = f"/models/{item['id']}"
+        results = together(
+            lambda base=base, body=body: client.send("POST", f"{base}/receive", body),
+            lambda base=base, body=body: client.send("POST", f"{base}/cancel-preorder", body),
+        )
+        assert sorted(map(outcome, results), key=str) == [200, "STALE_DATA_VERSION"]
+        after = client.get(base)["collection"]
+        assert after["preorder_quantity"] == 0 and after["owned_quantity"] in (0, 2)
+
+
+def merge_previewed(client, source, target):
+    """Preview now; the returned action commits later, so that two commits can be started together."""
+    chosen = {"target_id": target["id"], "tag_ids": []}
+    chosen["collection"] = {"owned_quantity": 1, "preorder_quantity": 0, "is_wishlist": False, "notes": None}
+    preview = client.send("POST", f"/models/{source['id']}/merge/preview", chosen)
+    if preview.status != 200:
+        return lambda: preview
+    body = {**chosen, "expected_revision": source["revision"], "target_expected_revision": target["revision"]}
+    body |= {"confirm": True, "confirmation": preview.json()["confirmation"]}
+    return lambda: client.send("POST", f"/models/{source['id']}/merge", body)
+
+
+def transfer_previewed(client, source, target):
+    chosen = {"quantity": 1, "target_id": target["id"]}
+    preview = client.send("POST", f"/models/{source['id']}/customize/preview", chosen)
+    if preview.status != 200:
+        return lambda: preview
+    body = {**chosen, "expected_revision": source["revision"], "target_expected_revision": target["revision"]}
+    body |= {"confirm": True, "confirmation": preview.json()["confirmation"]}
+    return lambda: client.send("POST", f"/models/{source['id']}/customize", body)
+
+
+@pytest.mark.tc("TC-CON-006")
+def test_merges_in_opposite_directions(client):
+    for _ in range(10):
+        first, second = client.item(), client.item()
+        results = together(merge_previewed(client, first, second), merge_previewed(client, second, first))
+        codes = sorted(map(outcome, results), key=str)
+        # The loser finds its partner gone, or changed, depending on when it first read.
+        assert codes[0] == 200 and codes[1] in ("MODEL_NOT_FOUND", "STALE_DATA_VERSION")
+        remaining = [client.send("GET", f"/models/{item['id']}").status for item in (first, second)]
+        assert sorted(remaining) == [200, 404]
+
+
+@pytest.mark.tc("TC-CON-007")
+def test_transfers_in_opposite_directions(client, sql):
+    for _ in range(10):
+        items = [client.item(is_customized=True, collection={"owned_quantity": 3}) for _ in range(2)]
+
+        actions = [transfer_previewed(client, *pair) for pair in (items, items[::-1])]
+        results = together(*actions)
+        assert sorted(map(outcome, results), key=str) == [200, "STALE_DATA_VERSION"]
+        total = sum(client.get(f"/models/{item['id']}")["collection"]["owned_quantity"] for item in items)
+        assert total == 6
+
+
 @pytest.mark.tc("TC-CON-005", "TC-CON-018")
 def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
-    brands, makers = [client.brand() for _ in range(3)], [client.maker() for _ in range(2)]
+    makers = [client.maker() for _ in range(2)]
+    for _ in range(3):
+        client.brand()
     seen, lock, stop = Counter(), threading.Lock(), time.monotonic() + 12
 
     def pick(chance, path):
         items = client.get(path)["items"]
         return chance.choice(items) if items else None
 
+    def two(chance):
+        items = client.get("/models")["items"]
+        return chance.sample(items, 2) if len(items) > 1 else None
+
     def step(chance):
-        action = chance.choice(["create", "create", "edit", "edit", "tags", "delete", "tag", "untag", "brand"])
-        if action == "create":
-            payload = {"car_brand_id": chance.choice(brands), "model_manufacturer_id": chance.choice(makers),
+        common = ["create", "create", "create", "edit", "edit", "tags", "delete", "tag", "untag", "brand"]
+        action = chance.choice([*common, "state", "state", "merge", "transfer", "custom"])
+        if action == "state" and (item := pick(chance, "/models")):
+            operation = chance.choice(["purchase", "preorder", "receive", "cancel-preorder"])
+            body = {"expected_revision": item["revision"], "quantity": 1}
+            return action, client.send("POST", f"/models/{item['id']}/{operation}", body)
+        if action in ("merge", "transfer") and (found := two(chance)):
+            source, target = found
+            prepare = merge_previewed if action == "merge" else transfer_previewed
+            return action, prepare(client, source, target)()
+        if action == "custom" and (item := pick(chance, "/models")) and (brand := pick(chance, "/car-brands")):
+            new = {"car_brand_id": brand["id"], "model_manufacturer_id": chance.choice(makers)}
+            body = {"expected_revision": item["revision"], "quantity": 1, "confirm": True}
+            body["new_target"] = {**new, "model_name": f"C{chance.randrange(30)}"}
+            return action, client.customize(item["id"], body)
+        if action == "create" and (brand := pick(chance, "/car-brands")):
+            payload = {"car_brand_id": brand["id"], "model_manufacturer_id": chance.choice(makers),
                        "model_name": f"M{chance.randrange(30)}", "market_country_id": 1}  # fmt: skip
             payload["tag_ids"] = [tag["id"] for tag in client.get("/tags")["items"][:3]]
             return action, client.send("POST", "/models", payload)
@@ -323,6 +416,9 @@ def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
         if action == "untag" and (tag := pick(chance, "/tags")):
             query = {"expected_updated_at": tag["updated_at"], "expected_model_count": tag["model_count"]}
             return action, client.send("DELETE", f"/tags/{tag['id']}", **query, confirm="true")
+        # Deleted brands are replaced, so that the load cannot run out of them.
+        if action == "brand" and len(client.get("/car-brands")["items"]) < 3:
+            return "new brand", client.send("POST", "/car-brands", {"name": f"B{chance.randrange(10**9)}"})
         if action == "brand" and (brand := pick(chance, "/car-brands")):
             query = {"expected_updated_at": brand["updated_at"], "confirm": "true"}
             return action, client.send("DELETE", f"/car-brands/{brand['id']}", **query)
@@ -350,9 +446,13 @@ def test_random_load_has_no_deadlock_and_keeps_the_data_consistent(client, sql):
     codes = {code for _, code in seen}
     evidence = {f"{action} {code}": count for (action, code), count in sorted(seen.items(), key=str)}
     Path(os.environ["DCMS_EVIDENCE_DIR"], "random-load.json").write_text(json.dumps(evidence, indent=1))
-    assert codes <= {200, 201, 204, "STALE_DATA_VERSION", "MODEL_NOT_FOUND", "REFERENCE_NOT_FOUND", "DUPLICATE_MODEL",
-                     "DUPLICATE_NAME", "REFERENCE_IN_USE"}, seen  # fmt: skip
-    for action, code in (("create", 201), ("edit", 200), ("tags", 200), ("delete", 204), ("untag", 204)):
+    refusals = {"STALE_DATA_VERSION", "MODEL_NOT_FOUND", "REFERENCE_NOT_FOUND", "DUPLICATE_MODEL", "DUPLICATE_NAME"}
+    refusals |= {"REFERENCE_IN_USE", "INVALID_MERGE_TARGET", "POTENTIAL_DUPLICATE"}
+    refusals |= {"INSUFFICIENT_PREORDER_QUANTITY", "INSUFFICIENT_OWNED_QUANTITY"}
+    assert codes <= refusals | {200, 201, 204}, seen
+    wanted = [("create", 201), ("edit", 200), ("tags", 200), ("delete", 204), ("untag", 204)]
+    wanted += [("state", 200), ("merge", 200), ("custom", 201)]
+    for action, code in wanted:
         assert seen[action, code] > 0, seen
     orphans = (
         "SELECT COUNT(*) FROM diecast_models m LEFT JOIN collections c ON c.model_id = m.id WHERE c.model_id IS NULL"

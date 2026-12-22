@@ -20,6 +20,7 @@ from app.db.schema_version import EXPECTED_SCHEMA_VERSION
 from app.db.uow import Database
 from app.services.catalog import CatalogService
 from app.services.collection import CollectionService
+from app.services.mutations import MutationService
 from app.services.system import SystemService
 from app.web.spa import StaticFrontend
 
@@ -62,6 +63,7 @@ def create_api(settings: Settings, extra_routers: Iterable[APIRouter] = ()) -> F
     api.state.database = database
     api.state.catalog = CatalogService(database)
     api.state.collection = CollectionService(database)
+    api.state.mutations = MutationService(database)
     api.state.system = SystemService(database, EXPECTED_SCHEMA_VERSION)
     install_error_handlers(api)
     api.include_router(v1_router)
