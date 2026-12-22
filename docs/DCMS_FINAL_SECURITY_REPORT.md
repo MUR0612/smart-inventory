@@ -276,3 +276,46 @@ Refs 只有 `main`、`origin/main`、`origin/HEAD`。驗證前後 volume、映�
 唯一阻礙是本機舊 Kubernetes 部署（含 2 個映像、2 個匿名 volume）。解除方式：Frank 核准暫時啟用 Docker Desktop Kubernetes，確認本機叢集身分後立即刪除 `smart-inventory` namespace，再移除映像與 volume。啟用期間舊服務可能短暫啟動。
 
 此殘留只在本機且目前沒有執行，不影響後續需求與規格工作。
+
+## A11. 後續執行：啟用 Kubernetes 與清理完成（2026-12-22）
+
+A1 至 A10 記錄啟用前的狀態，保留原樣；有差異時以本節為準。Frank 在對話中核准暫時啟用本機 Kubernetes 並刪除舊部署。
+
+### 重要偏差：舊叢集被整個重置
+
+啟用後 Docker Desktop **建立了全新叢集**，沒有沿用舊叢集。這超出授權範圍（只核准刪除 `smart-inventory` namespace，原任務禁止叢集重置），事前沒有預期到；A9 對「舊工作負載會重新啟動」的推測是錯的。
+
+- 舊叢集的 47 個停止容器全部消失，包含 `kube-system` 的元件與 `metrics-server`。
+- 舊叢集中不以容器呈現的物件（其他 namespace、ConfigMap、Secret 等）事前無法清查，也一併不在新叢集中；無法確認是否曾有其他專案的內容。
+- 舊服務沒有重新啟動的跡象。沒有發出任何 `kubectl delete` 指令。
+
+### 叢集身分與清理結果
+
+| 檢查 | 結果 |
+|---|---|
+| Context 與 API | `docker-desktop`，`https://kubernetes.docker.internal:6443` 解析到 `127.0.0.1`，由 `com.docker.backend` 監聽 |
+| 節點 | 單一節點 `docker-desktop`，v1.34.1 |
+| `smart-inventory` namespace | NotFound |
+| 舊 MySQL pod 目錄（只檢查是否存在） | 不存在 |
+| 專案相關叢集層級資源 | 無 |
+| `inventory-service:latest`、`order-service:latest` | 確認無引用後 `docker image rm`，未使用 force |
+| 匿名 volume `797f1f87…`、`75a602ca…` | 確認無引用後逐一 `docker volume rm` |
+| 清理後 | volume 36、映像 30、專案映像 0、專案容器 0 |
+
+清理後 Kubernetes 已改回停用（原始設定），6443 沒有監聽。新叢集留下 18 個停止的系統容器。
+
+### 停用時的 Docker Desktop 啟動故障
+
+重啟後 Docker Desktop 兩次啟動失敗，原因是過期且無法刪除的 socket 檔。把 `%LOCALAPPDATA%\Docker\run` 與 `%LOCALAPPDATA%\docker-secrets-engine` 改名後恢復正常，沒有刪除檔案，映像、volume 與網路不受影響。改名後的舊資料夾（`run.stale-20261222`、`run.stale2-20261222`、`docker-secrets-engine.stale-20261222`）仍保留。
+
+### 狀態更新與建議
+
+| 編號 | 最終狀態 |
+|---|---|
+| A-FINAL-03 | 完成 |
+| A-FINAL-07 | 完成（結果達成，但方式是叢集重置，不是只刪 namespace） |
+| A-FINAL-09 | 完成 |
+
+`bash scripts/check-repo-protection.sh` 重跑 exit 0。沒有修改應用程式，回歸測試未重跑。
+
+**建議：Phase 1A 完全結案。** 剩餘限制：舊 etcd 紀錄與磁碟區塊是否實體抹除無法證明；GCP、API 憑證與舊密碼狀態來自負責人確認；本儲存庫以外的副本未查核。
