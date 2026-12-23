@@ -42,7 +42,8 @@ def dataset() -> tuple[bytes, dict[str, int]]:
     chance = random.Random(SEED)
     out = io.StringIO(newline="")
     names = ("car_brand", "model_manufacturer", "model_name", "product_code", "scale_denominator", "vehicle_category",
-             "vehicle_year", "owned_quantity", "preorder_quantity", "is_wishlist", "notes", "tags")  # fmt: skip
+             "vehicle_year", "owned_quantity", "preorder_quantity", "is_wishlist", "notes", "tags",
+             "tuner")  # fmt: skip
     writer = csv.writer(out)
     writer.writerow(names)
     total = dict.fromkeys(("owned_quantity_total", "preorder_quantity_total", "owned_item_count",
@@ -51,11 +52,13 @@ def dataset() -> tuple[bytes, dict[str, int]]:
         owned, preorder = chance.choice([0, 1, 1, 2]), int(chance.random() < 0.1)
         wish = chance.random() < 0.05
         tags = chance.sample(range(20), chance.choice([0, 1, 2]))
+        tuner = chance.randrange(80)  # half of the items have one of 40, some written in lower case
         writer.writerow([
             f"品牌 {chance.randrange(60)}", f"Maker {chance.randrange(20)}", f"Model {number}", f"PC-{number:05}",
             chance.choice([64, 64, 64, 43, 18, ""]), chance.choice(["road", "race", "tuned", ""]),
             chance.randrange(1960, 2027), owned, preorder, "true" if wish else "false",
             f"note {number}" if chance.random() < 0.3 else "", ";".join(f"Tag {tag}" for tag in tags),
+            "" if tuner >= 40 else f"Tuner {tuner}" if chance.random() < 0.8 else f"tuner {tuner}",
         ])  # fmt: skip
         total["owned_quantity_total"] += owned
         total["preorder_quantity_total"] += preorder
@@ -113,6 +116,23 @@ def root_sql(stack: Stack, sql: str) -> str:
     return done.stdout.decode("utf-8")
 
 
+def slowest(stack: Stack) -> list[str]:
+    """The statements of the reads that took the most time, with their values."""
+    samples = root_sql(
+        stack,
+        "SELECT REPLACE(TO_BASE64(QUERY_SAMPLE_TEXT), CHAR(10), '') "
+        "FROM performance_schema.events_statements_summary_by_digest WHERE SCHEMA_NAME = 'dcms' "
+        "AND (QUERY_SAMPLE_TEXT LIKE 'SELECT STRAIGHT_JOIN%' OR QUERY_SAMPLE_TEXT LIKE '%utf8mb4_0900_as_ci%') "
+        "AND LENGTH(QUERY_SAMPLE_TEXT) < 1024 ORDER BY SUM_TIMER_WAIT DESC LIMIT 30;",
+    ).split()
+    return [base64.b64decode(sample).decode("utf-8") for sample in samples]
+
+
+def plans(stack: Stack, statements: list[str]) -> list[dict]:
+    explained = [root_sql(stack, f"EXPLAIN FORMAT=TREE {sql};").strip().split("\\n") for sql in statements]
+    return [{"sql": sql, "plan": plan} for sql, plan in zip(statements, explained, strict=True)]
+
+
 def limited(stack: Stack) -> None:
     for service in ("app", "db"):
         run("docker", "update", "--cpus", CPUS, "--memory", MEMORY, "--memory-swap", MEMORY, stack.container(service))
@@ -145,6 +165,9 @@ def bulk(stack: Stack, data: bytes, expected: dict[str, int]) -> dict[str, float
     times["commit_s"], status, answer = session.send("POST", f"{path}/commit", commit)
     assert status == 200 and json.loads(answer)["created"] == ITEMS, answer[:300]
     assert session.ok("GET", "/overview") == expected, "the overview differs from the file"
+    tuned = session.ok("GET", "/models?tuner=tuner%207")["pagination"]["total_items"]
+    times["export_tuner_s"], status, answer = session.send("GET", "/exports?format=json&scope=filtered&tuner=Tuner%207")
+    assert status == 200 and len(json.loads(answer)["items"]) == tuned > 100, tuned
     for file_format in ("csv", "xlsx", "json"):
         times[f"export_{file_format}_s"], status, answer = session.send("GET", f"/exports?format={file_format}")
         assert status == 200
@@ -166,8 +189,8 @@ def bulk(stack: Stack, data: bytes, expected: dict[str, int]) -> dict[str, float
     return {name: round(seconds, 2) for name, seconds in times.items()}
 
 
-def reads(session: Session) -> dict[str, tuple[int, str]]:
-    """Target in ms and path."""
+def reads(session: Session) -> dict[str, tuple[int | None, str]]:
+    """Target in ms and path. No target: measured only (DECISIONS P3-07)."""
     brand = session.ok("GET", "/car-brands")["items"][0]["id"]
     tag = session.ok("GET", "/tags")["items"][0]["id"]
     item = session.ok("GET", "/models")["items"][0]["id"]
@@ -185,6 +208,11 @@ def reads(session: Session) -> dict[str, tuple[int, str]]:
         "list preorders": (300, "/models?status=preorder"),
         "list wishlist": (300, "/models?status=wishlist"),
         "overview": (500, "/overview"),
+        "overview with distributions": (500, "/overview?include_distributions=true"),
+        "filter by tuning brand": (500, "/models?tuner=Tuner%207"),
+        "list by tuning brand, last page": (300, "/models?tuner=Tuner%207&page_size=25&page=5"),
+        "search, tuning and car brand": (500, f"/models?q=Model&tuner=Tuner%207&tuner=Tuner%208&car_brand_id={brand}"),
+        "tuning brand names": (None, "/tuners"),
     }
 
 
@@ -244,7 +272,7 @@ def writes(session: Session, items: list[dict]) -> Iterator[tuple[str, Callable[
     yield "delete item", delete
 
 
-def measure(session: Session, name: str, target: int, make: Callable[[int], tuple]) -> dict:
+def measure(session: Session, name: str, target: int | None, make: Callable[[int], tuple]) -> dict:
     seconds, errors = [], 0
     for number in range(WARM + MEASURED):
         method, path, body, check = make(number)
@@ -254,7 +282,7 @@ def measure(session: Session, name: str, target: int, make: Callable[[int], tupl
         if number >= WARM:
             seconds.append(elapsed)
     result = {"target_p95_ms": target, **summary(seconds), "errors": errors}
-    result["met"] = result["p95_ms"] <= target and not errors
+    result["met"] = (target is None or result["p95_ms"] <= target) and not errors
     print(f"  {name:24} {result}", flush=True)
     return result
 
@@ -327,14 +355,19 @@ def main() -> int:
             name: measure(session, name, target, lambda _, path=path: ("GET", path, None, lambda _: True))
             for name, (target, path) in named.items()
         }
+        statements = slowest(stack)
+        result["plans"] = plans(stack, statements)
         # A restart soon after a large import or a restore can leave the table statistics at "no rows".
         root_sql(stack, "UPDATE mysql.innodb_table_stats SET n_rows = 0 WHERE database_name = 'dcms'; FLUSH TABLES;")
-        for name in ("list first page", "list by brand name", "search and filters"):
+        session = Session(stack.port)  # the server closes an idle connection, and the plans take a while
+        for name in ("list first page", "list by brand name", "search and filters", "overview with distributions",
+                     "filter by tuning brand", "tuning brand names"):  # fmt: skip
             target, path = named[name]
             entry = f"{name}, statistics lost"
             result["reads"][entry] = measure(
                 session, entry, target, lambda _, path=path: ("GET", path, None, lambda _: True)
             )
+        result["plans_statistics_lost"] = plans(stack, statements)
         result["five_sessions"] = five_sessions(stack, [path for _, path in named.values()])
         print(f"  five sessions {result['five_sessions']}", flush=True)
         session = Session(stack.port)  # the server has closed the idle one meanwhile
@@ -350,24 +383,14 @@ def main() -> int:
                 "LEFT(DIGEST_TEXT, 400) FROM performance_schema.events_statements_summary_by_digest "
                 "WHERE SCHEMA_NAME = 'dcms' ORDER BY AVG_TIMER_WAIT DESC LIMIT 12;").splitlines()
         ]  # fmt: skip
-        samples = root_sql(
-            stack,
-            "SELECT REPLACE(TO_BASE64(QUERY_SAMPLE_TEXT), CHAR(10), '') "
-            "FROM performance_schema.events_statements_summary_by_digest WHERE SCHEMA_NAME = 'dcms' "
-            "AND QUERY_SAMPLE_TEXT LIKE 'SELECT STRAIGHT_JOIN%' AND LENGTH(QUERY_SAMPLE_TEXT) < 1024 "
-            "ORDER BY SUM_TIMER_WAIT DESC LIMIT 12;",
-        ).split()
-        result["plans"] = [
-            {"sql": sql, "plan": root_sql(stack, f"EXPLAIN FORMAT=TREE {sql};").strip().split("\\n")}
-            for sql in (base64.b64decode(sample).decode("utf-8") for sample in samples)
-        ]
         stack.compose("exec", "-T", "app", "python", "-m", "app.verify_data")
         state = [stack.inspect(name)["State"] for name in ("app", "db")]
         result["killed_for_memory"] = any(entry["OOMKilled"] for entry in state)
     finally:
         stack.remove()
         stack.evidence.rmdir()
-    limits = {"preview_s": 60, "commit_s": 60, "export_csv_s": 30, "export_xlsx_s": 30, "export_json_s": 30}
+    limits = {"preview_s": 60, "commit_s": 60, "export_csv_s": 30, "export_xlsx_s": 30, "export_json_s": 30,
+              "export_tuner_s": 30}  # fmt: skip
     missed = [f"{name} {row[name]}" for row in result["bulk"] for name, limit in limits.items() if row[name] > limit]
     missed += [name for kind in ("reads", "writes") for name, entry in result[kind].items() if not entry["met"]]
     missed += ["errors with five sessions"] * bool(result["five_sessions"]["errors"])

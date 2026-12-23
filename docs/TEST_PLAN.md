@@ -669,7 +669,7 @@ Approved by Frank in DCMS-B1-GOVERNANCE-CLOSEOUT-01. It changes how results are 
 - A status never changes because a rule changed: PARTIAL and NOT RUN stay until evidence exists.
 
 ## CA-01 supplementary acceptance (2026-12-23)
-Approved with CA-01 (DECISIONS P3-05, P3-06; [API_SPEC.md](API_SPEC.md) AMD-07, AMD-08). These cases are in addition to the 338 planning cases, which are unchanged. **All are PLANNED / NOT RUN**; nothing they describe is implemented. Levels: Backend is integration against real MySQL; Frontend needs the real frontend and a real browser; Integration needs both or the recovery program; Performance uses 10,000 synthetic items and the protocol above. Earlier benchmark results are no evidence for these. Synthetic data only.
+Approved with CA-01 (DECISIONS P3-05, P3-06; [API_SPEC.md](API_SPEC.md) AMD-07, AMD-08). These cases are in addition to the 338 planning cases, which are unchanged. The status column stays as planned; what has run since Phase 3 Batch 01 (server side of AMD-07 and AMD-08) is in [TEST_EVIDENCE.md](TEST_EVIDENCE.md), everything else is **NOT RUN**. Levels: Backend is integration against real MySQL; Frontend needs the real frontend and a real browser; Integration needs both or the recovery program; Performance uses 10,000 synthetic items and the protocol above. Earlier benchmark results are no evidence for these. Synthetic data only.
 
 ### EXT-02 collection statistics
 | ID | Level | Scenario / expected outcome | Status |

@@ -39,12 +39,15 @@ PARTIAL = {
     "TC-GATE-004": "ADR links in the BATCH1 and BATCH2 traceability documents by the implementer; later batches open",
     "TC-BAK-002": "on Linux only the package checks ran, in a container; no end-to-end run of the program",
     "TC-GATE-005": "thresholds checked; the implementer's critical lists still name unverified paths",
+    "AC-02-4": "the API only; the page in three languages needs the frontend",
+    "AC-02-6": "the API only; the empty state of the page needs the frontend",
     "TC-ARC-007": "import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open",
 }
 # Notes of an earlier batch whose missing part has been built since.
 CLOSED = ("TC-CRUD-011", "TC-CAT-009", "TC-SEC-015", "TC-CON-006", "TC-CON-007", "TC-API-013",
           "TC-SEC-016", "TC-SEC-020", "TC-SEC-023")  # fmt: skip
 SUPPLEMENT = re.compile(r"^\| (TC-SUP-\S+) \| (.*?) \|", re.M)
+AMENDMENT = re.compile(r"^\| (AC-[A-Z0-9]+-\d+) \| (\w+) \| (.*?) \| PLANNED / NOT RUN \|$", re.M)
 ROW = re.compile(r"^\| (TC-[A-Z0-9]+-\d{3}) \| (.*?) \| NOT RUN \|$", re.M)
 
 
@@ -58,6 +61,27 @@ def expand(ranges: str, planned: dict[str, str]) -> list[str]:
     for prefix, first, last in re.findall(r"TC-([A-Z0-9]+)-(\d{3})(?:\s*[\u2013-]\s*(\d{3}))?", ranges):
         cases += [f"TC-{prefix}-{n:03}" for n in range(int(first), int(last or first) + 1)]
     return [case for case in cases if case in planned]
+
+
+# Named one by one: a measurement that is missing stops the program instead of passing.
+OVERVIEW_READS = ("overview with distributions", "overview with distributions, statistics lost")
+TUNER_READS = (
+    "filter by tuning brand",
+    "list by tuning brand, last page",
+    "search, tuning and car brand",
+    "tuning brand names",
+    "filter by tuning brand, statistics lost",
+    "tuning brand names, statistics lost",
+)
+
+
+def planned_for_tuners(plans: list[dict]) -> bool:
+    """A plan for the page, the count and the list of names."""
+    sql = [entry["sql"] for entry in plans if "0900_as_ci" in entry["sql"] and entry["plan"]]
+    return all(
+        any(text.startswith(start) for text in sql)
+        for start in ("SELECT STRAIGHT_JOIN diecast_models.id", "SELECT STRAIGHT_JOIN count(*)", "SELECT min(")
+    )
 
 
 def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]:
@@ -78,9 +102,15 @@ def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]
         "TC-PERF-001": bool(result["host"] and result["docker"] and result["limits"]),
         "TC-PERF-002": result["data"]["items"] == 10_000,
         "TC-PERF-003": all(reads[name]["met"] for name in lists),
-        "TC-PERF-004": all(entry["met"] for name, entry in reads.items() if name not in (*lists, "overview")),
+        "TC-PERF-004": all(
+            entry["met"] for name, entry in reads.items() if name not in lists and "overview" not in name
+        ),
         "TC-PERF-005": all(entry["met"] for entry in writes.values()),
         "TC-PERF-006": reads["overview"]["met"],
+        "AC-02-9": all(reads[name]["met"] for name in OVERVIEW_READS),
+        "AC-03-18": all(reads[name]["met"] for name in TUNER_READS)
+        and within("export_tuner_s")
+        and all(planned_for_tuners(result[state]) for state in ("plans", "plans_statistics_lost")),
         "TC-PERF-007": within("preview_s"),
         "TC-PERF-008": within("commit_s"),
         "TC-PERF-009": within(*exports),
@@ -110,7 +140,7 @@ def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]
         "|---|---|---|---|---|---|",
     ]
     lines += [
-        f"| {name} | {e['p50_ms']} | {e['p95_ms']} | {e['max_ms']} | {e['target_p95_ms']} "
+        f"| {name} | {e['p50_ms']} | {e['p95_ms']} | {e['max_ms']} | {e['target_p95_ms'] or 'none'} "
         f"| {'yes' if e['met'] else '**no**'} |"
         for name, e in {**reads, **writes}.items()
     ]
@@ -131,6 +161,7 @@ def main() -> int:
     plan = (ROOT / "docs" / "TEST_PLAN.md").read_text(encoding="utf-8")
     previous = DOCUMENT.read_text(encoding="utf-8")
     planned = dict(ROW.findall(plan))
+    amended = {case: f"{outcome} ({level})" for case, level, outcome in AMENDMENT.findall(plan)}
     supplements = dict(SUPPLEMENT.findall(previous))
     partial = {**{c: n for c, n in old_partial_notes(previous).items() if c not in CLOSED}, **PARTIAL}
 
@@ -247,6 +278,18 @@ def main() -> int:
     ]
     lines += [
         "",
+        "## Cases of Phase 3 amendments",
+        "",
+        f"{len(amended)} cases are planned in TEST_PLAN.md (AC-...). Those not listed here are **NOT RUN**.",
+        "",
+        "| Case | Planned outcome | Status | Checks | Missing part |",
+        "|---|---|---|---|---|",
+        *[
+            f"| {c} | {amended[c]} | {status(c)} | {len(checks[c])} | {partial.get(c, '')} |"
+            for c in amended
+            if c in checks
+        ],
+        "",
         "## Supplemental cases",
         "",
         "Additions by the implementer. They do not change the frozen plan. Number M201-020 is not used.",
@@ -261,7 +304,8 @@ def main() -> int:
     ]
     DOCUMENT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(summary)
-    return 0 if evidence["passed"] and not totals["FAIL"] else 1
+    failed = totals["FAIL"] or any(status(case) == "FAIL" for case in amended)
+    return 0 if evidence["passed"] and not failed else 1
 
 
 if __name__ == "__main__":

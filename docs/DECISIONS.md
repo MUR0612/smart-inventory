@@ -346,3 +346,34 @@ Owner approval records that supplement the ADRs; no new ADR number is assigned. 
 | ADR-008、ADR-028、ADR-029、ADR-110、ADR-117（識別與重複比對） | Retained：封面不參與 |
 | ADR-005、ADR-124、ADR-125（本機存取、雙服務架構、安全防護） | Retained |
 | D10、ACC-05 及其 Findings | 不變；本次沒有修復任何安全 Finding |
+
+## Phase 3 — Engineering Batch 01 (2026-12-23)
+
+- P3-10: Frank authorized Engineering Batch 01: the [Phase 3 Development Plan](PHASE_3_DEVELOPMENT_PLAN.md) and the implementation of EXT-02 (AMD-07) and EXT-03 (AMD-08) with tests, OpenAPI snapshot and engineering documents. Not authorized: EXT-01, migration 003, schema changes, frontend features, real data, Git writes, deployment, changes of the collaboration rules.
+- Implementer decisions within that order, no change of a contract: (1) `utf8mb4_0900_as_ci` meets D18 on MySQL 8.4.13 and is used in the query for both the names and the filter; the Unicode edges that D18 does not name are recorded in API_SPEC and fixed by a test. (2) `GET /tuners` is sorted by that collation (settles the deferral of P3-07). (3) The four distributions are summed up from one grouped read of items and states, without joining names, so that no join can multiply units. (4) The benchmark data set has tuning brands now; its numbers are not comparable one to one with the run of Phase 2. (5) `scripts/make_evidence.py` lists the AC cases of the Phase 3 amendments.
+- Result of Batch 01: 833 pytest cases, 0 failed; 27 AC cases PASS, 2 PARTIAL (AC-02-4 and AC-02-6 need the frontend), 45 NOT RUN; times and query plans in [TEST_EVIDENCE.md](TEST_EVIDENCE.md).
+
+| Codex finding (one read-only review) | Class by Codex | Disposition |
+|---|---|---|
+| A stored tuning brand with a space at an end is listed but not found by the filter | A | OPEN as **B03-R01**; the implementer rated it C (see D29) |
+| Missing measurements could give PASS for AC-02-9 and AC-03-18 | A | FIXED: every measurement is named; a missing one stops the generator |
+| No query plans with lost table statistics | A | FIXED: plans are kept for both states |
+| AC-02-3 did not check the origin group | B | FIXED |
+| AC-03-4 accepted a wrong page count | B | FIXED |
+| AC-03-15 could pass without the golden vectors | B | FIXED |
+| TEST_PLAN contradicted the implementation status | C | FIXED |
+
+The fixes were tested by the implementer; Codex did not review them again.
+
+## Phase 3 — Batch 01 accepted, Batch 02 authorized (2026-12-23)
+
+Owner approval records that supplement the ADRs; no new ADR number is assigned.
+
+| ID | Item | Ruling |
+|---|---|---|
+| D28 | Engineering Batch 01 | Accepted: PASS WITH FINDINGS |
+| D29 | B03-R01 | Class C for now, stays OPEN. Codex's original class A and the reason for the change are kept: the API and the import trim names before they store them, so only direct SQL or an altered backup package can bring such a name in. Batch 02 checks the supported restore path |
+| D30 | Git | Two separate local commits, one for CA-02-B and one for Batch 01. No push, merge, rebase or force push; `main` and `origin/main` stay |
+| D31 | Engineering Batch 02 — Cover Image & Data Safety | Authorized: EXT-01 on the server, Migration 003 (development and isolated tests only), needed dependencies, update of the MySQL image, S1, S2 and the follow-up of B03-R01, with synthetic data. Not authorized: staging or committing Batch 02, a migration on a real database, real data or photos, deleting volumes or backups, the frontend, Batch 03, release |
+
+D10 and the safety limits of ACC-05 are unchanged. S3 stays required before real data; finishing S1 and S2 authorizes neither real data nor release.

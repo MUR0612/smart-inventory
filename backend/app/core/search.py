@@ -14,6 +14,7 @@ class SearchQuery:
     scales: tuple[int, ...] = ()
     scale_unknown: bool = False
     categories: tuple[str, ...] = ()
+    tuners: tuple[str, ...] = ()
     tag_ids: tuple[int, ...] = ()
     all_tags: bool = False
     sort: str = "created_at"

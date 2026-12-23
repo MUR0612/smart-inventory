@@ -1,5 +1,5 @@
 # DCMS — Progress and handover
-Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline and the CA-01 and CA-02 contract alignment (below).
+Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline, the CA-01 and CA-02 contract alignment, and Phase 3 Batch 01 (below).
 
 | Phase | State |
 |---|---|
@@ -11,10 +11,10 @@ Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 compl
 | 1F.4 | Nine Markdown documentation drafts generated and reviewed |
 | 1F.5 | 1F.5.1–.2 review completed; 1F.5.3 A–E approved; 1F.5.4 completed and approved; 1F.5.5 freeze approved and sealed in Git |
 | 2 | **Closed by Frank on 2026-12-23 (ACC-05).** All nine milestones, M2.01 to M2.09, are accepted; Batches 3 and 4 as PASS WITH FINDINGS (ACC-04, ACC-05) |
-| 3 | Product design closed; CA-01 contracts closed; CA-02 contracts approved and documented; implementation not started (see below). Synthetic data only (ACC-05) |
+| 3 | Product design closed; CA-01 contracts closed; CA-02 contracts approved and documented; Batch 01 (core query) accepted as PASS WITH FINDINGS (D28); Batch 02 authorized (D31) (see below). Synthetic data only (ACC-05) |
 | 4–6 | Not started; each needs its own authorization |
 
-## Phase 3 — design baseline frozen; CA-01 and CA-02 contracts documented; implementation not started
+## Phase 3 — design baseline frozen; contracts documented; Batch 01 implemented
 Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) (Phase 3 section),
 [DECISIONS.md](DECISIONS.md) P3-01 to P3-04, [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md) (findings and evidence limits).
 
@@ -26,31 +26,38 @@ Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DES
 | Phase 3 Design Baseline | FROZEN |
 | Batch 01 Prototype | CLOSED / PASS WITH FINDINGS |
 | Batch 02 Prototype | CLOSED / PASS WITH FINDINGS |
-| D1–D27 | APPROVED |
+| D1–D31 | APPROVED |
 | DF-01 Design Baseline Freeze | CLOSED / PASS WITH FINDINGS |
 | CA-01 Analysis | COMPLETED |
 | CA-01 Contract Alignment | CLOSED — PASS WITH FINDINGS (P3-05 to P3-07) |
-| CA-01 Implementation | NOT STARTED / NOT AUTHORIZED |
+| CA-01 Implementation | Server side: IMPLEMENTED in Batch 01, ACCEPTED (D28). Frontend: NOT STARTED |
 | CA-02-A Architecture Analysis | ACCEPTED (P3-08) |
 | CA-02 Contract Alignment | APPROVED / DOCUMENTED (P3-09) |
-| CA-02 Implementation | NOT STARTED / NOT AUTHORIZED |
-| Phase 3 Development Plan | NOT STARTED |
+| CA-02 Implementation | Server side AUTHORIZED as Batch 02 (D31); NOT STARTED |
+| Phase 3 Development Plan | [DOCUMENTED](PHASE_3_DEVELOPMENT_PLAN.md) |
 | Frontend Engineering | NOT STARTED / NOT AUTHORIZED |
-| Backend Extensions | NOT STARTED |
+| Backend Extensions | EXT-02, EXT-03 IMPLEMENTED; EXT-01 NOT STARTED |
 | Integration & Acceptance | NOT STARTED |
+
+**Batch 01 — core query (2026-12-23, P3-10).** Baseline `ae5750d` with the uncommitted CA-02-B documents. `GET /overview` with
+`include_distributions`, the `tuner` filter of `GET /models` and `GET /exports`, and `GET /tuners`. No table, migration, index, cache or
+dependency was added. D18 is verified on MySQL 8.4.13. Results, times and the cases that ran: [TEST_EVIDENCE.md](TEST_EVIDENCE.md);
+the cases that need the frontend stay NOT RUN. Codex reviewed the diff once, read-only (7 findings): 6 are fixed; the implementer
+rated the seventh C instead of A and left it open (list in [DECISIONS.md](DECISIONS.md)). Accepted by Frank as PASS WITH FINDINGS (D28).
+**B03-R01 (C, open, D29):** a stored tuning brand with a space at an end is listed by
+`GET /tuners` but not found by the filter, which trims its values. The API and the import trim before they store, so only direct SQL
+or an altered backup package can bring such a name in. Next: Batch 02 of the plan (D31).
 
 **CA-01 contract alignment (2026-12-23).** Baseline `9388faf`. Contracts: [API_SPEC.md](API_SPEC.md) AMD-07 (distributions) and
 AMD-08 (tuning brand filter), D18–D22 in [DECISIONS.md](DECISIONS.md), supplementary cases in [TEST_PLAN.md](TEST_PLAN.md),
-all PLANNED / NOT RUN. Documents only: no code, test, schema or migration changed and nothing was run. Name equality under
-`utf8mb4_0900_as_ci` is not verified on MySQL. Accepted as PASS WITH
+all PLANNED / NOT RUN at that time. Documents only: no code, test, schema or migration changed and nothing was run. Accepted as PASS WITH
 FINDINGS (P3-07), which adds the kana rule to D18 and defers the `GET /tuners` threshold and the candidate sort key. Finding directions: [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md).
 
 **CA-02 contract alignment (2026-12-23).** Baseline `ae5750d`. One optional cover photo per item (EXT-01): D23–D27 in
 [DECISIONS.md](DECISIONS.md), [API_SPEC.md](API_SPEC.md) AMD-09, [DATA_MODEL.md](DATA_MODEL.md), [ARCHITECTURE.md](ARCHITECTURE.md),
 backup capacity and older data in [BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md) §7, 26 cases in [TEST_PLAN.md](TEST_PLAN.md),
 all PLANNED / NOT RUN. Documents only: there is no migration 003, no Pillow and no cover route, the schema version is still 2 and
-the backup limit still 2 GiB. Image sizes, memory use and backup growth are estimates until measured. Not committed; waits for the
-owner's review.
+the backup limit still 2 GiB. Image sizes, memory use and backup growth are estimates until measured. Committed on its own (D30).
 
 The design baseline, CA-01 and CA-02 fix no security finding; the conditions before real data and external release under "Phase 2 — closed"
 still apply, and all DCMS pages must be reloaded after a restore or `switch`. Authorized by D17: one local commit of these four

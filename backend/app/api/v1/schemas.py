@@ -80,6 +80,7 @@ EntryName = Annotated[_text(100, required=True), AfterValidator(_name_fits)]
 Text20, Text50, Text100, Text150, Text200 = (_text(limit) for limit in (20, 50, 100, 150, 200))
 Notes = _text(NOTES_LENGTH, clean_notes)
 Search = _text(150)
+Tuner = _text(100, required=True)
 
 
 def _unique(values: list[int]) -> list[int]:
@@ -169,6 +170,7 @@ class ItemQuery(BaseModel):
     scale_denominator: list[Annotated[int, Field(ge=1, le=65535)]] = Field(default_factory=list, max_length=100)
     scale_unknown: bool = False
     vehicle_category: list[Category] = Field(default_factory=list, max_length=8)
+    tuner: list[Tuner] = Field(default_factory=list, max_length=100)
     tag_id: list[CatalogId] = Field(default_factory=list, max_length=20)
     tag_mode: Literal["any", "all"] = "any"
     sort: Literal[
@@ -474,13 +476,53 @@ class MergePreview(BaseModel):
     confirmation: str | None
 
 
+class NamedUnits(BaseModel):
+    id: int
+    name: str
+    owned_quantity: int
+
+
+class ScaleUnits(BaseModel):
+    scale_denominator: int | None
+    owned_quantity: int
+
+
+class CountryUnits(BaseModel):
+    country: Country | None
+    owned_quantity: int
+
+
+class OwnedDistribution(BaseModel):
+    """Owned units by group: largest first, the unknown group last. Each list adds up to owned_quantity_total."""
+
+    car_brands: list[NamedUnits]
+    manufacturers: list[NamedUnits]
+    scales: list[ScaleUnits]
+    origin_countries: list[CountryUnits]
+
+
+class TunerName(BaseModel):
+    name: str
+    model_count: int
+
+
+class TunerList(BaseModel):
+    items: list[TunerName]
+    total: int
+
+
 class Overview(BaseModel):
+    """owned_distribution is only present when it was asked for."""
+
+    model_config = ConfigDict(json_schema_extra=_hide_defaults)
+
     item_count: int
     owned_quantity_total: int
     preorder_quantity_total: int
     owned_item_count: int
     preorder_item_count: int
     wishlist_item_count: int
+    owned_distribution: OwnedDistribution = None
 
 
 class DuplicateMatch(BaseModel):

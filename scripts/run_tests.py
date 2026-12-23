@@ -343,6 +343,13 @@ def stored(stack: Stack) -> list[dict]:
     return json.loads(raw)["items"]
 
 
+def numbers(stack: Stack) -> list[dict]:
+    """The overview with its distributions, and the tuning brands."""
+    answers = [api(stack, "GET", path) for path in ("/overview?include_distributions=true", "/tuners")]
+    assert [status for status, _ in answers] == [200, 200], answers
+    return [json.loads(raw) for _, raw in answers]
+
+
 # Runs the program and ends the process, without any clean-up, when the named method has returned for the n-th time.
 # "name:n:first:last" counts only the calls with this first and last argument.
 KILL_AFTER = """
@@ -421,6 +428,7 @@ def check_backup(stack: Stack) -> str:
             model_manufacturer_id=maker,
             model_name=f"drill {number}",
             product_code=f"00{number}",
+            tuner=("HKS", "hks", None)[number],
             tag_ids=[tag],
             collection={"owned_quantity": number, "notes": "line one\nline two -- ; \\! sh"},
         )
@@ -443,7 +451,8 @@ def check_backup(stack: Stack) -> str:
     assert "dcms-test-absent" not in run(*KINDS["volume"]).stdout and stack.get(HEALTH) == 200
     refused = tool(stack, "backup", "--output", str(ROOT / "backups"), expect=1)
     assert "outside the project" in refused and "written and checked" in output
-    stack.package, stack.at_backup = package, stored(stack)
+    stack.package, stack.at_backup, stack.numbers_at_backup = package, stored(stack), numbers(stack)
+    assert {"name": "HKS", "model_count": 2} in stack.numbers_at_backup[1]["items"]
     return f"{sum(manifest['rows'].values())} rows, no password inside"
 
 
@@ -671,7 +680,7 @@ def check_restore_switch_and_back(stack: Stack) -> str:
     tool(stack, "switch", restored, "--confirm", kill_after="Tool.point_to:1")
     tool(stack, "resume")
     uses(restored)
-    assert stored(stack) == stack.at_backup
+    assert stored(stack) == stack.at_backup and numbers(stack) == stack.numbers_at_backup
     add(stack, "/tags", name="written on the restored database")
 
     # Back, killed with the original database started but still closed. The first start is for closing the other one.
@@ -776,7 +785,10 @@ SEPARATE = [
     [
         ("TC-BAK-001", check_backup),
         ("TC-BAK-014", check_changes_after_the_backup),
-        ("TC-BAK-010 TC-BAK-011 TC-BAK-012 TC-BAK-013 TC-BAK-015 TC-BAK-016", check_restore_switch_and_back),
+        (
+            "TC-BAK-010 TC-BAK-011 TC-BAK-012 TC-BAK-013 TC-BAK-015 TC-BAK-016 AC-03-16",
+            check_restore_switch_and_back,
+        ),
     ],
 ]
 

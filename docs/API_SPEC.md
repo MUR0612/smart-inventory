@@ -1,7 +1,7 @@
 # DCMS V1.0 — REST API
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section. Amended 2026-12-23 (AMD-07, AMD-08, AMD-09, approved by Frank): **contract approved, not yet implemented**.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section. Amended 2026-12-23 (AMD-07, AMD-08, AMD-09, approved by Frank): AMD-07 and AMD-08 are implemented (Phase 3 Batch 01); AMD-09 is **approved, not yet implemented**.
 
-Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. Exception (AMD-03): GET /countries, /car-brands, /manufacturers and /tags are complete catalog lists, {items, total}; so is GET /tuners (AMD-08, not yet implemented).
+Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. Exception (AMD-03): GET /countries, /car-brands, /manufacturers and /tags are complete catalog lists, {items, total}; so is GET /tuners (AMD-08).
 Error envelope: {"error":{"code":"STALE_DATA_VERSION","message":"The item has changed.","details":{"current_revision":"7"}}}. Stable code localizes; no stack trace/SQL/secret in response.
 | HTTP | Proposed codes |
 |---|---|
@@ -24,8 +24,8 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 |---|---|
 | GET /system/live; /system/health; /system/version | process is running (no database check); app/DB/migration health (503 when unavailable); app/API version |
 | GET /overview | distinct and summed owned/preorder counts, wishlist count, useful summary |
-| GET /overview?include_distributions=true | **AMD-07, not yet implemented**: the same six counts plus owned_distribution |
-| GET /tuners | **AMD-08, not yet implemented**: read-only list of tuning brand names in use |
+| GET /overview?include_distributions=true | AMD-07: the same six counts plus owned_distribution |
+| GET /tuners | AMD-08: read-only list of tuning brand names in use |
 | GET /models | filter/search/sort/page |
 | POST /models/duplicate-check | candidate fields, optional excluded ID; exact/potential/new, no write |
 | POST /models | validated fields, initial counts/wishlist/notes/tags, potential-confirmation if needed |
@@ -56,12 +56,12 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 Static paths before parameter routes. No legacy auth/order/reservation/service-token APIs; no web restore endpoint.
 
 ## List semantics
-GET /models accepts q, status (all/owned/preorder/wishlist), country_id (origin), market_country_id, car_brand_id, model_manufacturer_id, scale_denominator, scale_unknown, vehicle_category, tag_id, tag_mode (any/all), sort, direction, page and page_size. Different dimensions combine with AND; repeat a filter for alternatives, and use tag_mode=all to require every tag. scale_unknown=true includes unknown scales as an alternative. Unknown parameters return 422.
+GET /models accepts q, status (all/owned/preorder/wishlist), country_id (origin), market_country_id, car_brand_id, model_manufacturer_id, scale_denominator, scale_unknown, vehicle_category, tag_id, tag_mode (any/all), tuner (AMD-08), sort, direction, page and page_size. Different dimensions combine with AND; repeat a filter for alternatives, and use tag_mode=all to require every tag. scale_unknown=true includes unknown scales as an alternative. Unknown parameters return 422.
 
 Search compares a trimmed, whitespace-collapsed substring (max 150 characters) with model name and product code, case and accent insensitively. Wildcards are literal. Sort keys are created_at (default descending), updated_at, model_name, brand, manufacturer, vehicle_year, release_year, scale_denominator, product_code, owned_quantity and preorder_quantity. Nulls come last; ties use ID in the sort direction. The default page size is 50, selectable 25/50/100. Totals use identical filters. All includes zero-count models. Export uses the same filters without pagination.
 
-## Approved, not yet implemented (AMD-07, AMD-08, AMD-09)
-The current API and the OpenAPI snapshot do not have these yet: there are no cover routes and no `cover` field, `GET /tuners` does not exist, `GET /models` and `GET /exports` answer 422 to `tuner`, and `GET /overview` returns six counts only.
+## Phase 3 extensions (AMD-07, AMD-08, AMD-09)
+AMD-07 and AMD-08 are implemented and in the OpenAPI snapshot. AMD-09 (Cover image, below) is **not**: there are no cover routes and no `cover` field yet.
 
 ### Collection distributions (AMD-07)
 `GET /overview?include_distributions=true`. The parameter is an optional boolean. Omitted or false: exactly the current six fields; the key `owned_distribution` is absent (not null) and no distribution query runs. True: the six fields plus `owned_distribution`. Example with synthetic data:
@@ -99,7 +99,7 @@ The current API and the OpenAPI snapshot do not have these yet: there are no cov
 - `tuner` is independent of `is_customized`. There is no filter for items without a tuning brand.
 - Items, total_items, total_pages and the export use the same conditions.
 
-**Equality of names** (DECISIONS D18, P3-07): case is ignored; full-width and half-width forms are equal; hiragana and katakana forms are equal; accents and Japanese voiced marks (dakuten, handakuten) stay different. Candidate grouping and filtering use the same rule. The proposed implementation is `utf8mb4_0900_as_ci` in the query only; table and column collations do not change. **Not verified on MySQL.** Every rule above, hiragana against katakana included, and other Unicode edges are to be established by tests on real MySQL. If the collation does not meet the rule, the implementation batch proposes the smallest fix; it does not relax the rule.
+**Equality of names** (DECISIONS D18, P3-07): case is ignored; full-width and half-width forms are equal; hiragana and katakana forms are equal; accents and Japanese voiced marks (dakuten, handakuten) stay different. Candidate grouping and filtering use the same rule. The implementation is `utf8mb4_0900_as_ci` in the query only; table and column collations do not change. Tests on MySQL 8.4.13 confirm every rule above. Edges that the rule does not name, as observed there: small and normal kana (ぁ/あ, ッ/ツ), compatibility forms (™/TM, ①/1, ㈱/(株), Ⅳ/IV) and names that differ only by a zero-width character are equal; ß/ss, Ø/O, ł/l, æ/ae, ー against a vowel, and 国/國 are different. Spaces and punctuation count.
 
 `GET /tuners` is read-only and returns, like the catalog lists of AMD-03, the complete list without pagination:
 
@@ -109,7 +109,7 @@ The current API and the OpenAPI snapshot do not have these yet: there are no cov
 
 - Source: the non-blank tuner values of the whole database, including items with no units. The current page, status and filters do not change it. NULL and blank values are not listed.
 - `model_count` is the number of items in the database, not owned units. `total` is the number of candidate groups. There is no id and no timestamp.
-- `name` is the smallest original string of its group in binary order. Name and list order are stable while the data is unchanged; the sort key is chosen and recorded at implementation (P3-07).
+- `name` is the smallest original string of its group in binary order. Name and list order are stable while the data is unchanged; the list is sorted by the names in the order of `utf8mb4_0900_as_ci`, in which every group has a place of its own (chosen at implementation, P3-07, P3-10).
 - Invariant: while the data is unchanged, `GET /models?tuner=<name>` with no other filter returns total_items equal to that candidate's model_count.
 - Different spellings such as `LBWK` and `Liberty Walk` are different candidates; there are no aliases (D19).
 
@@ -203,8 +203,8 @@ Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or
 
 - **AMD-06 (additive):** 409 `CONFIRMATION_MISMATCH`: a merge or customize commit does not match its preview.
 
-- **AMD-07 (CA-01, DECISIONS P3-06; additive):** optional `include_distributions` on `GET /overview`. Approved 2026-12-23, not yet implemented.
-- **AMD-08 (CA-01, DECISIONS P3-06; additive):** `tuner` on `GET /models` and `GET /exports`, and `GET /tuners`, a further exception to the paginated list format. Approved 2026-12-23, not yet implemented.
+- **AMD-07 (CA-01, DECISIONS P3-06; additive):** optional `include_distributions` on `GET /overview`. Approved 2026-12-23, implemented in Phase 3 Batch 01.
+- **AMD-08 (CA-01, DECISIONS P3-06; additive):** `tuner` on `GET /models` and `GET /exports`, and `GET /tuners`, a further exception to the paginated list format. Approved 2026-12-23, implemented in Phase 3 Batch 01.
 - **AMD-09 (CA-02, DECISIONS P3-09; additive):** three cover routes, `cover` on items, `cover_from` and `cover_conflict` for merge, codes INVALID_IMAGE and COVER_NOT_FOUND. Approved 2026-12-23, not yet implemented. Unlike the earlier amendments it needs a schema change (migration 003).
 - A server without AMD-07 ignores `include_distributions`; one without AMD-08 refuses `tuner`. Release frontend and backend together.
 

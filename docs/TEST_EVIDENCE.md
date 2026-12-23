@@ -9,13 +9,13 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | | |
 |---|---|
 | Command | `python scripts/verify_batch.py`, all steps passed |
-| Evidence | `test-evidence/verify-0d14230d/` (git-ignored, on the machine that ran it) |
-| Baseline | `f405377ddadacc243ec4bd463556b566b3d21dd7`, branch `dcms/batch-4-integration-acceptance`, uncommitted |
-| Tree fingerprint | `c131b9d7565197ee0c5bf56a843751ac09c5a1dd05a105bef3856f16a68c6446` over 271 files, same before and after |
+| Evidence | `test-evidence/verify-bf686536/` (git-ignored, on the machine that ran it) |
+| Baseline | `ae5750d50e0e57eb2248e8b513547b925f4486f3`, branch `dcms/batch-4-integration-acceptance`, uncommitted |
+| Tree fingerprint | `113f1422eaf9d1319b45ee0f98fc7d020e2bff969ec4d90d08169dbb59eab56a` over 274 files, same before and after |
 | Not fingerprinted | `docs/TEST_EVIDENCE.md`, `docs/reviews/` (generated afterwards) |
-| Time (UTC) | 2026-12-22T18:10:10+00:00 to 2026-12-22T18:22:09+00:00 |
+| Time (UTC) | 2026-12-23T14:16:57+00:00 to 2026-12-23T14:32:31+00:00 |
 | Environment | Windows-11-10.0.26300-SP0, Docker 28.5.1, MySQL 8.4.13, Python 3.12.16 |
-| pytest | 816 run, 0 failed, 0 errors, 0 skipped (run `01b084dc`) |
+| pytest | 833 run, 0 failed, 0 errors, 0 skipped (run `398aba8e`) |
 | Host checks | 21 |
 
 | Step | Command | Exit (expected) |
@@ -26,64 +26,73 @@ TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.
 | secret-scan | `bash scripts/secret-scan.sh` | 0 (0) |
 | secret-scan-history | `bash scripts/secret-scan.sh --history` | 0 (0) |
 | secret-scan-unavailable | `DOCKER_HOST=tcp://127.0.0.1:1 bash scripts/secret-scan.sh` | 3 (3) |
-| dependency-audit | `python scripts/audit_deps.py .\test-evidence\verify-0d14230d\dependencies.json` | 0 (0) |
+| dependency-audit | `python scripts/audit_deps.py .\test-evidence\verify-bf686536\dependencies.json` | 0 (0) |
 
 ## Coverage of the code that exists
 
 | Module | Lines | Branches |
 |---|---|---|
 | (top level) | 95/136 | 6/12 |
-| api | 909/918 | 88/96 |
-| core | 224/224 | 34/34 |
+| api | 940/949 | 88/96 |
+| core | 225/225 | 34/34 |
 | db | 242/245 | 59/62 |
-| repositories | 197/197 | 43/44 |
-| services | 1735/1764 | 514/546 |
+| repositories | 205/205 | 43/44 |
+| services | 1756/1785 | 518/550 |
 | web | 31/31 | 8/8 |
 
-Thresholds: backend overall 96.9 % (minimum 85 %), services 97.4 % (minimum 95 %), identity 100.0 % (minimum 100 %), import and export 95.9 % (minimum 90 %).
+Thresholds: backend overall 97.0 % (minimum 85 %), services 97.4 % (minimum 95 %), identity 100.0 % (minimum 100 %), import and export 95.9 % (minimum 90 %).
 `__main__.py` and `healthcheck.py` count as not covered: they run in the real container, without measurement.
 
 ## Performance
 
-`python scripts/benchmark.py`, `test-evidence/benchmark-9aa20ade/`: 10000 synthetic items, seed 20261223, over HTTP from the host.
-Host: Windows-11-10.0.26300-SP0, AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD. Docker: 28.5.1; 12 CPUs; 16369532928 bytes; Docker Desktop. Limits: app 2 CPUs, 2g; db 2 CPUs, 2g. Highest memory: app 216 MiB, db 540 MiB.
+`python scripts/benchmark.py`, `test-evidence/benchmark-956fd206/`: 10000 synthetic items, seed 20261223, over HTTP from the host.
+Host: Windows-11-10.0.26300-SP0, AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD. Docker: 28.5.1; 12 CPUs; 16369520640 bytes; Docker Desktop. Limits: app 2 CPUs, 2g; db 2 CPUs, 2g. Highest memory: app 217 MiB, db 544 MiB.
 20 warm-up and 200 measured requests per operation, one at a time; bulk operations three times.
 
 | Operation | p50 ms | p95 ms | max ms | Target p95 | Met |
 |---|---|---|---|---|---|
-| list first page | 60.1 | 82.5 | 109.3 | 300 | yes |
-| list last page | 102.1 | 127.8 | 151.9 | 300 | yes |
-| list by brand name | 97.5 | 123.6 | 177.0 | 300 | yes |
-| list 100 per page | 67.3 | 101.2 | 150.4 | 300 | yes |
-| item | 15.6 | 18.9 | 25.4 | 300 | yes |
-| search name | 38.9 | 58.5 | 77.3 | 500 | yes |
-| search product code | 47.3 | 69.7 | 87.9 | 500 | yes |
-| search without a match | 41.4 | 56.4 | 67.3 | 500 | yes |
-| search and filters | 32.1 | 40.7 | 99.5 | 500 | yes |
-| filter by tag | 49.5 | 70.3 | 125.9 | 500 | yes |
-| list preorders | 43.7 | 59.7 | 104.0 | 300 | yes |
-| list wishlist | 44.9 | 65.6 | 86.6 | 300 | yes |
-| overview | 16.1 | 20.6 | 22.5 | 500 | yes |
-| list first page, statistics lost | 69.3 | 93.1 | 134.5 | 300 | yes |
-| list by brand name, statistics lost | 101.2 | 148.0 | 181.7 | 300 | yes |
-| search and filters, statistics lost | 27.2 | 38.5 | 79.0 | 500 | yes |
-| create item | 33.7 | 41.7 | 54.8 | 500 | yes |
-| edit item | 37.6 | 52.7 | 70.7 | 500 | yes |
-| purchase | 27.7 | 52.0 | 103.4 | 500 | yes |
-| preorder | 25.0 | 34.4 | 59.6 | 500 | yes |
-| receive | 24.0 | 31.5 | 44.6 | 500 | yes |
-| merge | 29.7 | 38.0 | 71.7 | 500 | yes |
-| delete item | 18.5 | 23.6 | 60.4 | 500 | yes |
+| list first page | 57.0 | 76.3 | 96.4 | 300 | yes |
+| list last page | 93.8 | 115.0 | 174.2 | 300 | yes |
+| list by brand name | 91.1 | 114.9 | 138.1 | 300 | yes |
+| list 100 per page | 62.2 | 87.3 | 137.1 | 300 | yes |
+| item | 15.6 | 18.1 | 26.3 | 300 | yes |
+| search name | 36.2 | 48.2 | 104.4 | 500 | yes |
+| search product code | 46.2 | 66.3 | 99.2 | 500 | yes |
+| search without a match | 38.3 | 54.1 | 75.7 | 500 | yes |
+| search and filters | 24.0 | 28.4 | 33.7 | 500 | yes |
+| filter by tag | 47.0 | 62.6 | 94.9 | 500 | yes |
+| list preorders | 46.2 | 66.0 | 92.1 | 300 | yes |
+| list wishlist | 45.0 | 57.4 | 107.9 | 300 | yes |
+| overview | 17.0 | 20.3 | 29.2 | 500 | yes |
+| overview with distributions | 81.8 | 103.3 | 132.3 | 500 | yes |
+| filter by tuning brand | 37.1 | 45.6 | 65.2 | 500 | yes |
+| list by tuning brand, last page | 41.1 | 55.2 | 115.9 | 300 | yes |
+| search, tuning and car brand | 19.8 | 25.1 | 28.0 | 500 | yes |
+| tuning brand names | 19.6 | 28.7 | 36.3 | none | yes |
+| list first page, statistics lost | 67.3 | 84.2 | 110.8 | 300 | yes |
+| list by brand name, statistics lost | 95.8 | 113.2 | 178.2 | 300 | yes |
+| search and filters, statistics lost | 25.3 | 31.4 | 37.7 | 500 | yes |
+| overview with distributions, statistics lost | 82.2 | 112.9 | 147.9 | 500 | yes |
+| filter by tuning brand, statistics lost | 38.0 | 49.6 | 85.4 | 500 | yes |
+| tuning brand names, statistics lost | 21.2 | 27.1 | 29.4 | none | yes |
+| create item | 32.7 | 40.1 | 53.9 | 500 | yes |
+| edit item | 34.0 | 42.2 | 56.5 | 500 | yes |
+| purchase | 23.9 | 29.3 | 44.7 | 500 | yes |
+| preorder | 23.5 | 27.5 | 33.7 | 500 | yes |
+| receive | 22.5 | 27.0 | 85.9 | 500 | yes |
+| merge | 28.7 | 35.9 | 44.7 | 500 | yes |
+| delete item | 18.2 | 22.6 | 37.3 | 500 | yes |
 
 | Bulk, 10,000 items | Seconds, each run | Target |
 |---|---|---|
-| preview | 3.37, 3.37, 3.47 | 60 |
-| commit | 8.3, 7.99, 7.84 | 60 |
-| export_csv | 1.45, 1.37, 1.43 | 30 |
-| export_xlsx | 4.43, 4.66, 4.46 | 30 |
-| export_json | 1.44, 1.53, 1.52 | 30 |
+| preview | 3.25, 3.43, 3.22 | 60 |
+| commit | 8.35, 7.1, 7.49 | 60 |
+| export_csv | 1.28, 1.17, 1.18 | 30 |
+| export_xlsx | 4.09, 4.15, 4.08 | 30 |
+| export_json | 1.47, 1.37, 1.41 | 30 |
+| export_tuner | 0.06, 0.04, 0.04 | 30 |
 
-Five sessions at once, observation only: p50 118.3 ms, p95 281.9 ms, 36.7 requests per second, 0 errors.
+Five sessions at once, observation only: p50 102.5 ms, p95 221.9 ms, 43.4 requests per second, 0 errors.
 
 ## Planned cases: 254 PASS, 15 PARTIAL, 69 NOT RUN of 338
 
@@ -360,6 +369,42 @@ PARTIAL: what ran passed, but part of the planned case is not covered. UI behavi
 | TC-GATE-003 | Approved dependency/architecture change check | PARTIAL | 1 | exact versions and hashes checked by script; architecture review is the reviewer's |
 | TC-GATE-004 | Requirements-to-ADR-to-tests completeness | PARTIAL | 1 | ADR links in the BATCH1 and BATCH2 traceability documents by the implementer; later batches open |
 | TC-GATE-005 | Coverage reports by module and critical branches | PARTIAL | 1 | thresholds checked; the implementer's critical lists still name unverified paths |
+
+## Cases of Phase 3 amendments
+
+74 cases are planned in TEST_PLAN.md (AC-...). Those not listed here are **NOT RUN**.
+
+| Case | Planned outcome | Status | Checks | Missing part |
+|---|---|---|---|---|
+| AC-02-1 | Each of the four distributions adds up to owned_quantity_total (Backend) | PASS | 2 |  |
+| AC-02-2 | An item with 3 owned units counts 3, also when preordered or wished for; preorder-only, wishlist-only and zero items add nothing (Backend) | PASS | 1 |  |
+| AC-02-3 | Receiving n units raises the matching groups by n; cancelling a preorder changes no distribution (Backend) | PASS | 1 |  |
+| AC-02-4 | Unknown scale and unknown origin are listed as null groups and shown correctly in three languages (Integration) | PARTIAL | 1 | the API only; the page in three languages needs the frontend |
+| AC-02-5 | An item whose brand origin differs from its market country counts under the origin (Backend) | PASS | 1 |  |
+| AC-02-6 | Empty database: zero counts and four empty arrays; the page shows the empty state (Integration) | PARTIAL | 1 | the API only; the empty state of the page needs the frontend |
+| AC-02-9 | With 10,000 synthetic items, GET /overview with distributions has p95 of at most 500 ms (Performance) | PASS | 1 |  |
+| AC-02-10 | Without the parameter, and with false, the response has exactly the six existing fields, no owned_distribution key, and runs no distribution query (Backend) | PASS | 1 |  |
+| AC-02-11 | An item with several tags is counted once (Backend) | PASS | 1 |  |
+| AC-02-12 | Different items with equal quantities are all added (two items of 3 give 6) (Backend) | PASS | 1 |  |
+| AC-02-13 | With a write committed during the request, totals and distributions of one response agree (Backend) | PASS | 1 |  |
+| AC-03-1 | Car brand A with tuning brand B returns only items that match both (Backend) | PASS | 1 |  |
+| AC-03-2 | Every candidate name sent back as the only filter gives total_items equal to its model_count (Backend) | PASS | 2 |  |
+| AC-03-3 | Case, full/half width (also half-width kana with voiced marks) and hiragana/katakana group together; accents, dakuten and handakuten stay apart; candidates, list and export agree (Backend) | PASS | 1 |  |
+| AC-03-4 | With more matches than one page, totals and page count are right and no item is repeated or missing across pages (Backend) | PASS | 2 |  |
+| AC-03-5 | For the same data and filters, XLSX, CSV and JSON exports hold the same items in the same order as all list pages (Integration) | PASS | 2 |  |
+| AC-03-6 | An item with a tuning brand and is_customized=false is found; the two fields stay independent (Backend) | PASS | 1 |  |
+| AC-03-7 | Names with &, %, _, +, Chinese and Japanese characters filter and export correctly (Integration) | PASS | 1 |  |
+| AC-03-8 | A blank value returns 422; without the parameter, behaviour is as before for existing clients (Backend) | PASS | 1 |  |
+| AC-03-9 | On real MySQL, grouping and filtering agree for every accent and kana case; hiragana and katakana group together (D18, P3-07); other Unicode edges are recorded (Backend) | PASS | 2 |  |
+| AC-03-10 | Several tuner values are alternatives, other filters combine by AND, repeated values repeat no item (Backend) | PASS | 1 |  |
+| AC-03-11 | 100 values and 100 characters are accepted; 101 of either return 422 (Backend) | PASS | 1 |  |
+| AC-03-12 | The representative name is the smallest in binary order; names and list order do not change while the data is unchanged (Backend) | PASS | 2 |  |
+| AC-03-13 | scope=all with status or tuner, and an export with page or page_size, return 422 (Backend) | PASS | 1 |  |
+| AC-03-14 | A valid unused name gives an empty list and an empty export (Backend) | PASS | 1 |  |
+| AC-03-15 | Identity golden vectors, duplicate detection and stored tuner text are unchanged (Backend) | PASS | 5 |  |
+| AC-03-16 | After backup and restore of synthetic data, distributions and candidates equal those of the source (Integration) | PASS | 1 |  |
+| AC-03-17 | Candidates include items with no units, omit NULL and blank values, and ignore page and filters (Backend) | PASS | 1 |  |
+| AC-03-18 | With 10,000 synthetic items, list, search, count and export with tuner meet the approved targets; GET /tuners is measured (no separate target, deferred by P3-07); query plans are checked, also with lost table statistics (Performance) | PASS | 1 |  |
 
 ## Supplemental cases
 

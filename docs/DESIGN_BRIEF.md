@@ -1,5 +1,5 @@
 # DCMS V1.0 — Claude Design brief
-Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3-01/P3-02; D14–D17: P3-03/P3-04); CA-01 query contracts approved and documented 2026-12-23 (P3-05, P3-06), not implemented; cover image contract (CA-02, EXT-01) approved and documented 2026-12-23 (P3-08, P3-09), not implemented; frontend implementation not authorized. Original V1.0 brief (freeze FREEZE-01, ADR-065–107) is kept below.
+Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3-01/P3-02; D14–D17: P3-03/P3-04); CA-01 query contracts approved and documented 2026-12-23 (P3-05, P3-06), server side implemented in Phase 3 Batch 01, frontend not; cover image contract (CA-02, EXT-01) approved and documented 2026-12-23 (P3-08, P3-09), not implemented; frontend implementation not authorized. Original V1.0 brief (freeze FREEZE-01, ADR-065–107) is kept below.
 
 ## Phase 3 產品設計基線（2026-12-23，DF-01）
 
@@ -7,7 +7,7 @@ Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3
 
 **效力與限制**
 - 產品設計方向以本節為準；與下方「原 V1.0 Design brief」衝突時，依「取代關係」表處理。
-- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC（Contract Approved / Not Implemented）；其餘差距仍待對齊。兩者都不得當作已支援。
+- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC；CA-01 後端已實作（Phase 3 Batch 01），前端與 CA-02 未實作；其餘差距仍待對齊。兩者都不得當作已支援。
 - 核准的是設計原型，不是實作。Frontend Implementation 尚未授權。
 
 ### 取代關係
@@ -51,11 +51,11 @@ Local-first, database-centric collection management application：本機優先�
 
 ### 各工作區
 
-**Overview**：收藏實體持有總數、不重複持有品項數、待到貨模型數量、願望品項數、收藏分布（以實體持有數量為基礎）、近期新增、快速新增、搜尋與匯入入口。不顯示支出、價格趨勢、市場估值。分布為真車品牌、模型製造商、比例、品牌來源國（EXT-02：Contract Approved / Not Implemented，API_SPEC AMD-07）。API 回傳完整分布，前端控制收合與展開，比例以完整分布的總量計算。四項主要統計依序取 owned_quantity_total、owned_item_count、preorder_quantity_total、wishlist_item_count。近期新增依 created_at（紀錄建立時間，不是購入日期）。
+**Overview**：收藏實體持有總數、不重複持有品項數、待到貨模型數量、願望品項數、收藏分布（以實體持有數量為基礎）、近期新增、快速新增、搜尋與匯入入口。不顯示支出、價格趨勢、市場估值。分布為真車品牌、模型製造商、比例、品牌來源國（EXT-02：後端已實作、前端未實作，API_SPEC AMD-07）。API 回傳完整分布，前端控制收合與展開，比例以完整分布的總量計算。四項主要統計依序取 owned_quantity_total、owned_item_count、preorder_quantity_total、wishlist_item_count。近期新增依 created_at（紀錄建立時間，不是購入日期）。
 
 **Collection**：Table／Garage View；搜尋、篩選、排序、分頁；可調整顯示欄位；Standard／Compact；側邊快速預覽與完整詳情頁；單一表單、三層漸進展開；Save 與 Save & Add Another；Product Code 在詳細表單選填、日常操作隱藏；單張封面照片，無照片或載入失敗時顯示替代銘牌。隱藏 Product Code 不代表刪除欄位或修改 Identity Key；編輯時未操作的 Product Code 不得被清除。
 
-**Visual Brand Filter**：真車品牌與改裝品牌快速篩選，位於搜尋及精確篩選列下方；常用品牌快速入口、全部品牌展開與搜尋、區域可收合；Logo 加名稱，無 Logo 時用文字或縮寫；與既有篩選器共用狀態；Table／Garage 切換保留條件；兩維度交叉篩選。改裝品牌篩選（EXT-03：Contract Approved / Not Implemented，API_SPEC AMD-08）由伺服器執行，不得把目前分頁的前端過濾當成伺服器端篩選。名稱比對忽略大小寫，全形與半形、平假名與片假名視為同組，保留重音與清濁音差異（D18）；候選分組與篩選採同一規則，實際行為待真實 MySQL 驗證。新增與編輯表單提示既有改裝品牌名稱，保留自由輸入（D19）。改裝品牌釘選僅當次 Session 有效（D20）。不提供「未填改裝品牌」篩選（D21）。Logo 採合法本機靜態素材，缺少或載入失敗時用文字；素材來源與授權待確認。不新增 Logo 上傳管理。
+**Visual Brand Filter**：真車品牌與改裝品牌快速篩選，位於搜尋及精確篩選列下方；常用品牌快速入口、全部品牌展開與搜尋、區域可收合；Logo 加名稱，無 Logo 時用文字或縮寫；與既有篩選器共用狀態；Table／Garage 切換保留條件；兩維度交叉篩選。改裝品牌篩選（EXT-03：後端已實作、前端未實作，API_SPEC AMD-08）由伺服器執行，不得把目前分頁的前端過濾當成伺服器端篩選。名稱比對忽略大小寫，全形與半形、平假名與片假名視為同組，保留重音與清濁音差異（D18）；候選分組與篩選採同一規則，已在 MySQL 8.4 驗證。新增與編輯表單提示既有改裝品牌名稱，保留自由輸入（D19）。改裝品牌釘選僅當次 Session 有效（D20）。不提供「未填改裝品牌」篩選（D21）。Logo 採合法本機靜態素材，缺少或載入失敗時用文字；素材來源與授權待確認。不新增 Logo 上傳管理。
 
 **Pre-orders**：僅 Table View、僅 Active；新增、部分到貨、全部到貨、取消預購、待到貨數量管理；收藏轉換依正式契約。V1.0 無 History、訂單日期、預計到貨日期、店家資料、累計交易歷史，不得假設後端保存這些資訊。
 

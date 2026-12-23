@@ -1,5 +1,7 @@
 """M2.07: search, filters, sorting, paging and the overview on the real database."""
 
+import unicodedata
+
 import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
@@ -69,6 +71,7 @@ def catalogue(_real_app):
                 model_manufacturer_id=makers[n % 3],
                 market_country_id=[*countries, None][(n // 2) % 4],
                 vehicle_category=["road", "race", None][n % 3],
+                tuner=["HKS", "ｈｋｓ", "RWB", None, None][n % 5],
                 scale_denominator=[64, 43, 18, None][(n // 3) % 4],
                 vehicle_year=None if n % 5 == 0 else 1990 + n % 7,
                 tag_ids=[tag for bit, tag in enumerate(tags) if n >> bit & 1],
@@ -81,6 +84,11 @@ def catalogue(_real_app):
         )
     yield {"client": client, "items": items, "countries": countries, "brands": brands, "makers": makers, "tags": tags}
     _real_app[0].state.database.dispose()
+
+
+def loose(name):
+    """Enough for the Latin names used here; test_core_query.py covers the whole rule."""
+    return name and unicodedata.normalize("NFKC", name).casefold()
 
 
 def matches(item, query) -> bool:
@@ -109,6 +117,8 @@ def matches(item, query) -> bool:
     if (scales or unknown) and not (
         item["scale_denominator"] in scales or (unknown and item["scale_denominator"] is None)
     ):
+        return False
+    if (tuners := query.get("tuner")) and loose(item["tuner"]) not in map(loose, tuners):
         return False
     if tags := query.get("tag_id"):
         linked = {tag["id"] for tag in item["tags"]}
@@ -153,6 +163,7 @@ def test_any_combination_of_filters_matches_a_second_implementation(catalogue, d
         "scale_denominator": data.draw(subsets([64, 43, 18])),
         "scale_unknown": data.draw(st.booleans()),
         "vehicle_category": data.draw(subsets(["road", "race"])),
+        "tuner": data.draw(subsets(["hks", "RWB", "unused"])),
         "tag_id": data.draw(subsets(catalogue["tags"])),
         "tag_mode": data.draw(st.sampled_from(["any", "all"])),
     }

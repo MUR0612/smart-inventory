@@ -1,6 +1,7 @@
 """Collection items: reading, create, edit, delete, state changes, and what counts as a duplicate."""
 
-from collections.abc import Callable, Collection
+from collections import Counter
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -72,9 +73,46 @@ class CollectionService:
             ids, total = search.find(connection, query, (page - 1) * page_size, page_size)
             return [present(row) for row in repository.details(connection, ids)], total
 
-    def overview(self) -> dict[str, int]:
+    def overview(self, include_distributions: bool = False) -> dict[str, Any]:
         with self._database.read() as connection:
-            return search.totals(connection)
+            numbers: dict[str, Any] = search.totals(connection)
+            if include_distributions:
+                numbers["owned_distribution"] = self._distribution(connection)
+            return numbers
+
+    @staticmethod
+    def _distribution(connection: Any) -> dict[str, list[dict[str, Any]]]:
+        """Owned units by brand, manufacturer, scale and brand origin, all summed up from the same rows."""
+        units = search.owned_units(connection)
+        brands = catalog.names(connection, "car_brands")
+        makers = catalog.names(connection, "model_manufacturers")
+        countries = {row["id"]: row for row in catalog.countries(connection)}
+
+        def entry(rows: dict[int, dict[str, Any]], key: int) -> dict[str, Any]:
+            return {"id": key, "name": rows[key]["name"]}
+
+        return {
+            "car_brands": [
+                {**entry(brands, key), "owned_quantity": sum_}
+                for key, sum_ in ranked((row[0], row[3]) for row in units)
+            ],
+            "manufacturers": [
+                {**entry(makers, key), "owned_quantity": sum_}
+                for key, sum_ in ranked((row[1], row[3]) for row in units)
+            ],
+            "scales": [
+                {"scale_denominator": key, "owned_quantity": sum_}
+                for key, sum_ in ranked((row[2], row[3]) for row in units)
+            ],
+            "origin_countries": [
+                {"country": countries.get(key), "owned_quantity": sum_}
+                for key, sum_ in ranked((brands[row[0]]["origin_country_id"], row[3]) for row in units)
+            ],
+        }
+
+    def tuners(self) -> list[dict[str, Any]]:
+        with self._database.read() as connection:
+            return search.tuners(connection)
 
     def item(self, model_id: int) -> dict[str, Any]:
         with self._database.read() as connection:
@@ -234,6 +272,14 @@ class CollectionService:
         if not found:
             raise model_not_found()
         return present(found[0])
+
+
+def ranked(units: Iterable[tuple[int | None, int]]) -> list[tuple[int | None, int]]:
+    """The sum of each key: largest first, equal ones by key, and the unknown one (None) always last."""
+    sums: Counter[int | None] = Counter()
+    for key, number in units:
+        sums[key] += number
+    return sorted(sums.items(), key=lambda item: (item[0] is None, -item[1], item[0]))
 
 
 def present(row: dict[str, Any]) -> dict[str, Any]:

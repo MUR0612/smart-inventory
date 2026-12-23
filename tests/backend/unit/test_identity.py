@@ -32,7 +32,7 @@ def same(**changes) -> bool:
     return identity_key(replace(BASE, **changes)) == identity_key(BASE)
 
 
-@pytest.mark.tc("TC-ID-001", "TC-ID-021")
+@pytest.mark.tc("TC-ID-001", "TC-ID-021", "AC-03-15")
 @pytest.mark.parametrize("name", GOLDEN)
 def test_golden_vectors(name):
     model, text, digest = GOLDEN[name]

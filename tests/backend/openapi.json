@@ -497,6 +497,30 @@
     "title": "CountryList",
     "type": "object"
    },
+   "CountryUnits": {
+    "properties": {
+     "country": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Country"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "owned_quantity": {
+      "title": "Owned Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "country",
+     "owned_quantity"
+    ],
+    "title": "CountryUnits",
+    "type": "object"
+   },
    "CreatedEntries": {
     "properties": {
      "brands": {
@@ -2246,6 +2270,29 @@
     "title": "NameChoice",
     "type": "object"
    },
+   "NamedUnits": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "owned_quantity": {
+      "title": "Owned Quantity",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "owned_quantity"
+    ],
+    "title": "NamedUnits",
+    "type": "object"
+   },
    "NewTargetItem": {
     "additionalProperties": false,
     "description": "The item a transfer creates. It is always customized.",
@@ -2505,10 +2552,14 @@
     "type": "object"
    },
    "Overview": {
+    "description": "owned_distribution is only present when it was asked for.",
     "properties": {
      "item_count": {
       "title": "Item Count",
       "type": "integer"
+     },
+     "owned_distribution": {
+      "$ref": "#/components/schemas/OwnedDistribution"
      },
      "owned_item_count": {
       "title": "Owned Item Count",
@@ -2540,6 +2591,47 @@
      "wishlist_item_count"
     ],
     "title": "Overview",
+    "type": "object"
+   },
+   "OwnedDistribution": {
+    "description": "Owned units by group: largest first, the unknown group last. Each list adds up to owned_quantity_total.",
+    "properties": {
+     "car_brands": {
+      "items": {
+       "$ref": "#/components/schemas/NamedUnits"
+      },
+      "title": "Car Brands",
+      "type": "array"
+     },
+     "manufacturers": {
+      "items": {
+       "$ref": "#/components/schemas/NamedUnits"
+      },
+      "title": "Manufacturers",
+      "type": "array"
+     },
+     "origin_countries": {
+      "items": {
+       "$ref": "#/components/schemas/CountryUnits"
+      },
+      "title": "Origin Countries",
+      "type": "array"
+     },
+     "scales": {
+      "items": {
+       "$ref": "#/components/schemas/ScaleUnits"
+      },
+      "title": "Scales",
+      "type": "array"
+     }
+    },
+    "required": [
+     "car_brands",
+     "manufacturers",
+     "scales",
+     "origin_countries"
+    ],
+    "title": "OwnedDistribution",
     "type": "object"
    },
    "Pagination": {
@@ -2996,6 +3088,31 @@
     "title": "RowChoice",
     "type": "object"
    },
+   "ScaleUnits": {
+    "properties": {
+     "owned_quantity": {
+      "title": "Owned Quantity",
+      "type": "integer"
+     },
+     "scale_denominator": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scale Denominator"
+     }
+    },
+    "required": [
+     "scale_denominator",
+     "owned_quantity"
+    ],
+    "title": "ScaleUnits",
+    "type": "object"
+   },
    "Sheet": {
     "properties": {
      "first_rows": {
@@ -3073,6 +3190,45 @@
      }
     },
     "title": "StatePatch",
+    "type": "object"
+   },
+   "TunerList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TunerName"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "TunerList",
+    "type": "object"
+   },
+   "TunerName": {
+    "properties": {
+     "model_count": {
+      "title": "Model Count",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "model_count"
+    ],
+    "title": "TunerName",
     "type": "object"
    },
    "Version": {
@@ -3923,6 +4079,20 @@
        },
        "maxItems": 8,
        "title": "Vehicle Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tuner",
+      "required": false,
+      "schema": {
+       "items": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "maxItems": 100,
+       "title": "Tuner",
        "type": "array"
       }
      },
@@ -5419,6 +5589,20 @@
        },
        "maxItems": 8,
        "title": "Vehicle Category",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "tuner",
+      "required": false,
+      "schema": {
+       "items": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "maxItems": 100,
+       "title": "Tuner",
        "type": "array"
       }
      },
@@ -7248,6 +7432,20 @@
    "get": {
     "description": "Distinct items and summed units, read in one consistent view.",
     "operationId": "overview",
+    "parameters": [
+     {
+      "description": "Also send owned_distribution.",
+      "in": "query",
+      "name": "include_distributions",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Also send owned_distribution.",
+       "title": "Include Distributions",
+       "type": "boolean"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -7883,6 +8081,78 @@
     "summary": "Edit Tag",
     "tags": [
      "tags"
+    ]
+   }
+  },
+  "/api/v1/tuners": {
+   "get": {
+    "description": "Every tuning brand name in use, with its number of items. The names fit the tuner filter of GET /models.",
+    "operationId": "list_tuners",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TunerList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "List Tuners",
+    "tags": [
+     "tuners"
     ]
    }
   }

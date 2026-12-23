@@ -31,6 +31,7 @@ def _mutations(request: Request) -> MutationService:
 
 Mutations = Annotated[MutationService, Depends(_mutations)]
 _CHANGE = "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+tuners = APIRouter(prefix="/tuners", tags=["tuners"], dependencies=[Ready])
 
 
 def search_query(params: schemas.ItemQuery) -> SearchQuery:
@@ -44,6 +45,7 @@ def search_query(params: schemas.ItemQuery) -> SearchQuery:
         scales=tuple(params.scale_denominator),
         scale_unknown=params.scale_unknown,
         categories=tuple(params.vehicle_category),
+        tuners=tuple(params.tuner),
         tag_ids=tuple(dict.fromkeys(params.tag_id)),
         all_tags=params.tag_mode == "all",
         sort=params.sort,
@@ -62,6 +64,13 @@ def list_items(service: Service, params: Annotated[schemas.ItemQuery, Query()]) 
         "items": items,
         "pagination": {"page": params.page, "page_size": size, "total_items": total, "total_pages": pages},
     }
+
+
+@tuners.get("", response_model=schemas.TunerList, responses=errors())
+def list_tuners(service: Service) -> dict[str, Any]:
+    """Every tuning brand name in use, with its number of items. The names fit the tuner filter of GET /models."""
+    found = service.tuners()
+    return {"items": found, "total": len(found)}
 
 
 @router.post(
