@@ -14,7 +14,7 @@
 | DF-01 Design Baseline Freeze | CLOSED / PASS WITH FINDINGS（Product Owner 已接受） |
 | Design Baseline | Frozen；依 D17 以本機 Commit 保存（含本文件的 Commit），未 Push、未 Merge |
 | CA-01 | Contract Alignment CLOSED — PASS WITH FINDINGS（2026-12-23，P3-07）；實作 NOT STARTED / NOT AUTHORIZED |
-| CA-02 | 架構唯讀分析 AUTHORIZED（P3-07）；實作 NOT AUTHORIZED |
+| CA-02 | 架構分析 ACCEPTED（P3-08）；Contract Alignment APPROVED / DOCUMENTED（P3-09）；實作 NOT STARTED / NOT AUTHORIZED |
 | Phase 3 Development Plan | NOT STARTED |
 | Frontend Implementation | NOT STARTED / NOT AUTHORIZED |
 
@@ -104,11 +104,20 @@ PASS WITH FINDINGS 僅適用於設計原型。結案不代表 DESIGN_BRIEF 原�
 
 其餘 Findings 去向不變。
 
+### CA-02 契約處理方向（2026-12-23）
+
+| Finding | 狀態 | 契約處理與尚缺 |
+|---|---|---|
+| B01-F02 | CONTRACT ADDRESSED | EXT-01：API_SPEC AMD-09、DATA_MODEL「Cover images」；後端與前端未實作 |
+| B01-F05 | CONTRACT ADDRESSED | 載入失敗時提供更換及移除（DESIGN_BRIEF「CA-02 封面照片契約」、AC-01-17）；原型未改，前端未實作 |
+
+兩項都沒有修復或驗證。其餘 Findings 去向不變。
+
 ## 5. 已核准、待工程契約的產品需求
 
 只記錄需求與缺口；不決定儲存架構、資料表、API 路徑、參數格式或 Migration。
 
-**EXT-01 — Cover Image Management（D4）**：單張封面照片；上傳、讀取、更換、移除；安全驗證與持久化；備份還原一致性；圖片失敗替代呈現。缺口：REQUIREMENTS 排除照片管理；後端沒有圖片功能。
+**EXT-01 — Cover Image Management（D4）**：單張封面照片；上傳、讀取、更換、移除；安全驗證與持久化；備份還原一致性；圖片失敗替代呈現。缺口：REQUIREMENTS 排除照片管理；後端沒有圖片功能。CA-02：Contract Approved / Not Implemented（API_SPEC AMD-09；D23–D27）。
 
 **EXT-02 — Collection Statistics（D6）**：以實體持有數量統計已核准的收藏分布（原型示範：真車品牌、模型製造商、比例、品牌來源國），排除非持有數量，語意與 Overview 一致。缺口：`GET /overview` 只有總量，沒有分布。CA-01：Contract Approved / Not Implemented（API_SPEC AMD-07）。
 
@@ -116,9 +125,9 @@ PASS WITH FINDINGS 僅適用於設計原型。結案不代表 DESIGN_BRIEF 原�
 
 **其他待對齊文字**（CA-01）：REQUIREMENTS 的 UI-01（presentation home）與 NFR-08（automotive archive）仍是舊設計方向，與 D5、D15 及 DESIGN_BRIEF 的 Phase 3 基線不一致；正式術語表與工程規格尚未採用 D14 名稱。
 
-CA-01 已於 2026-12-23 對齊上述 UI-01、NFR-08 與介面術語；封面照片仍屬 CA-02。
+CA-01 已於 2026-12-23 對齊上述 UI-01、NFR-08 與介面術語；封面照片仍屬 CA-02（同日已對齊，P3-09）。
 
-### 後續分批（D16；下表範圍照原裁定，CA-01 現況見第 1 節）
+### 後續分批（D16；下表範圍照原裁定，CA-01、CA-02 現況見第 1 節）
 
 | 批次 | 範圍 | 對應 Findings |
 |---|---|---|
@@ -137,6 +146,7 @@ D15 對 ADR-068 僅部分取代，範圍見 DECISIONS。
 - 真實資料前：重做 Git 交付範圍外的真實資料排除檢查（ACC-01 B-2）。
 - 還原或切換資料庫後，重新載入所有 DCMS 頁面。前端清除狀態或重新載入提示不構成 A1 的後端修復。
 - 對外發布前：ACC-01 B-3 其餘部分（application image、作業系統套件）。
+- 封面照片也是真實收藏資料，適用上述全部限制。
 - Phase 3 只用合成資料。真實資料導入未授權；對外發布未授權。
 
 ## 7. 停止點

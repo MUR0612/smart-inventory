@@ -1,5 +1,5 @@
 # DCMS V1.0 — Data model
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation; detailed DDL review remains a Phase 2 prerequisite. Seven business tables plus migration table.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation; detailed DDL review remains a Phase 2 prerequisite. Seven business tables plus migration table are implemented (schema version 2). An eighth business table, model_covers, is approved and **not implemented** (CA-02, DECISIONS D27): see the section Cover images.
  
 ## Schema
 MySQL 8.4, InnoDB, utf8mb4, UTC DATETIME(6), strict mode. All FK types match parent signedness. 
@@ -41,7 +41,7 @@ MySQL 8.4, InnoDB, utf8mb4, UTC DATETIME(6), strict mode. All FK types match par
 | revision | BIGINT UNSIGNED DEFAULT 1 NOT NULL | aggregate version |
 | created_at, updated_at | DATETIME(6) NOT NULL | system |
 
-Blank optional text = NULL, required nonblank. Validate normalized/display lengths. Booleans 0/1; counts integer 0–4294967295, prevent overflow; scale positive (1–65535), NULL unknown. Years four digits if present (1000–9999 proposal). Enum proposal: road, tuned, race, police, emergency, commercial, concept, other; unknown NULL. Historical country of brand founding, not current parent company; market independent. Unknown origin is NULL, never fabricated (B-03). Optional tuner field, not eighth table.
+Blank optional text = NULL, required nonblank. Validate normalized/display lengths. Booleans 0/1; counts integer 0–4294967295, prevent overflow; scale positive (1–65535), NULL unknown. Years four digits if present (1000–9999 proposal). Enum proposal: road, tuned, race, police, emergency, commercial, concept, other; unknown NULL. Historical country of brand founding, not current parent company; market independent. Unknown origin is NULL, never fabricated (B-03). Tuner is an optional field, not a table of its own.
 
 ## Integrity
 One collection row per model created atomically. Cascades model→state/links and tag→links (increment affected model revisions atomically). Restrict deletion of referenced countries/brands/makers. Unique normalized names for brands/makers/tags: binary-safe equality with bounded index and Unicode cases tested on MySQL. Index foreign fields, category, scale, product code, timestamp, state filters; verify query plans. System initialization only necessary ISO countries, no sample brands/models/tags. Synthetic seed in test environment only.
@@ -67,5 +67,36 @@ The lock order is countries → brands → manufacturers → tags → models →
 
 Potential duplicates share the maker and customization flag. They have the same nonblank loose product code, or the same brand and loose model name with every other identity field equal or unknown on at least one side. Loose text retains letters and digits after identity normalization. Recheck current matching IDs under the maker lock and require all to have been confirmed; an exact duplicate stays blocked. CP-8 strips one leading race-number # then trims again; a lone # becomes null and the normalization runs once.
 
+## Cover images (CA-02) — APPROVED / NOT IMPLEMENTED
+Decisions D23–D27, P3-08, P3-09. No SQL or migration file exists yet. A model item has at most one cover; it belongs to the item, not to a unit.
+
+| model_covers column | Type | Rule |
+|---|---|---|
+| model_id | BIGINT UNSIGNED NOT NULL | PK; FK to diecast_models.id, ON DELETE CASCADE, ON UPDATE RESTRICT |
+| content | MEDIUMBLOB NOT NULL | the re-encoded JPEG, 1 to 524288 bytes (CHECK) |
+| digest | BINARY(32) NOT NULL | SHA-256 of exactly the bytes in content |
+| width, height | SMALLINT UNSIGNED NOT NULL | pixels of the stored image, 1 to 1280 each (CHECK) |
+| created_at | DATETIME(6) NOT NULL | UTC time at which this content was stored; a replacement sets it again |
+
+- No cover means no row. Original file, file name, path and metadata are never stored. Content is not shared or deduplicated between items.
+- Image bytes stay out of diecast_models. List, detail, statistics, filter and exchange queries read at most digest, width and height, never content.
+- **Migration 003** creates the table and raises the schema version from 2 to 3. It adds an empty table and needs no backfill; items without a row have no cover. The application account gets DML on model_covers in addition to its present rights. Compatibility with schema 2 backups and volumes: [BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md) §7.
+- Identity v1, its SHA-256 key and duplicate detection do not use the cover.
+
+**Transactions.** Upload, replacement and removal each run in one transaction: lock the model row, check expected_revision under the lock, write or delete the cover row, advance revision and updated_at, commit. The cover row comes last in the lock order: countries → brands → manufacturers → tags → models → collection state → tag links → model covers. Validation and re-encoding finish before the transaction starts. A failed transaction leaves the former cover. If the new stored bytes equal the current ones, revision and updated_at stay; the revision check still applies. An unknown commit outcome follows the existing contract, without automatic retry.
+
+| Operation | Cover |
+|---|---|
+| Create item | none; can be uploaded afterwards |
+| Replace; remove | atomic |
+| Delete item | removed by the FK cascade |
+| Owned quantity reaches zero; wishlist change; preorder created, received or cancelled | kept: none of these deletes the item |
+| Import updates an existing item; creates an item | kept; none |
+| Full backup and restore | included |
+| Customization transfer to an existing item | both items keep their own |
+| Customization transfer to a new item | the new item has none; the source keeps its cover, also at quantity zero |
+
+**Merge (D24).** Neither item has a cover: none. Only the target has one: it stays. Only the source has one: it moves to the target. Both have one: the target's stays unless the user chooses the source's; the other is permanently removed. The move happens before the source is deleted, in the merge transaction, so a failed merge loses no cover.
+
 ## Implementation review boundary
-Use VARCHAR + CHECK for vehicle category; validate four-digit years, positive scale, boolean 0/1, nonblank required fields and unsigned bounds. Use binary-safe normalized-name uniqueness. Final DDL, index widths, exact names and EXPLAIN evidence require review. Model manufacturer field naming in this package is model_manufacturer_id; earlier manufacturer_id naming must be reconciled explicitly in DDL/DTO review. Tag deletion must increment affected model revisions. Reject source=target customization/merge; customization target must be customized and total owned quantity conserved. Merge confirmed totals may differ from default sums; treat overrides as explicit correction. No new tables.
+Use VARCHAR + CHECK for vehicle category; validate four-digit years, positive scale, boolean 0/1, nonblank required fields and unsigned bounds. Use binary-safe normalized-name uniqueness. Final DDL, index widths, exact names and EXPLAIN evidence require review. Model manufacturer field naming in this package is model_manufacturer_id; earlier manufacturer_id naming must be reconciled explicitly in DDL/DTO review. Tag deletion must increment affected model revisions. Reject source=target customization/merge; customization target must be customized and total owned quantity conserved. Merge confirmed totals may differ from default sums; treat overrides as explicit correction. No new tables, with one later exception: model_covers (D27).

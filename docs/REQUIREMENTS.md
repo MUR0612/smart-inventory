@@ -1,5 +1,5 @@
 # DCMS V1.0 — Requirements
-Date: 2026-12-22 | DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Includes Phase 1F.5.3 owner-approved reconciliation. Amended 2026-12-23 by CA-01 (DECISIONS P3-05, P3-06): REQ-11, REQ-12, REQ-16, NFR-08, UI-01, Excluded; the additions are approved requirements, not yet implemented.
+Date: 2026-12-22 | DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Includes Phase 1F.5.3 owner-approved reconciliation. Amended 2026-12-23 by CA-01 (DECISIONS P3-05, P3-06): REQ-11, REQ-12, REQ-16, NFR-08, UI-01, Excluded; and by CA-02 (P3-08, P3-09): REQ-21, Excluded. The additions are approved requirements, not yet implemented.
 
 ## Authority
 Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/tests; Claude Design designs visuals. Sources: owner-approved ADR titles, project instructions, Phase 1A reports. ADR-001–143 and approved reconciliation A–E govern this package. Unapproved detailed elaborations remain review items; conflicts must be escalated. No major architecture, data migration or destructive changes without Frank; dependencies follow [Workflow V3.0 §8](AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md#8-依賴資料與安全) (GOV-02). Only synthetic test data.
@@ -26,6 +26,7 @@ Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/t
 | REQ-18 | zh-TW default; en and ja-JP switch without losing operation state; raw user data not translated. |
 | REQ-19 | Configurable data table and non-sensitive local UI preferences; common detail panel, validation, keyboard and focus. |
 | REQ-20 | Settings preferences and system info only; no login/roles; backup/restore CLI. |
+| REQ-21 | At most one optional cover photo per model item (not per physical unit): add, replace, remove. JPEG, PNG or WebP in; stored only as a re-encoded JPEG, without the original, its file name or its metadata. The same cover appears in Collection and Wishlist Garage, side preview, item detail and recent additions, with the placeholder plate when there is none. Merge offers the choice between two covers; customization transfer copies none. Full backup and restore include covers; XLSX, CSV and JSON exchange does not (D4, D23–D27). |
 | NFR-01 | FastAPI modular monolith + MySQL 8.4; React/TS/Vite custom CSS offline build; two-service Compose, no Redis/Nginx/K8s runtime. |
 | NFR-02 | Layered backend, feature frontend; versioned REST; normalized SHA-256 identity; BIGINT ID/revision API strings. |
 | NFR-03 | Atomic mutations, revision checks, fixed lock ordering, rollback; no persistent idempotency key/no blind retry. |
@@ -47,7 +48,7 @@ Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/t
 Interface terms (DECISIONS D14, D22), zh-TW / English / Japanese: 基礎資料 / Catalog / マスタデータ; 匯入與匯出 / Import / Export / インポート／エクスポート. API, module, table and file names are unchanged.
 
 ## Excluded
-Photo management, price/currency/condition, physical collection location (V1.1 evaluation), acquisition date, preorder shop/date/estimated time/batch, per-unit serials, commercial orders/reservations, authentication/roles, external deployment, cloud sync, advanced analytics, external prices/AI (the four owned-unit distributions of REQ-12 are not advanced analytics), scheduled backup, full history, persistent idempotency, permanent aliases. JSON import is not approved. No migration of old collection data.
+Photo management other than the single cover of REQ-21 (multi-photo gallery, per-unit photos, image editor, automatic image search or download, AI recognition, HEIC/HEIF), price/currency/condition, physical collection location (V1.1 evaluation), acquisition date, preorder shop/date/estimated time/batch, per-unit serials, commercial orders/reservations, authentication/roles, external deployment, cloud sync, advanced analytics, external prices/AI (the four owned-unit distributions of REQ-12 are not advanced analytics), scheduled backup, full history, persistent idempotency, permanent aliases. JSON import is not approved. No migration of old collection data.
 
 ## Change control
 Owner approval, ADR update, corresponding schema/API/UI/test matrix updates and migration impact before scope changes. See DECISIONS, DATA_MODEL, API_SPEC, ARCHITECTURE, DATA_EXCHANGE, DESIGN_BRIEF, TEST_PLAN, PROGRESS.

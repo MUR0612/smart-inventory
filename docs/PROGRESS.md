@@ -1,5 +1,5 @@
 # DCMS — Progress and handover
-Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline and the CA-01 contract alignment (below).
+Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline and the CA-01 and CA-02 contract alignment (below).
 
 | Phase | State |
 |---|---|
@@ -11,10 +11,10 @@ Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 compl
 | 1F.4 | Nine Markdown documentation drafts generated and reviewed |
 | 1F.5 | 1F.5.1–.2 review completed; 1F.5.3 A–E approved; 1F.5.4 completed and approved; 1F.5.5 freeze approved and sealed in Git |
 | 2 | **Closed by Frank on 2026-12-23 (ACC-05).** All nine milestones, M2.01 to M2.09, are accepted; Batches 3 and 4 as PASS WITH FINDINGS (ACC-04, ACC-05) |
-| 3 | Product design closed; CA-01 contracts closed; CA-02 analysis authorized; implementation not started (see below). Synthetic data only (ACC-05) |
+| 3 | Product design closed; CA-01 contracts closed; CA-02 contracts approved and documented; implementation not started (see below). Synthetic data only (ACC-05) |
 | 4–6 | Not started; each needs its own authorization |
 
-## Phase 3 — design baseline frozen; CA-01 contracts documented; implementation not started
+## Phase 3 — design baseline frozen; CA-01 and CA-02 contracts documented; implementation not started
 Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) (Phase 3 section),
 [DECISIONS.md](DECISIONS.md) P3-01 to P3-04, [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md) (findings and evidence limits).
 
@@ -23,15 +23,17 @@ Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DES
 | Phase 1 | CLOSED |
 | Phase 2 | CLOSED / ACC-05 PASS WITH FINDINGS |
 | Phase 3 Product Design | CLOSED |
+| Phase 3 Design Baseline | FROZEN |
 | Batch 01 Prototype | CLOSED / PASS WITH FINDINGS |
 | Batch 02 Prototype | CLOSED / PASS WITH FINDINGS |
-| D1–D17 | APPROVED |
+| D1–D27 | APPROVED |
 | DF-01 Design Baseline Freeze | CLOSED / PASS WITH FINDINGS |
 | CA-01 Analysis | COMPLETED |
 | CA-01 Contract Alignment | CLOSED — PASS WITH FINDINGS (P3-05 to P3-07) |
 | CA-01 Implementation | NOT STARTED / NOT AUTHORIZED |
-| CA-02 Architecture Analysis | AUTHORIZED, not started (P3-07) |
-| CA-02 Implementation | NOT AUTHORIZED |
+| CA-02-A Architecture Analysis | ACCEPTED (P3-08) |
+| CA-02 Contract Alignment | APPROVED / DOCUMENTED (P3-09) |
+| CA-02 Implementation | NOT STARTED / NOT AUTHORIZED |
 | Phase 3 Development Plan | NOT STARTED |
 | Frontend Engineering | NOT STARTED / NOT AUTHORIZED |
 | Backend Extensions | NOT STARTED |
@@ -43,7 +45,14 @@ all PLANNED / NOT RUN. Documents only: no code, test, schema or migration change
 `utf8mb4_0900_as_ci` is not verified on MySQL. Accepted as PASS WITH
 FINDINGS (P3-07), which adds the kana rule to D18 and defers the `GET /tuners` threshold and the candidate sort key. Finding directions: [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md).
 
-The design baseline and CA-01 fix no security finding; the conditions before real data and external release under "Phase 2 — closed"
+**CA-02 contract alignment (2026-12-23).** Baseline `ae5750d`. One optional cover photo per item (EXT-01): D23–D27 in
+[DECISIONS.md](DECISIONS.md), [API_SPEC.md](API_SPEC.md) AMD-09, [DATA_MODEL.md](DATA_MODEL.md), [ARCHITECTURE.md](ARCHITECTURE.md),
+backup capacity and older data in [BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md) §7, 26 cases in [TEST_PLAN.md](TEST_PLAN.md),
+all PLANNED / NOT RUN. Documents only: there is no migration 003, no Pillow and no cover route, the schema version is still 2 and
+the backup limit still 2 GiB. Image sizes, memory use and backup growth are estimates until measured. Not committed; waits for the
+owner's review.
+
+The design baseline, CA-01 and CA-02 fix no security finding; the conditions before real data and external release under "Phase 2 — closed"
 still apply, and all DCMS pages must be reloaded after a restore or `switch`. Authorized by D17: one local commit of these four
 documents; no push or merge.
 

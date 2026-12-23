@@ -1,5 +1,5 @@
 # DCMS V1.0 — Claude Design brief
-Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3-01/P3-02; D14–D17: P3-03/P3-04); CA-01 query contracts approved and documented 2026-12-23 (P3-05, P3-06), not implemented; cover image contract (CA-02) not aligned; frontend implementation not authorized. Original V1.0 brief (freeze FREEZE-01, ADR-065–107) is kept below.
+Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3-01/P3-02; D14–D17: P3-03/P3-04); CA-01 query contracts approved and documented 2026-12-23 (P3-05, P3-06), not implemented; cover image contract (CA-02, EXT-01) approved and documented 2026-12-23 (P3-08, P3-09), not implemented; frontend implementation not authorized. Original V1.0 brief (freeze FREEZE-01, ADR-065–107) is kept below.
 
 ## Phase 3 產品設計基線（2026-12-23，DF-01）
 
@@ -7,7 +7,7 @@ Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3
 
 **效力與限制**
 - 產品設計方向以本節為準；與下方「原 V1.0 Design brief」衝突時，依「取代關係」表處理。
-- 本節不是工程契約。CA-01 範圍已對齊 REQUIREMENTS 與 API_SPEC（Contract Approved / Not Implemented）；其餘差距（含封面照片，CA-02）仍待對齊。兩者都不得當作已支援。
+- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC（Contract Approved / Not Implemented）；其餘差距仍待對齊。兩者都不得當作已支援。
 - 核准的是設計原型，不是實作。Frontend Implementation 尚未授權。
 
 ### 取代關係
@@ -19,7 +19,7 @@ Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3
 | ADR-068「首頁採品牌展示風格」：原首頁品牌展示風格，及與核准 Motorsport Overview 不一致的視覺呈現方式（D15） | 收藏概況工作介面 | Partially Superseded |
 | ADR-068 其餘部分：資料頁專業工作介面、仍有效的收藏資訊呈現需求與品牌相關資訊需求、其他未被新裁定取代的內容（D15） | 不變；品牌快速篩選依核准原型配置於 Collection 與 Wishlist | Retained |
 | 下方術語表的 Catalog「分類管理」、Data Exchange「資料交換」（產品介面名稱，D14） | Catalog「基礎資料」、Import / Export「匯入與匯出」；日文「マスタデータ」「インポート／エクスポート」（D22，取代「分類管理」「データ交換」） | Superseded |
-| 「no model photo feature V1.0」 | 單張封面照片（D4） | 產品層面 Superseded；工程契約 Pending Engineering Alignment |
+| 「no model photo feature V1.0」 | 單張封面照片（D4） | Superseded；工程契約 Approved / Not Implemented（EXT-01，API_SPEC AMD-09） |
 | 先提 2–3 個視覺概念（ADR-099） | 依 Product Owner 指定的 Motorsport 方向完成；本紀錄不宣稱曾提出 2–3 個概念 | 歷史紀錄保留 |
 
 ### 產品定位
@@ -97,6 +97,40 @@ Local-first, database-centric collection management application：本機優先�
 5. 確認提交及結果。
 
 策略改變後重新預覽。保留既有工作階段限制、逾時、apply_changes、交易及錯誤契約。
+
+### CA-02 封面照片契約（EXT-01，P3-09，Not Implemented）
+
+視覺設計沿用既有基線。原型的照片行為是模擬，不是 API 證據；與本節不同處以本節為準。
+
+**顯示**
+- Collection Garage、Wishlist Garage、側邊預覽、完整詳情頁與 Overview 近期新增共用同一封面元件與同一來源。
+- 使用既有 4:3 封面區域，完整顯示照片，不裁切車身。Garage 延遲載入。
+- 圖片位址帶內容摘要；伺服器回應的 `cover` 是唯一依據。
+
+| 狀態 | 呈現 |
+|---|---|
+| 沒有封面 | 既有收藏銘牌 |
+| 載入中 | 版面保持穩定 |
+| 損毀或載入失敗 | 收藏銘牌與失敗提示；提供更換及移除。單張失敗不阻斷列表 |
+| 上傳中 | 顯示進行中，不可重複送出 |
+| 格式不支援、超過大小、內容無效 | 各自說明原因；原封面不變。HEIC／HEIF 提示先轉成 JPEG、PNG 或 WebP |
+
+**上傳、更換與移除**
+- 說明照片會縮小並重新壓縮，系統不保存原始檔（D23）。
+- 建立品項與上傳封面是兩步。品項已建立但照片上傳失敗時，明確告知品項已儲存，提供重試照片，不重送建立品項請求。
+- 移除須確認，並說明只移除照片，不刪除品項。刪除品項的確認須提示封面一併刪除。
+- 版本衝突：重新讀取目前資料，保留必要操作內容，等待使用者再次確認。
+- 寫入結果未知：先讀取目前狀態，不自動重送。
+
+**合併（D24）**
+- 預覽並列雙方封面。兩者都有時預設保留目標封面，可改選來源封面；明確提示未選的照片將永久移除。
+- 改變選擇後重新預覽，才能提交。
+
+**自行改裝轉移（D25）**：既有目標保留原封面；新品項沒有封面，不複製來源封面。
+
+**匯出頁**顯示：「一般資料匯出不包含封面照片；如需完整保存收藏資料與照片，請使用系統備份。」
+
+不提供多照片 Gallery、圖片編輯器、雲端服務或 AI 圖片功能。
 
 ### 互動與安全原則
 

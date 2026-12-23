@@ -1,5 +1,5 @@
 # DCMS V1.0 — Data exchange and recovery
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation (D); parser guardrail numbers, exact portable format and CLI transport remain review items.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation (D); parser guardrail numbers, exact portable format and CLI transport remain review items. Section Cover images added 2026-12-23 (CA-02): approved, not implemented.
 
 ## Import
 Only XLSX (openpyxl) and CSV (standard library). 20 MiB upload bytes / 10,000 data rows inclusive maximum. Reject unsupported legacy XLS, macro-enabled files, JSON, archives disguised as XLSX; validate actual format. Stream and bound byte counts even if Content-Length lies; cap decompressed archive size/entries/cell dimensions before processing (review exact limits); reject malicious ZIP paths/references or encrypted files, formula cells not executed/rejected in mapped data. CSV parse with bounded rows/cells, explicit encoding (UTF-8/BOM; additional encodings require confirmed rule). Map headers manually if not official. Preserve product_code/race_number as strings; Excel numeric cells may have irrecoverably lost leading zeros, warn and require correction/confirmation, do not invent zeros. Scale "1:64"/64 → 64, integer positive only; blank unknown. Explicit recognized boolean and numeric formats, four-digit years; reject ambiguous values instead of guessing. 
@@ -35,3 +35,16 @@ Prove create-backup→restore→compare, reject corrupt/unsupported/traversal pa
 
 ## Approved lifecycle and remaining engineering detail
 Incomplete identity requires manual resolution; preview the effective final identity and all changes before commit. Unknown origin may be NULL with explicit confirmation (B-03 supersedes mandatory origin); no guessed classification. Blank preserves existing values; explicit zero/false are valid. A session cannot commit twice; serialize commit/cancel, reject expired/restarted sessions, and clean private temporary files. On uncertain commit outcome refresh data, do not retry automatically. Exact session state transitions, crash handling, parser caps, version marker and reversible CSV escaping require reviewed implementation proposal. Restore maintenance must cover all writers, including CLI/import; retain original DB, verify readiness and the way back before releasing maintenance. No web restore.
+
+## Cover images (CA-02) — APPROVED / NOT IMPLEMENTED
+Data exchange and full backup differ (DECISIONS D27, P3-09):
+
+| | XLSX, CSV, JSON (portable format v1) | CLI backup and restore |
+|---|---|---|
+| Cover images | not included: no content, no URL, no reference | included with the item data |
+| Format | unchanged, 25 fields | package format version 1, unchanged |
+
+- Import gives a new item no cover and keeps the cover of an existing item. Import, duplicate detection and transactions are otherwise unchanged.
+- The export page states: 「一般資料匯出不包含封面照片；如需完整保存收藏資料與照片，請使用系統備份。」 (with English and Japanese equivalents).
+- A backup package is not encrypted and will contain the photos. Photos are real collection data: all conditions before real data apply to them.
+- Capacity, older backups and older volumes: [BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md) §7.

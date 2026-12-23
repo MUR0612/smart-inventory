@@ -313,3 +313,36 @@ Owner approval records that supplement the ADRs; no new ADR number is assigned. 
 | ADR-071（本機保存非敏感介面偏好） | Retained；D20 限定改裝品牌文字不持久化 |
 | ADR-081、ADR-082、ADR-090 | Retained；081、090 的介面術語依 D14、D22 |
 | ADR-012、ADR-013、ADR-110、ADR-117 | Retained：改裝品牌與自行改裝獨立；Identity v1 不變 |
+
+## Phase 3 — CA-02 契約核准（2026-12-23）
+
+Owner approval records that supplement the ADRs; no new ADR number is assigned. 歷史 ADR 與 D1–D22 原文不改。
+
+- P3-08: Frank accepted the CA-02-A architecture analysis and approved D23–D27 below. Order CA-02-B authorizes changes to eleven documents only: REQUIREMENTS.md, DATA_MODEL.md, API_SPEC.md, ARCHITECTURE.md, DATA_EXCHANGE.md, contracts/BATCH3_CONTRACT.md, DESIGN_BRIEF.md, TEST_PLAN.md, DECISIONS.md, PHASE_3_DESIGN_CLOSEOUT.md and PROGRESS.md. Not authorized: code, tests, OpenAPI snapshot, SQL or migration files, dependency files, Dockerfile, Compose, README, Docker or database operations, Git writes, the Phase 3 Development Plan, implementation, real data.
+- P3-09: The contract of EXT-01 is approved ([API_SPEC.md](API_SPEC.md) AMD-09, [DATA_MODEL.md](DATA_MODEL.md), [ARCHITECTURE.md](ARCHITECTURE.md), [BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md) §7), with three supplementary requirements by Yeji: (1) backup capacity: 12 GiB for the uncompressed SQL dump in every affected step, with disk space checks and safe clean-up; (2) image cache: digest as ETag with `private, no-cache` and revalidation, instead of the one-year immutable cache of CA-02-A; (3) decoding resources: bounded body, pixels, parallel decoding and waiting uploads. Pillow is approved as the engineering direction. **Nothing is implemented or verified.** Migration 003, schema version 3, the account rights and the compatibility with older data are APPROVED / NOT IMPLEMENTED; creating or running a migration needs its own authorization.
+
+| ID | 項目 | 裁定 |
+|---|---|---|
+| D23 | Cover Image Quality | 每個品項最多一張選用封面。只保存重新編碼的圖片，不保存原始照片：sRGB JPEG，長邊最多 1280 px，維持比例、不放大，最多 512 KiB；套用 EXIF 方向後移除原始 Metadata（含 GPS）。不另建縮圖系統，除非量測證明需要。JPEG 品質與壓縮方式於實作決定 |
+| D24 | Merge Cover Selection | 皆無：無封面。只有目標有：保留。只有來源有：移至目標。皆有：預設保留目標，可改選來源；未選照片隨合併交易永久移除，確認畫面須明確提示。選擇納入預覽與確認碼，改變選擇後不得沿用舊確認碼 |
+| D25 | Customization Transfer | 轉移至既有品項：雙方各自保留。轉移至新品項：無封面，不複製來源封面。來源數量降至零不刪除其封面 |
+| D26 | Supported Image Formats | JPEG、PNG、WebP，僅靜態。HEIC／HEIF 延後，不為其引入解碼依賴；SVG、其他主動內容及未核准格式不支援 |
+| D27 | Cover Image Storage | MySQL 獨立業務資料表 model_covers（第八張），預定 Migration 003，Schema Version 2 → 3。不新增 Docker Volume、圖片服務或 Object Storage；不改變 Identity v1、Duplicate Detection 或 Portable v1 |
+
+**與既有決策的關係**
+
+| 既有決策 | 關係 |
+|---|---|
+| ADR-025（七張業務表與一張系統遷移表）、1F.5.3 B-01–03 的表數 | Partially Superseded：業務資料表由七張增為八張（D27）；其餘 Retained |
+| ADR-108（V1.0 MVP 功能範圍）、REQUIREMENTS「Excluded: Photo management」 | Partially Superseded：納入單張封面（D4、D23）；其他照片管理仍排除 |
+| D4 的「Pending Engineering Alignment（EXT-01）」 | 契約已對齊（P3-09）；未實作 |
+| ADR-116（Schema 型別及約束）、ADR-120（固定鎖定順序）、ADR-126（版本化 Migration） | Extended：新表、鎖順序最後一項、Migration 003 |
+| ADR-037、ADR-042、ADR-119（REST API 與錯誤契約） | Extended：AMD-09 |
+| ADR-039（人工確認的品項合併）、ADR-086（影響預覽與人工確認） | Extended：封面選擇（D24） |
+| ADR-032（自行改裝品項轉移）、ADR-033（零數量保留） | Retained；封面規則依 D25 |
+| ADR-051、ADR-052、ACC-03（備份套件、隔離還原、Volume 切換） | Retained；內容加入封面，dump 上限由 2 GiB 改為 12 GiB |
+| ADR-055、ADR-062（CLI 備份與還原） | Retained |
+| ADR-045、ADR-050、ADR-061（匯入、匯出、交換格式） | Retained：不含封面 |
+| ADR-008、ADR-028、ADR-029、ADR-110、ADR-117（識別與重複比對） | Retained：封面不參與 |
+| ADR-005、ADR-124、ADR-125（本機存取、雙服務架構、安全防護） | Retained |
+| D10、ACC-05 及其 Findings | 不變；本次沒有修復任何安全 Finding |

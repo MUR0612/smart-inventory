@@ -1,5 +1,5 @@
 # DCMS V1.0 — Architecture and engineering
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Phase 1F.5.3 reconciled; synchronized in Phase 1F.5.4. No implementation or new dependencies installed by this package.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Phase 1F.5.3 reconciled; synchronized in Phase 1F.5.4. No implementation or new dependencies installed by this package. Section Cover images added 2026-12-23 (CA-02): approved, not implemented.
 
 ## Runtime
 Client browser → 127.0.0.1 host port → FastAPI app container: REST /api/v1 and compiled React static resources → internal MySQL 8.4 service/volume. Two long-lived services app + db. No Redis, Nginx, Kubernetes or separate order services. Fresh DCMS database/volume and fresh secrets, do not attach legacy data. Proposed Compose project dcms, host 127.0.0.1:8080→app:8000, DB 3306 internal, named volume dcms_mysql_data (actual Compose-prefixed name verify). Host port/name review. Container may listen 0.0.0.0 internally; never publish DB. No production LAN override in MVP. Build frontend with Vite in Docker build stage, serve output locally, no Node runtime service, no CDN. SPA fallback excludes API/assets; missing API must not return HTML.
@@ -31,3 +31,16 @@ Phase 2 incremental core: scaffold/migrations/security, catalogs/models/identity
 
 ## Approved reconciliation boundaries
 Maintain two runtime services and local-only access. Use fixed global lock order and ascending model IDs; Claude Code must submit complete catalog/FK/aggregate lock graph before relevant implementation. Restore maintenance excludes writes until validated switch or resume; recovery state is the selected volume (DCMS_DB_VOLUME) and read_only persisted in each volume, with no journal (ACC-03). Host/Origin policy must reject cross-site writes, including multipart; exact missing/null Origin and trusted local CLI rules require review before runtime implementation. Build context allowlist includes required build inputs; final image includes only necessary runtime files. Dependencies follow Workflow V3.0 §8 (GOV-02); a new architecture component still needs approval.
+
+## Cover images (CA-02) — APPROVED / NOT IMPLEMENTED
+DECISIONS D23–D27, P3-08, P3-09. Data: [DATA_MODEL.md](DATA_MODEL.md); routes: [API_SPEC.md](API_SPEC.md) AMD-09; recovery: [BATCH3_CONTRACT.md](contracts/BATCH3_CONTRACT.md) §7.
+
+**Storage.** Covers are BLOBs in the MySQL table model_covers. The cover therefore commits together with the item's revision, merge and deletion, and the one database volume remains the whole state of the application for backup, restore and switch. No new volume, service, object store, cache server or writable application folder. Images are served by the API, not by the static file handler.
+
+**Processing.** Bounded read of the body → format from the content → pixel limit → decode → orientation, sRGB, scaling → JPEG of at most 512 KiB → only then the database transaction. JPEG quality and method are chosen at implementation. There is no separate thumbnail unless measurements show the need.
+
+**Resources.** Initial limits: 20 MiB received, 50,000,000 pixels, one image decoded at a time. The number of uploads held in memory while waiting is bounded as well; more are refused, not queued without limit. No row lock is held during decoding. The mechanism belongs to the Development Plan and the implementation. The real memory use of decoding, colour conversion and encoding is **not measured**; the limits are to be verified against it.
+
+**Dependency.** Pillow is approved as the direction for image processing. The implementation pins version and hashes, includes it in the existing dependency scan, verifies the Docker build and its native decoders (only JPEG, PNG and WebP are enabled for input), and handles decompression bombs, truncated files, forged formats and invalid content. Nothing is installed yet. No HEIC decoder.
+
+**Security boundary.** Localhost only; Host and Origin checks, CSP with `img-src 'self'` and all security headers stay as they are. BodyPolicy gains one narrow exception: the three image types, up to 20 MiB, for `PUT /api/v1/models/{id}/cover` only. No external image source, no file path under user control, no original file name received or stored, no image content in logs.

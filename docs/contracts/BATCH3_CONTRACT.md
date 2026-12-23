@@ -5,6 +5,9 @@ review; it is not a prior approval of any item. Baseline `b470c7c`. It settles t
 leaves open (parser caps, portable format, CSV escaping, session states, CLI shape). Field-level shapes:
 `backend/app/api/v1/exchange_schemas.py` and `tests/backend/openapi.json`. No schema change and no migration.
 
+Sections 1 to 6 describe Batch 3 as accepted (ACC-04). Section 7 (2026-12-23, CA-02) is a later contract that is **not
+implemented** and no part of that acceptance.
+
 ## 1. Routes
 
 | Route | Notes |
@@ -133,3 +136,41 @@ writable by the user who runs it.
 - All volumes have the passwords of the settings file. After changing passwords by hand, a volume left earlier still has
   the old ones, so switching to it fails and says how to go back. A leaked password stays valid in it.
 - Someone who works as MySQL root by hand is not stopped by a closed volume.
+
+## 7. Cover images (CA-02) — APPROVED / NOT IMPLEMENTED
+
+DECISIONS D27, P3-08, P3-09. This is a required part of EXT-01, not work for after the photo feature. The program still
+has the limits of the accepted version: `MAX_DUMP_BYTES` is 2 GiB, checked when a finished package is opened again.
+
+**Unchanged**: the CLI, package format version 1 and its three files, one MySQL volume, restore into a new volume,
+`switch` and `resume`, no web restore. `model_covers` is part of the same consistent dump as the items. A package is not
+encrypted and then contains the photos.
+
+**Capacity**
+
+- The approved new limit is **12 GiB for the uncompressed `dump.sql`**. It is not a limit of the ZIP file or of the MySQL
+  volume, and no claim that it is enough for every future collection.
+- It applies to every step alike: dump, packaging (ZIP entries above 4 GiB included), package validation, unpacking,
+  the safety backup before a restore, reading and checksums as a stream, and any other size or time limit on the way.
+- No step holds a whole dump in memory.
+- Free disk space is checked before the work, for the dump, the package, temporary copies and the new volume.
+- The limit is checked before packaging. Too large or too little space is a clear error that says what to do.
+- A failure leaves nothing that looks like a valid backup. The program removes only incomplete files of its own run, never
+  an existing backup, and the database in use stays as it is.
+- If the safety backup cannot be made, the restore stops before the new volume is created, and `resume` continues with
+  the current data.
+
+**Older and newer packages**
+
+- A schema 2 package can be restored; the migration then raises it to schema 3. Its items have no cover.
+- A program that expects schema 2 refuses a schema 3 package.
+- After loading, image bytes and digests are compared with each other and with the package. A difference fails the
+  restore; the data in use is not touched.
+
+**Older volumes.** A volume left before the upgrade still has schema 2, and an application that expects schema 3 does not
+become ready on it. It must go through the regular migration and then `resume`. The exact commands are added to the
+README after they are implemented and verified.
+
+**To be measured, not known yet**: average size of a stored JPEG, growth by hexadecimal dump, ZIP compression, growth of
+the MySQL binary log, duration of backup and restore, peak disk and memory use. The figures in the CA-02-A analysis are
+estimates.
