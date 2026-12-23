@@ -667,3 +667,66 @@ Approved by Frank in DCMS-B1-GOVERNANCE-CLOSEOUT-01. It changes how results are 
 - Keep E-01/E-02 thresholds and calculate coverage with coverage.py lines and branches combined. List critical behavior and unverified scope by risk. Where applicable, cover migration failure/recovery, transaction integrity, concurrency and locks, identity and duplicates, revision conflicts, database privileges, security boundaries and data exclusion, error handling and uncertain commit outcomes.
 - Apply E-03 using the risk tiers in Workflow V3.0 §5.3. [Batch 1](archive/contracts/BATCH1_TRACEABILITY.md) and [Batch 2](archive/contracts/BATCH2_TRACEABILITY.md) retain their accepted evidence and limits. [Batch 3](contracts/BATCH3_TRACEABILITY.md) was accepted with ACC-04.
 - A status never changes because a rule changed: PARTIAL and NOT RUN stay until evidence exists.
+
+## CA-01 supplementary acceptance (2026-12-23)
+Approved with CA-01 (DECISIONS P3-05, P3-06; [API_SPEC.md](API_SPEC.md) AMD-07, AMD-08). These cases are in addition to the 338 planning cases, which are unchanged. **All are PLANNED / NOT RUN**; nothing they describe is implemented. Levels: Backend is integration against real MySQL; Frontend needs the real frontend and a real browser; Integration needs both or the recovery program; Performance uses 10,000 synthetic items and the protocol above. Earlier benchmark results are no evidence for these. Synthetic data only.
+
+### EXT-02 collection statistics
+| ID | Level | Scenario / expected outcome | Status |
+|---|---|---|---|
+| AC-02-1 | Backend | Each of the four distributions adds up to owned_quantity_total | PLANNED / NOT RUN |
+| AC-02-2 | Backend | An item with 3 owned units counts 3, also when preordered or wished for; preorder-only, wishlist-only and zero items add nothing | PLANNED / NOT RUN |
+| AC-02-3 | Backend | Receiving n units raises the matching groups by n; cancelling a preorder changes no distribution | PLANNED / NOT RUN |
+| AC-02-4 | Integration | Unknown scale and unknown origin are listed as null groups and shown correctly in three languages | PLANNED / NOT RUN |
+| AC-02-5 | Backend | An item whose brand origin differs from its market country counts under the origin | PLANNED / NOT RUN |
+| AC-02-6 | Integration | Empty database: zero counts and four empty arrays; the page shows the empty state | PLANNED / NOT RUN |
+| AC-02-7 | Frontend | 503 or a lost connection shows an error with retry, never zero or an empty collection | PLANNED / NOT RUN |
+| AC-02-8 | Frontend | The overview does not read all items or walk GET /models pages to compute statistics | PLANNED / NOT RUN |
+| AC-02-9 | Performance | With 10,000 synthetic items, GET /overview with distributions has p95 of at most 500 ms | PLANNED / NOT RUN |
+| AC-02-10 | Backend | Without the parameter, and with false, the response has exactly the six existing fields, no owned_distribution key, and runs no distribution query | PLANNED / NOT RUN |
+| AC-02-11 | Backend | An item with several tags is counted once | PLANNED / NOT RUN |
+| AC-02-12 | Backend | Different items with equal quantities are all added (two items of 3 give 6) | PLANNED / NOT RUN |
+| AC-02-13 | Backend | With a write committed during the request, totals and distributions of one response agree | PLANNED / NOT RUN |
+| AC-02-14 | Frontend | Loading, empty database, records with nothing owned and error are visibly different | PLANNED / NOT RUN |
+
+### EXT-03 tuning brand filtering
+| ID | Level | Scenario / expected outcome | Status |
+|---|---|---|---|
+| AC-03-1 | Backend | Car brand A with tuning brand B returns only items that match both | PLANNED / NOT RUN |
+| AC-03-2 | Backend | Every candidate name sent back as the only filter gives total_items equal to its model_count | PLANNED / NOT RUN |
+| AC-03-3 | Backend | Case, full/half width (also half-width kana with voiced marks) and hiragana/katakana group together; accents, dakuten and handakuten stay apart; candidates, list and export agree | PLANNED / NOT RUN |
+| AC-03-4 | Backend | With more matches than one page, totals and page count are right and no item is repeated or missing across pages | PLANNED / NOT RUN |
+| AC-03-5 | Integration | For the same data and filters, XLSX, CSV and JSON exports hold the same items in the same order as all list pages | PLANNED / NOT RUN |
+| AC-03-6 | Backend | An item with a tuning brand and is_customized=false is found; the two fields stay independent | PLANNED / NOT RUN |
+| AC-03-7 | Integration | Names with &, %, _, +, Chinese and Japanese characters filter and export correctly | PLANNED / NOT RUN |
+| AC-03-8 | Backend | A blank value returns 422; without the parameter, behaviour is as before for existing clients | PLANNED / NOT RUN |
+| AC-03-9 | Backend | On real MySQL, grouping and filtering agree for every accent and kana case; hiragana and katakana group together (D18, P3-07); other Unicode edges are recorded | PLANNED / NOT RUN |
+| AC-03-10 | Backend | Several tuner values are alternatives, other filters combine by AND, repeated values repeat no item | PLANNED / NOT RUN |
+| AC-03-11 | Backend | 100 values and 100 characters are accepted; 101 of either return 422 | PLANNED / NOT RUN |
+| AC-03-12 | Backend | The representative name is the smallest in binary order; names and list order do not change while the data is unchanged | PLANNED / NOT RUN |
+| AC-03-13 | Backend | scope=all with status or tuner, and an export with page or page_size, return 422 | PLANNED / NOT RUN |
+| AC-03-14 | Backend | A valid unused name gives an empty list and an empty export | PLANNED / NOT RUN |
+| AC-03-15 | Backend | Identity golden vectors, duplicate detection and stored tuner text are unchanged | PLANNED / NOT RUN |
+| AC-03-16 | Integration | After backup and restore of synthetic data, distributions and candidates equal those of the source | PLANNED / NOT RUN |
+| AC-03-17 | Backend | Candidates include items with no units, omit NULL and blank values, and ignore page and filters | PLANNED / NOT RUN |
+| AC-03-18 | Performance | With 10,000 synthetic items, list, search, count and export with tuner meet the approved targets; GET /tuners is measured (no separate target, deferred by P3-07); query plans are checked, also with lost table statistics | PLANNED / NOT RUN |
+
+### Frontend behaviour
+| ID | Level | Scenario / expected outcome | Status |
+|---|---|---|---|
+| AC-UI-1 | Frontend | A change by quick button, dropdown, condition chip or all-brands panel updates the others at once | PLANNED / NOT RUN |
+| AC-UI-2 | Frontend | Switching Table and Garage keeps filters, page, total and items | PLANNED / NOT RUN |
+| AC-UI-3 | Frontend | Changing search, filter, sort or page size on page 3 returns to page 1 | PLANNED / NOT RUN |
+| AC-UI-4 | Frontend | A slower earlier response does not replace the newer result | PLANNED / NOT RUN |
+| AC-UI-5 | Frontend | No matches differs from an empty collection and offers to clear the filters | PLANNED / NOT RUN |
+| AC-UI-6 | Frontend | A missing or broken logo leaves a readable name and an intact layout | PLANNED / NOT RUN |
+| AC-UI-7 | Frontend | Filters work by keyboard, selection is not shown by colour alone, a language switch keeps the conditions | PLANNED / NOT RUN |
+| AC-UI-8 | Frontend | All assets work offline; no external request | PLANNED / NOT RUN |
+| AC-UI-9 | Frontend | Create and edit offer existing tuning brand names and accept free text; a failed candidate request blocks neither (D19) | PLANNED / NOT RUN |
+| AC-UI-10 | Frontend | Tuning brand pins last for the session only; localStorage holds no tuning brand text or other collection field (D20) | PLANNED / NOT RUN |
+| AC-UI-11 | Integration | After a database switch and reload, stale candidates and preferences are handled without errors | PLANNED / NOT RUN |
+| AC-UI-12 | Frontend | The terms of D14 and D22 appear in all three languages | PLANNED / NOT RUN |
+| AC-UI-13 | Frontend | Collection and Wishlist keep separate query state, send status owned and wishlist, and default to 50 per page | PLANNED / NOT RUN |
+| AC-UI-14 | Frontend | A selected candidate that disappears stays clearable; a failed candidate list does not block the item list; Preorders has no tuner quick filter | PLANNED / NOT RUN |
+| AC-UI-15 | Integration | Import follows the five steps of DATA_EXCHANGE; a changed strategy needs a new preview; session limit, expiry, apply_changes and errors behave as contracted | PLANNED / NOT RUN |
+| AC-UI-16 | Frontend | A filtered export from Collection or Wishlist uses that page's filters and shows the reimport warning when the header says false | PLANNED / NOT RUN |

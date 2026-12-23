@@ -13,8 +13,8 @@
 | D1–D17 | APPROVED |
 | DF-01 Design Baseline Freeze | CLOSED / PASS WITH FINDINGS（Product Owner 已接受） |
 | Design Baseline | Frozen；依 D17 以本機 Commit 保存（含本文件的 Commit），未 Push、未 Merge |
-| CA-01 | PLANNED / NOT AUTHORIZED |
-| CA-02 | PLANNED / NOT AUTHORIZED |
+| CA-01 | Contract Alignment CLOSED — PASS WITH FINDINGS（2026-12-23，P3-07）；實作 NOT STARTED / NOT AUTHORIZED |
+| CA-02 | 架構唯讀分析 AUTHORIZED（P3-07）；實作 NOT AUTHORIZED |
 | Phase 3 Development Plan | NOT STARTED |
 | Frontend Implementation | NOT STARTED / NOT AUTHORIZED |
 
@@ -87,19 +87,38 @@ PASS WITH FINDINGS 僅適用於設計原型。結案不代表 DESIGN_BRIEF 原�
 
 未驗證項目不等於已確認的功能缺陷。
 
+### CA-01 契約處理方向（2026-12-23）
+
+上表原文與證據保留。CONTRACT ADDRESSED 只表示契約已有方向，不代表已修復或驗收通過。
+
+| Finding | 狀態 | 契約處理與尚缺 |
+|---|---|---|
+| B01-F04 | CONTRACT ADDRESSED（部分） | 改裝品牌與自行改裝獨立；示範資料與 Test Fixtures 未處理 |
+| B01-F07 | CONTRACT ADDRESSED（部分） | 本機靜態素材與文字替代；素材與授權仍缺 |
+| B01-F12 | CONTRACT ADDRESSED | 品項數由分類清單與 GET /tuners 的 model_count 提供；釘選依 D20 |
+| B02-F01 | CONTRACT ADDRESSED | AMD-08；未實作 |
+| B02-F02 | CONTRACT ADDRESSED | 依 DATA_EXCHANGE 五步驟；前端未實作 |
+| B02-F08 | CONTRACT ADDRESSED | 每頁預設 50；原型未改 |
+| B02-F09 | CONTRACT ADDRESSED | 逾時、上限與 apply_changes 列為前端要求及 AC-UI-15；未實作 |
+| B02-F10 | CONTRACT ADDRESSED | 正式文件術語依 D14、D22；介面未實作 |
+
+其餘 Findings 去向不變。
+
 ## 5. 已核准、待工程契約的產品需求
 
 只記錄需求與缺口；不決定儲存架構、資料表、API 路徑、參數格式或 Migration。
 
 **EXT-01 — Cover Image Management（D4）**：單張封面照片；上傳、讀取、更換、移除；安全驗證與持久化；備份還原一致性；圖片失敗替代呈現。缺口：REQUIREMENTS 排除照片管理；後端沒有圖片功能。
 
-**EXT-02 — Collection Statistics（D6）**：以實體持有數量統計已核准的收藏分布（原型示範：真車品牌、模型製造商、比例、品牌來源國），排除非持有數量，語意與 Overview 一致。缺口：`GET /overview` 只有總量，沒有分布。
+**EXT-02 — Collection Statistics（D6）**：以實體持有數量統計已核准的收藏分布（原型示範：真車品牌、模型製造商、比例、品牌來源國），排除非持有數量，語意與 Overview 一致。缺口：`GET /overview` 只有總量，沒有分布。CA-01：Contract Approved / Not Implemented（API_SPEC AMD-07）。
 
-**EXT-03 — Tuning Brand Filtering（D11）**：改裝品牌篩選、與真車品牌交叉篩選；列表、Garage、分頁、總數與篩選匯出一致。缺口：`GET /models` 與匯出沒有改裝品牌參數；改裝品牌清單來源未定。
+**EXT-03 — Tuning Brand Filtering（D11）**：改裝品牌篩選、與真車品牌交叉篩選；列表、Garage、分頁、總數與篩選匯出一致。缺口：`GET /models` 與匯出沒有改裝品牌參數；改裝品牌清單來源未定。CA-01：Contract Approved / Not Implemented（API_SPEC AMD-08；清單來源為資料庫現有 tuner 值）。
 
 **其他待對齊文字**（CA-01）：REQUIREMENTS 的 UI-01（presentation home）與 NFR-08（automotive archive）仍是舊設計方向，與 D5、D15 及 DESIGN_BRIEF 的 Phase 3 基線不一致；正式術語表與工程規格尚未採用 D14 名稱。
 
-### 後續分批（D16，均 PLANNED / NOT AUTHORIZED）
+CA-01 已於 2026-12-23 對齊上述 UI-01、NFR-08 與介面術語；封面照片仍屬 CA-02。
+
+### 後續分批（D16；下表範圍照原裁定，CA-01 現況見第 1 節）
 
 | 批次 | 範圍 | 對應 Findings |
 |---|---|---|

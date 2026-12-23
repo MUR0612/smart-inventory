@@ -1,7 +1,7 @@
 # DCMS V1.0 — REST API
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section. Amended 2026-12-23 (AMD-07, AMD-08, approved by Frank): **contract approved, not yet implemented**.
 
-Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. Exception (AMD-03): GET /countries, /car-brands, /manufacturers and /tags are complete catalog lists, {items, total}. 
+Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. Exception (AMD-03): GET /countries, /car-brands, /manufacturers and /tags are complete catalog lists, {items, total}; so is GET /tuners (AMD-08, not yet implemented).
 Error envelope: {"error":{"code":"STALE_DATA_VERSION","message":"The item has changed.","details":{"current_revision":"7"}}}. Stable code localizes; no stack trace/SQL/secret in response.
 | HTTP | Proposed codes |
 |---|---|
@@ -24,6 +24,8 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 |---|---|
 | GET /system/live; /system/health; /system/version | process is running (no database check); app/DB/migration health (503 when unavailable); app/API version |
 | GET /overview | distinct and summed owned/preorder counts, wishlist count, useful summary |
+| GET /overview?include_distributions=true | **AMD-07, not yet implemented**: the same six counts plus owned_distribution |
+| GET /tuners | **AMD-08, not yet implemented**: read-only list of tuning brand names in use |
 | GET /models | filter/search/sort/page |
 | POST /models/duplicate-check | candidate fields, optional excluded ID; exact/potential/new, no write |
 | POST /models | validated fields, initial counts/wishlist/notes/tags, potential-confirmation if needed |
@@ -55,6 +57,64 @@ GET /models accepts q, status (all/owned/preorder/wishlist), country_id (origin)
 
 Search compares a trimmed, whitespace-collapsed substring (max 150 characters) with model name and product code, case and accent insensitively. Wildcards are literal. Sort keys are created_at (default descending), updated_at, model_name, brand, manufacturer, vehicle_year, release_year, scale_denominator, product_code, owned_quantity and preorder_quantity. Nulls come last; ties use ID in the sort direction. The default page size is 50, selectable 25/50/100. Totals use identical filters. All includes zero-count models. Export uses the same filters without pagination.
 
+## Approved, not yet implemented (AMD-07, AMD-08)
+The current API and the OpenAPI snapshot do not have these yet: `GET /tuners` does not exist, `GET /models` and `GET /exports` answer 422 to `tuner`, and `GET /overview` returns six counts only.
+
+### Collection distributions (AMD-07)
+`GET /overview?include_distributions=true`. The parameter is an optional boolean. Omitted or false: exactly the current six fields; the key `owned_distribution` is absent (not null) and no distribution query runs. True: the six fields plus `owned_distribution`. Example with synthetic data:
+
+```json
+{
+  "item_count": 37,
+  "owned_quantity_total": 36,
+  "preorder_quantity_total": 4,
+  "owned_item_count": 30,
+  "preorder_item_count": 3,
+  "wishlist_item_count": 6,
+  "owned_distribution": {
+    "car_brands": [{"id": 3, "name": "Honda", "owned_quantity": 36}],
+    "manufacturers": [{"id": 1, "name": "Mini GT", "owned_quantity": 36}],
+    "scales": [{"scale_denominator": 64, "owned_quantity": 35}, {"scale_denominator": null, "owned_quantity": 1}],
+    "origin_countries": [
+      {"country": {"id": 110, "code": "JP", "name": "Japan"}, "owned_quantity": 34},
+      {"country": null, "owned_quantity": 2}
+    ]
+  }
+}
+```
+
+- Every value is SUM(owned_quantity) over items with owned_quantity > 0. An owned item that is also preordered or wished for counts with its owned quantity; preorder quantities and the wishlist flag add nothing. No group has quantity 0.
+- The four dimensions are car brand, model manufacturer, scale and brand origin country (not the market country). Unknown scale and unknown origin stay as a null group.
+- Each dimension adds up to owned_quantity_total. With nothing owned, all four arrays are empty.
+- All groups are returned; the server does not cut to a top N. Order: quantity descending, then ID (scale: denominator) ascending; the null group is always last.
+- Totals and distributions are read in one `Database.read()` snapshot. Joins must not multiply quantities, and SUM(DISTINCT owned_quantity) is not an acceptable repair. No cache, precomputed statistics or new table.
+
+### Tuning brand filter (AMD-08)
+`GET /models` and `GET /exports` accept a repeatable `tuner` parameter.
+- At most 100 values of at most 100 characters each, cleaned and validated with `clean_line()` as on writes, and passed as bound parameters. A value that is blank, also after cleaning, returns 422 VALIDATION_ERROR.
+- Values of this parameter are alternatives (OR); it combines with other filters by AND. Omitted means no tuner filter. A valid name that is not in use gives an empty result. Repeated values do not repeat items.
+- `tuner` is independent of `is_customized`. There is no filter for items without a tuning brand.
+- Items, total_items, total_pages and the export use the same conditions.
+
+**Equality of names** (DECISIONS D18, P3-07): case is ignored; full-width and half-width forms are equal; hiragana and katakana forms are equal; accents and Japanese voiced marks (dakuten, handakuten) stay different. Candidate grouping and filtering use the same rule. The proposed implementation is `utf8mb4_0900_as_ci` in the query only; table and column collations do not change. **Not verified on MySQL.** Every rule above, hiragana against katakana included, and other Unicode edges are to be established by tests on real MySQL. If the collation does not meet the rule, the implementation batch proposes the smallest fix; it does not relax the rule.
+
+`GET /tuners` is read-only and returns, like the catalog lists of AMD-03, the complete list without pagination:
+
+```json
+{"items": [{"name": "HKS", "model_count": 4}, {"name": "Liberty Walk", "model_count": 2}], "total": 2}
+```
+
+- Source: the non-blank tuner values of the whole database, including items with no units. The current page, status and filters do not change it. NULL and blank values are not listed.
+- `model_count` is the number of items in the database, not owned units. `total` is the number of candidate groups. There is no id and no timestamp.
+- `name` is the smallest original string of its group in binary order. Name and list order are stable while the data is unchanged; the sort key is chosen and recorded at implementation (P3-07).
+- Invariant: while the data is unchanged, `GET /models?tuner=<name>` with no other filter returns total_items equal to that candidate's model_count.
+- Different spellings such as `LBWK` and `Liberty Walk` are different candidates; there are no aliases (D19).
+
+Filtering does not change stored tuner text, Identity v1, its SHA-256 key, write normalization, duplicate detection, item and state transactions, customization transfer, portable format v1 or the backup format. Equality for this filter is not identity equality.
+
+### Export with filters
+`scope=filtered` applies all filters and the sort, including `tuner`, takes no page or page_size, and exports every matching item. `scope=all` accepts no filter, including `status` and `tuner` (422, as now). For the same data, the items and their order in XLSX, CSV and JSON equal those of all list pages together. Each request reads its own snapshot, so after a data change an export can differ from a count shown earlier. `X-DCMS-Reimportable` and the exchange limits are unchanged.
+
 ## Reviewed implementation obligations
 All mutations of existing aggregates require expected_revision (decimal string); two-model mutations validate both. Positive quantities, unsigned bounds and rollback enforced server-side. Purchase/preorder clears wishlist by default with optional retain; wishlist conversion uses those endpoints. Preview and explicit confirmation for high-risk actions must bind revisions and chosen quantities/fields; stale requires fresh preview. Exact preview transport, DTOs, catalog INT ID format, query grammar, status/error details and OpenAPI tests must be reviewed before coding the corresponding slice. No automatic retry of uncertain writes. STALE_DATA_VERSION details: current_revision for items, current_updated_at for catalog entries; a tag deletion refused because the linked-item count changed carries current_updated_at and current_model_count.
 
@@ -78,6 +138,10 @@ Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or
 - **AMD-05 (ACC-01 B-5, additive):** `/preorder` accepts `keep_wishlist` like `/purchase`. The reviewed obligations above already give both the default clear with optional retain.
 
 - **AMD-06 (additive):** 409 `CONFIRMATION_MISMATCH`: a merge or customize commit does not match its preview.
+
+- **AMD-07 (CA-01, DECISIONS P3-06; additive):** optional `include_distributions` on `GET /overview`. Approved 2026-12-23, not yet implemented.
+- **AMD-08 (CA-01, DECISIONS P3-06; additive):** `tuner` on `GET /models` and `GET /exports`, and `GET /tuners`, a further exception to the paginated list format. Approved 2026-12-23, not yet implemented.
+- A server without AMD-07 ignores `include_distributions`; one without AMD-08 refuses `tuner`. Release frontend and backend together.
 
 Accepted contract history: [Batch 1](archive/contracts/BATCH1_CONTRACT.md) and [Batch 2](archive/contracts/BATCH2_CONTRACT.md).
 [Data exchange and recovery](DATA_EXCHANGE.md) retains the approved product requirements. [Batch 3](contracts/BATCH3_CONTRACT.md) describes import, export and recovery, accepted on 2026-12-23 (DECISIONS ACC-04).

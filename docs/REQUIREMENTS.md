@@ -1,5 +1,5 @@
 # DCMS V1.0 — Requirements
-Date: 2026-12-22 | DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Includes Phase 1F.5.3 owner-approved reconciliation.
+Date: 2026-12-22 | DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. Includes Phase 1F.5.3 owner-approved reconciliation. Amended 2026-12-23 by CA-01 (DECISIONS P3-05, P3-06): REQ-11, REQ-12, REQ-16, NFR-08, UI-01, Excluded; the additions are approved requirements, not yet implemented.
 
 ## Authority
 Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/tests; Claude Design designs visuals. Sources: owner-approved ADR titles, project instructions, Phase 1A reports. ADR-001–143 and approved reconciliation A–E govern this package. Unapproved detailed elaborations remain review items; conflicts must be escalated. No major architecture, data migration or destructive changes without Frank; dependencies follow [Workflow V3.0 §8](AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md#8-依賴資料與安全) (GOV-02). Only synthetic test data.
@@ -16,12 +16,12 @@ Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/t
 | REQ-08 | Wishlist conversion to owned/preorder clears wishlist by default; optionally retain. Wishlist may coexist with counts. |
 | REQ-09 | Distinct manual quantity correction and custom-model owned-unit transfer; preserve total on transfer. |
 | REQ-10 | Human-confirmed item merge with impact preview and explicit choices, source removed and target retained atomically. |
-| REQ-11 | Search model/vehicle and product code; country, brand, maker, scale, category/status/tag filters; server-side sort/pagination. |
-| REQ-12 | Home overview and fast links. Seven regions: Home, Collection, Preorders, Wishlist, Catalog, Data Exchange, Settings. |
+| REQ-11 | Search model/vehicle and product code; country, brand, maker, scale, category/status/tag filters; server-side sort/pagination. Tuning brand filter, combinable with car brand and the other filters, with candidate names taken from the whole database. |
+| REQ-12 | Collection overview and fast links, with distributions of physically owned units by car brand, model manufacturer, scale and brand origin country. Seven regions: Overview, Collection, Preorders, Wishlist, Catalog, Import / Export, Settings. |
 | REQ-13 | User tags many-to-many; separate brand origin and vehicle market. |
 | REQ-14 | XLSX/CSV import template or mapping, preview/confirm, manual classification mapping; no persistent aliases. |
 | REQ-15 | Skip, Snapshot, Incremental; blanks preserve; explicit zero/false valid; selected batch atomic; invalid rows can be skipped; expire and revalidate preview. |
-| REQ-16 | XLSX/CSV/JSON export full or full filtered set, versioned portable format, XLSX/CSV reimport. |
+| REQ-16 | XLSX/CSV/JSON export full or full filtered set, versioned portable format, XLSX/CSV reimport. A filtered export applies the same filters and sort as the list, including tuning brand, and is not limited to the current page. |
 | REQ-17 | Cross-platform CLI backup/restore, checksums/versioning, pre-restore backup and isolated validation. |
 | REQ-18 | zh-TW default; en and ja-JP switch without losing operation state; raw user data not translated. |
 | REQ-19 | Configurable data table and non-sensitive local UI preferences; common detail panel, validation, keyboard and focus. |
@@ -33,19 +33,21 @@ Frank owns approvals and release; Yeji designs/reviews; Claude Code implements/t
 | NFR-05 | Real MySQL tests, controlled concurrency/fault, traceable test gates and evidence. |
 | NFR-06 | Reproducible capacity/performance benchmarks and module coverage gates. |
 | NFR-07 | WCAG 2.2 AA target, desktop-first responsive, keyboard/focus/contrast/semantics/reduced motion. |
-| NFR-08 | Original premium automotive archive; design review before implementation; CSS custom properties, legal local assets. |
+| NFR-08 | Original DCMS identity, Automotive Workspace — Motorsport; design review before implementation; CSS custom properties, legal local assets. |
 | SEC-01 | Localhost only, DB internal, reject unapproved hosts/origins; local is not authentication against local malware. |
 | SEC-02 | Least privilege separate accounts, fresh secrets outside Git, redacted errors/logs, no credentials in exports. |
 | SEC-03 | Ignore and build context protection, secret scan, synthetic fixtures; real files outside project. |
 | SEC-04 | Safe file parse, 20 MiB/10,000 data rows, formula/archive threats, ephemeral imports. |
 | SEC-05 | Isolated tests and resource ownership checks before cleanup, no generic prune/reset. |
 | SEC-06 | Release gate before importing real data; preserve limits of prior security evidence. |
-| UI-01 | Seven-page design system: presentation home, workspace data, hidden nav, side panel, layered forms. |
+| UI-01 | Seven-page design system: collection overview workspace, workspace data, hidden nav, side panel, layered forms. |
 | UI-02 | Unified loading/empty/error/conflict/confirmation; high-risk preview, protect unsaved changes. |
 | UI-03 | Three languages, accessible behavior and legal offline self-hosted assets/fonts. |
 
+Interface terms (DECISIONS D14, D22), zh-TW / English / Japanese: 基礎資料 / Catalog / マスタデータ; 匯入與匯出 / Import / Export / インポート／エクスポート. API, module, table and file names are unchanged.
+
 ## Excluded
-Photo management, price/currency/condition, physical collection location (V1.1 evaluation), acquisition date, preorder shop/date/estimated time/batch, per-unit serials, commercial orders/reservations, authentication/roles, external deployment, cloud sync, advanced analytics, external prices/AI, scheduled backup, full history, persistent idempotency, permanent aliases. JSON import is not approved. No migration of old collection data.
+Photo management, price/currency/condition, physical collection location (V1.1 evaluation), acquisition date, preorder shop/date/estimated time/batch, per-unit serials, commercial orders/reservations, authentication/roles, external deployment, cloud sync, advanced analytics, external prices/AI (the four owned-unit distributions of REQ-12 are not advanced analytics), scheduled backup, full history, persistent idempotency, permanent aliases. JSON import is not approved. No migration of old collection data.
 
 ## Change control
 Owner approval, ADR update, corresponding schema/API/UI/test matrix updates and migration impact before scope changes. See DECISIONS, DATA_MODEL, API_SPEC, ARCHITECTURE, DATA_EXCHANGE, DESIGN_BRIEF, TEST_PLAN, PROGRESS.

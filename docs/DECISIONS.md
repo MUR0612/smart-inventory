@@ -285,3 +285,31 @@ D4、D6、D11 的產品核准不代表 Schema、API、架構或 Migration 已核
 | D15 | ADR-068 | 部分取代（原文「首頁採品牌展示風格，資料頁採專業工作介面」）。被取代：原首頁品牌展示風格，及與核准 Motorsport Overview 不一致的視覺呈現方式。保留：仍有效的收藏資訊呈現需求與品牌相關資訊需求、資料頁專業工作介面、其他未被新裁定取代的內容。品牌快速篩選依核准原型配置於 Collection 與 Wishlist。本列補充上表 D5 對 ADR-068 的記載 |
 | D16 | Contract Alignment 分批 | CA-01 Core Query & Contract Alignment：EXT-02、EXT-03、查詢／篩選／分頁／總數／匯出一致性、Motorsport 正式需求與介面術語對齊、保留 DATA_EXCHANGE 匯入契約。CA-02 Cover Image Architecture：EXT-01（儲存架構、圖片 API、驗證與安全限制、品項刪除／合併與照片生命週期、備份還原一致性、相容性與 Migration 評估）。兩批完成後再制定 Phase 3 Development Plan。僅核准劃分與方向；CA-01、CA-02 均 PLANNED / NOT AUTHORIZED |
 | D17 | Design Baseline Commit | 授權本次文件對齊、更新 PROGRESS.md、一次本機 Commit。不授權 Push、Merge 或其他 Git 歷史修改 |
+
+## Phase 3 — CA-01 契約核准（2026-12-23）
+
+Owner approval records that supplement the ADRs; no new ADR number is assigned. 歷史 ADR 與 D1–D17 原文不改。
+
+- P3-05: Frank approved the integrated CA-01 proposal (CA-01-A, CA-01-B, CA-01-C) and D18–D22 below. Order CA-01-D authorizes changes to seven documents only: API_SPEC.md, REQUIREMENTS.md, DECISIONS.md, DESIGN_BRIEF.md, TEST_PLAN.md, PHASE_3_DESIGN_CLOSEOUT.md and PROGRESS.md. Not authorized: code, tests, OpenAPI snapshot, schema, migration, database or Docker operations, Git writes, CA-02, the Phase 3 Development Plan, implementation, real data. Sequence: CA-01 and CA-02 contract design first, then the Phase 3 Development Plan, then engineering implementation.
+- P3-06: The contracts of EXT-02 ([API_SPEC.md](API_SPEC.md) AMD-07), EXT-03 (AMD-08) and the frontend behaviour ([DESIGN_BRIEF.md](DESIGN_BRIEF.md)「CA-01 前端整合契約」) are approved. **Nothing is implemented or verified.** No schema, migration or backfill is planned; if measurements show that an index or another structure change is needed, it needs a separate engineering authorization.
+- P3-07: Frank accepted Order CA-01-D as PASS WITH FINDINGS and closed CA-01 Contract Alignment (2026-12-23). (1) D18 supplement: hiragana and katakana forms are the same group. (2) Deferred: no separate performance threshold for `GET /tuners`; AC-03-18 keeps the measurement and query plan check, and optimization is decided from measured results; the missing threshold does not block CA-01. (3) Deferred: the candidate sort key is chosen and recorded at implementation; the list order must stay stable; no further product ruling or ADR. Authorized: one local commit of the seven CA-01 documents, then CA-02 read-only architecture analysis. Not authorized: push, merge, tag, CA-02 implementation, CA-01 implementation, the Phase 3 Development Plan.
+
+| ID | 項目 | 裁定 |
+|---|---|---|
+| D18 | Tuning Brand Comparison | 忽略大小寫；全形與半形等價寫法同組；平假名與片假名等價寫法同組（P3-07 補充）；保留重音差異與日文清音、濁音差異。不自動合併品牌別名；不修改原始資料、Identity v1 或 SHA-256。候選分組與查詢篩選採同一相等規則。建議查詢層使用 utf8mb4_0900_as_ci，不改資料表或欄位定序。假名與其他 Unicode 邊界列入真實 MySQL 驗證；定序行為目前是未實測的推論。實測若不符本列語意，實作批次提出最小修正，不得自行放寬規則 |
+| D19 | Tuning Brand Aliases | V1.0 不做自動別名管理，LBWK 與 Liberty Walk 是不同候選。新增及編輯介面提示既有改裝品牌名稱，保留自由輸入；不自動修改或合併既有資料。Logo 素材對應不構成資料庫別名 |
+| D20 | Tuning Brand Pinning | 改裝品牌釘選僅當次操作 Session 有效；改裝品牌文字或其他收藏欄位不寫入 localStorage。收合狀態等非敏感偏好可持久化；真車品牌 ID 釘選依既有介面偏好規則。資料庫切換後重新載入資料，處理失效的候選與偏好 |
+| D21 | Unspecified Tuning Brand | V1.0 不提供「未填改裝品牌」篩選；NULL 與空白不列入候選 |
+| D22 | Japanese Terminology | 基礎資料＝Catalog＝マスタデータ；匯入與匯出＝Import / Export＝インポート／エクスポート。只對齊介面術語，不重新命名 API、模組、資料表或 DATA_EXCHANGE.md |
+
+**與既有決策的關係**
+
+| 既有決策 | 關係 |
+|---|---|
+| ADR-038（伺服器端搜尋、篩選、排序與分頁）、ADR-050（完整及篩選後匯出） | Extended：加入改裝品牌條件（D11、D18） |
+| ADR-076（首頁收藏概況及快速入口） | Extended：四種持有分布（D6） |
+| ADR-068 | Partially Superseded，範圍同 D15 |
+| ADR-066；ADR-098 | 同 D5：066 Superseded；098 設計語言部分 Superseded、獨立品牌部分 Retained |
+| ADR-071（本機保存非敏感介面偏好） | Retained；D20 限定改裝品牌文字不持久化 |
+| ADR-081、ADR-082、ADR-090 | Retained；081、090 的介面術語依 D14、D22 |
+| ADR-012、ADR-013、ADR-110、ADR-117 | Retained：改裝品牌與自行改裝獨立；Identity v1 不變 |
