@@ -246,3 +246,42 @@ Frank approved DCMS-B1-GOVERNANCE-CLOSEOUT-01. These are owner approval records;
   - The known vulnerabilities of the MySQL image must be patched and the image scanned again before any real data. This brings that part of ACC-01 B-3 forward; the other open security risks and the limits on external release stay.
   - Phase 3 may use synthetic data only. Real data and external release each need a separate authorization.
   - Authorized: one commit and a normal push of `dcms/batch-4-integration-acceptance`. Not authorized: merge, tag, force push, reset, history changes, starting Phase 3.
+
+## Phase 3 — 產品設計基線（2026-12-23，DF-01）
+
+These are owner approval records that supplement the ADRs; no new ADR number is assigned.
+
+- P3-01: Frank closed Product Design and the frontend compatibility assessment; Batch 01 (prototype version `1798021748-39a8`) and Batch 02 (`1798025341-2972`, the combined prototype) are CLOSED / PASS WITH FINDINGS. PASS WITH FINDINGS applies to the design prototype only. Record: [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md).
+- P3-02: Frank approved D1–D13 below. Order DF-01 authorizes documentation and design archive only. Not authorized: code, API, schema, other engineering contracts, migration, Git writes, Engineering Contract Alignment, Frontend Implementation, real data.
+
+狀態欄：**A** Product Decision Approved、**B** Design Baseline Recorded、**C** Engineering Contract Pending。除另行註明，所有項目的前端實作皆為 Implementation Not Started、Verification Not Performed。
+
+| ID | 項目 | 裁定 | 與既有決策的關係 | 狀態 |
+|---|---|---|---|---|
+| D1 | Localization | 三語切換，繁中預設 | ADR-075、087–091 Retained | A B |
+| D2 | Product Code | 詳細表單選填，日常隱藏；欄位與 Identity Key 不變 | ADR-077 Retained | A B |
+| D3 | Pre-order History | V1.0 僅 Active | A-CLOSE-07、REQUIREMENTS Excluded Retained | A B |
+| D4 | Cover Image | 本期納入單張封面照片 | REQUIREMENTS「Excluded: Photo management」、ADR-108 範圍：Pending Engineering Alignment（EXT-01） | A B C |
+| D5 | Visual Identity | 正式採用 Motorsport | ADR-066 Superseded；ADR-098 設計語言部分 Superseded、獨立品牌部分 Retained；ADR-068 首頁展示風格 Superseded、資料頁部分 Retained | A B |
+| D6 | Collection Statistics | 擴充後端，統計實體持有數 | ADR-076 Extended；Pending Engineering Alignment（EXT-02） | A B C |
+| D7 | Backup & Restore | 維持 CLI，網頁提供說明 | ADR-055、062、084、ACC-03 Retained（CLI 已於 Phase 2 驗收；網頁說明未實作） | A B |
+| D8 | Navigation | 隱藏式導覽 | ADR-067 Retained | A B |
+| D9 | Detail Experience | 側邊預覽＋完整詳情頁 | ADR-070、078 Extended | A B |
+| D10 | Git Finding | 保留現況，尚未追認 | ACC-05 的授權範圍不變（見下） | A（治理裁定，非設計項目） |
+| D11 | Tuning Brand Filter | 保留功能，擴充 API | ADR-038 Extended；Pending Engineering Alignment（EXT-03） | A B C |
+| D12 | Import Workflow | 遵循正式 DATA_EXCHANGE 契約 | ADR-047、082 與 DATA_EXCHANGE.md Retained | A B |
+| D13 | Cancel Pre-order | 保留既有功能 | ADR-079、REQ-07 Retained（後端已於 M2.05 驗收） | A B |
+
+D4、D6、D11 的產品核准不代表 Schema、API、架構或 Migration 已核准。
+
+**D10 事實紀錄**：ACC-05 寫明未授權 merge。2026-12-23 唯讀檢查時，本機 `main` 與 `origin/main` 均指向 `2fb61f1500a225ca8b4b302d64fd7f5e9e266674`，未找到後續授權紀錄。Frank 裁定保留現況、尚未追認；本紀錄不是追認，也不授權任何 ref 變更。
+
+- P3-03: Frank accepted Order DF-01: CLOSED / PASS WITH FINDINGS. Findings and evidence limits stay as recorded in [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md).
+- P3-04: Frank approved D14–D17 below (Order DF-01-CLOSEOUT). Authorized: alignment of DESIGN_BRIEF.md, DECISIONS.md, PHASE_3_DESIGN_CLOSEOUT.md and PROGRESS.md, and one local commit of these four files on `dcms/batch-4-integration-acceptance`. Not authorized: push, merge, rebase, reset, amend, tag, branch or ref changes, engineering contracts, code, CA-01, CA-02, implementation, real data. This commit authorization does not ratify the earlier `main` and `origin/main` ref change (D10 unchanged).
+
+| ID | 項目 | 裁定 |
+|---|---|---|
+| D14 | Navigation Terminology | 產品介面採 Catalog＝基礎資料、Import / Export＝匯入與匯出，取代「分類管理」「資料交換」。不重新命名後端模組、API、資料表、類別或檔案；正式術語表與工程規格更新留待 CA-01 |
+| D15 | ADR-068 | 部分取代（原文「首頁採品牌展示風格，資料頁採專業工作介面」）。被取代：原首頁品牌展示風格，及與核准 Motorsport Overview 不一致的視覺呈現方式。保留：仍有效的收藏資訊呈現需求與品牌相關資訊需求、資料頁專業工作介面、其他未被新裁定取代的內容。品牌快速篩選依核准原型配置於 Collection 與 Wishlist。本列補充上表 D5 對 ADR-068 的記載 |
+| D16 | Contract Alignment 分批 | CA-01 Core Query & Contract Alignment：EXT-02、EXT-03、查詢／篩選／分頁／總數／匯出一致性、Motorsport 正式需求與介面術語對齊、保留 DATA_EXCHANGE 匯入契約。CA-02 Cover Image Architecture：EXT-01（儲存架構、圖片 API、驗證與安全限制、品項刪除／合併與照片生命週期、備份還原一致性、相容性與 Migration 評估）。兩批完成後再制定 Phase 3 Development Plan。僅核准劃分與方向；CA-01、CA-02 均 PLANNED / NOT AUTHORIZED |
+| D17 | Design Baseline Commit | 授權本次文件對齊、更新 PROGRESS.md、一次本機 Commit。不授權 Push、Merge 或其他 Git 歷史修改 |

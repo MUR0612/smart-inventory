@@ -1,17 +1,42 @@
 # DCMS — Progress and handover
-Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md.
+Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline (below).
 
 | Phase | State |
 |---|---|
 | 0 | Completed owner-reported inventory |
 | 1A | Formally closed by Frank, including final Git evidence |
 | 1B–1D | Design decisions approved; not implementation evidence |
-| 1E | Design brief/interaction approvals; visual concept and production assets not yet approved |
+| 1E | Design brief/interaction approvals; visual concept and production assets not yet approved (at that phase; visual direction approved later, Phase 3 D5) |
 | 1F.1–1F.3 | Decisions approved (108–143), 1F.3 sealed at decision level |
 | 1F.4 | Nine Markdown documentation drafts generated and reviewed |
 | 1F.5 | 1F.5.1–.2 review completed; 1F.5.3 A–E approved; 1F.5.4 completed and approved; 1F.5.5 freeze approved and sealed in Git |
 | 2 | **Closed by Frank on 2026-12-23 (ACC-05).** All nine milestones, M2.01 to M2.09, are accepted; Batches 3 and 4 as PASS WITH FINDINGS (ACC-04, ACC-05) |
-| 3–6 | Not started; each needs its own authorization. Phase 3 with synthetic data only (ACC-05) |
+| 3 | Product design closed; engineering alignment and implementation not started (see below). Synthetic data only (ACC-05) |
+| 4–6 | Not started; each needs its own authorization |
+
+## Phase 3 — design baseline frozen; engineering not started
+Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) (Phase 3 section),
+[DECISIONS.md](DECISIONS.md) P3-01 to P3-04, [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md) (findings and evidence limits).
+
+| Stage | State |
+|---|---|
+| Phase 1 | CLOSED |
+| Phase 2 | CLOSED / ACC-05 PASS WITH FINDINGS |
+| Phase 3 Product Design | CLOSED |
+| Batch 01 Prototype | CLOSED / PASS WITH FINDINGS |
+| Batch 02 Prototype | CLOSED / PASS WITH FINDINGS |
+| D1–D17 | APPROVED |
+| DF-01 Design Baseline Freeze | CLOSED / PASS WITH FINDINGS |
+| CA-01 Core Query & Contract Alignment | PLANNED / NOT AUTHORIZED |
+| CA-02 Cover Image Architecture | PLANNED / NOT AUTHORIZED |
+| Phase 3 Development Plan | NOT STARTED |
+| Frontend Implementation | NOT STARTED |
+| Backend Extensions | NOT STARTED |
+| Integration & Acceptance | NOT STARTED |
+
+The design baseline fixes no security finding; the conditions before real data and external release under "Phase 2 — closed"
+still apply, and all DCMS pages must be reloaded after a restore or `switch`. Authorized by D17: one local commit of these four
+documents; no push or merge.
 
 ## Phase 1A evidence (reported by Claude Code and confirmed by Frank)
 Repo MUR0612/smart-inventory (private). Final main local and remote d37563cc3d6b4905628ab0688ac44f9f01dd2898, ahead/behind 0/0, clean; 4 commits; Gitleaks worktree/main/all refs exits 0. A11 annex already committed; no extra commit/push in final Git verification. Prior legacy validation verified Compose, migration, health, smoke/units/integration/fault/upgrade with isolated data; front-end D1 blank due CSS active/hidden mismatch, D2 contrast; accepted no repair, new frontend replaces. Reported 36+30 backend units, 2 frontend, 17 smoke, 29 integration/fault, 24+24 upgrade/smoke checks. These are legacy reported counts, not new DCMS pass results. Staff UI/K8s deployment not verified.
