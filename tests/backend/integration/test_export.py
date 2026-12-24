@@ -109,10 +109,24 @@ def test_text_that_xlsx_cannot_hold_is_refused_and_csv_still_works(client):
 def test_the_check_after_a_restore_finds_a_wrong_identity_key(client, capsys, sql):
     item = client.item()
     assert verify_data.main() == 0
-    assert json.loads(capsys.readouterr().out) == {"items": 1, "identity_mismatches": 0, "items_without_state": 0}
+    clean = {"items": 1, "identity_mismatches": 0, "items_without_state": 0, "damaged_covers": 0}
+    assert json.loads(capsys.readouterr().out) == clean
     sql("UPDATE diecast_models SET model_name = 'changed behind the application' WHERE id = %s", item["id"])
     assert verify_data.main() == 1
     assert json.loads(capsys.readouterr().out)["identity_mismatches"] == 1
     sql("DELETE FROM collections WHERE model_id = %s", item["id"])
     assert verify_data.main() == 1
     assert json.loads(capsys.readouterr().out)["items_without_state"] == 1
+
+
+@pytest.mark.tc("AC-01-12", "AC-01-16")
+def test_the_check_after_a_restore_may_read_for_longer_than_a_request(client, monkeypatch, capsys):
+    """Found with 6,500 covers: their digests take longer than the 10 seconds that a request has."""
+    limits, damaged_covers = [], verify_data.system.damaged_covers
+
+    def noted(connection):
+        limits.append(connection.exec_driver_sql("SELECT @@max_execution_time").scalar_one())
+        return damaged_covers(connection)
+
+    monkeypatch.setattr(verify_data.system, "damaged_covers", noted)
+    assert verify_data.main() == 0 and limits == [3_595_000]

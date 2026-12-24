@@ -58,6 +58,24 @@ stopped until `switch` or `resume`. After a `switch`, reload every open DCMS pag
 your own. Never run `docker compose down -v` on an installation with data. All commands and the procedure:
 [docs/contracts/BATCH3_CONTRACT.md](docs/contracts/BATCH3_CONTRACT.md) §5.
 
+**Upgrade from a version without cover images (schema 2).** Make a backup first; it also contains the cover images from now on.
+
+```bash
+docker compose stop app                                            # the old version must not run on the new schema
+docker compose build
+python scripts/dcms_backup.py backup --output ../dcms-backups
+docker compose run --rm migrate
+docker compose up -d --wait
+```
+
+An older package is restored as usual and brought to the new schema on the way. An older volume, kept by an earlier
+`switch`, needs one more step: `switch` to it reports that the application does not start. Then run
+`docker compose run --rm migrate` and `python scripts/dcms_backup.py resume`.
+
+A backup needs free space for the uncompressed dump and the package, a restore about three times the dump. The dump may
+have up to 12 GiB. Everything is unpacked in a folder `dcms-work-…` inside `--output`.
+If the program is killed, that folder stays until the next command, such as `resume`, removes it.
+
 [Current API contract](docs/API_SPEC.md) · [Data exchange and recovery specification](docs/DATA_EXCHANGE.md).
 Test evidence: [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md).
 

@@ -19,12 +19,15 @@ import os
 import secrets
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import traceback
+import urllib.parse
 import zipfile
+import zlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -190,7 +193,7 @@ def check_gate_until_migrated(stack: Stack) -> str:
     started = stack.inspect("app")["State"]["StartedAt"]
     assert stack.get(HEALTH) == 503
     assert stack.get("/api/v1/models") == 503 and stack.get("/api/v1/countries") == 503
-    for expected in (2, 0):
+    for expected in (3, 0):
         output = stack.compose("run", "--rm", "migrate").stdout
         result = json.loads(output.strip().splitlines()[-1])
         assert (result["event"], result["applied"]) == ("schema_up_to_date", expected), output
@@ -344,10 +347,41 @@ def stored(stack: Stack) -> list[dict]:
 
 
 def numbers(stack: Stack) -> list[dict]:
-    """The overview with its distributions, and the tuning brands."""
-    answers = [api(stack, "GET", path) for path in ("/overview?include_distributions=true", "/tuners")]
-    assert [status for status, _ in answers] == [200, 200], answers
-    return [json.loads(raw) for _, raw in answers]
+    """The overview with its distributions, the tuning brands, each of which its own filter must find."""
+
+    def ask(path: str) -> dict:
+        status, raw = api(stack, "GET", path)
+        assert status == 200, (status, raw)
+        return json.loads(raw)
+
+    tuners = ask("/tuners")
+    for entry in tuners["items"]:  # B03-R01: a listed brand that its own filter does not find
+        found = ask(f"/models?tuner={urllib.parse.quote(entry['name'])}")["pagination"]["total_items"]
+        assert found == entry["model_count"], (entry, found)
+    return [ask("/overview?include_distributions=true"), tuners]
+
+
+def picture(shade: int, side: int = 300) -> bytes:
+    """A PNG with a pattern of its own. This program has no image library."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rows = b"".join(b"\0" + bytes((x * y + shade) % 256 for x in range(side * 3)) for y in range(side))
+    head = struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)
+    parts = chunk(b"IHDR", head), chunk(b"IDAT", zlib.compress(rows)), chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + b"".join(parts)
+
+
+def pictures(stack: Stack) -> dict[str, str]:
+    """The digest of each cover by item, after reading each one over HTTP."""
+    status, answer = api(stack, "GET", "/models?page_size=100")
+    assert status == 200, (status, answer)
+    found = {item["id"]: item["cover"]["digest"] for item in json.loads(answer)["items"] if item["cover"]}
+    for item, digest in found.items():
+        status, content = api(stack, "GET", f"/models/{item}/cover?v={digest}")
+        assert (status, hashlib.sha256(content).hexdigest()) == (200, digest), item
+    return found
 
 
 # Runs the program and ends the process, without any clean-up, when the named method has returned for the n-th time.
@@ -373,15 +407,27 @@ sys.exit(dcms_backup.main(sys.argv[1:]))
 """
 
 
-def tool_command(stack: Stack, *args: str, kill_after: str | None = None) -> list[str]:
+# The program with a small limit, instead of a dump of more than 12 GiB.
+LIMITED = """
+import sys
+sys.path.insert(0, "scripts")
+import dcms_backup
+dcms_backup.MAX_DUMP_BYTES = int(sys.argv.pop(1))
+sys.exit(dcms_backup.main(sys.argv[1:]))
+"""
+
+
+def tool_command(stack: Stack, *args: str, kill_after: str | None = None, limit: int | None = None) -> list[str]:
     program = ["scripts/dcms_backup.py"] if kill_after is None else ["-c", KILL_AFTER, kill_after]
+    if limit is not None:
+        program = ["-c", LIMITED, str(limit)]
     files = ["--file", "compose.yaml", "--file", "compose.test.yaml"]
     return [sys.executable, *program, "--env-file", str(stack.env_file), "--project", stack.project, *files, *args]
 
 
-def tool(stack: Stack, *args: str, expect: int = 0, kill_after: str | None = None) -> str:
+def tool(stack: Stack, *args: str, expect: int = 0, kill_after: str | None = None, limit: int | None = None) -> str:
     """The backup program, pointed at this run's stack and nothing else."""
-    result = run(*tool_command(stack, *args, kill_after=kill_after), check=False)
+    result = run(*tool_command(stack, *args, kill_after=kill_after, limit=limit), check=False)
     expect = 9 if kill_after else expect
     output = result.stdout + result.stderr
     assert result.returncode == expect, f"{args[0]} exited with {result.returncode}: {output[-1500:]}"
@@ -403,11 +449,14 @@ def remove_restore(volume: str) -> None:
     run("docker", "volume", "rm", volume, check=False)
 
 
-def repackaged(source: Path, target: Path, change: Callable[[bytes], bytes]) -> None:
+def repackaged(source: Path, target: Path, change: Callable[[bytes], bytes], **facts: object) -> None:
     """A package with another dump and matching checksums: what only loading it can find out."""
     with zipfile.ZipFile(source) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        dump = change(archive.read("dump.sql"))
+        old = archive.read("dump.sql")
+    dump = change(old)
+    assert dump != old, "nothing was changed"
+    manifest |= facts
     work = target.with_suffix(".sql")
     work.write_bytes(dump)
     manifest["files"]["dump.sql"] = {"size": len(dump), "sha256": hashlib.sha256(dump).hexdigest()}
@@ -428,11 +477,22 @@ def check_backup(stack: Stack) -> str:
             model_manufacturer_id=maker,
             model_name=f"drill {number}",
             product_code=f"00{number}",
-            tuner=("HKS", "hks", None)[number],
+            tuner=(" HKS ", "hks", None)[number],
             tag_ids=[tag],
             collection={"owned_quantity": number, "notes": "line one\nline two -- ; \\! sh"},
         )
+        if number:
+            path = f"/models/{json.loads(api(stack, 'GET', f'/models?q=drill+{number}')[1])['items'][0]['id']}/cover"
+            status, answer = raw(stack, "PUT", f"{path}?expected_revision=1", picture(number), "image/png")
+            assert status == 200, (status, answer)
+    stack.pictures_at_backup = pictures(stack)
+    assert len(stack.pictures_at_backup) == 2
     folder = stack.private / "backups"
+    # Neither a dump above the limit nor a program that is killed leaves something that looks like a package.
+    assert "uncompressed dump" in tool(stack, "backup", "--output", str(folder), expect=1, limit=5000)
+    assert not list(folder.iterdir())
+    tool(stack, "backup", "--output", str(folder), kill_after="Compose.dump:1")
+    assert not list(folder.glob("*.zip"))
     output = tool(stack, "backup", "--output", str(folder))
     (package,) = folder.glob("dcms-backup-*.zip")
     with zipfile.ZipFile(package) as archive:
@@ -440,7 +500,8 @@ def check_backup(stack: Stack) -> str:
         everything = b"".join(archive.read(name) for name in archive.namelist())
     assert sorted(manifest["files"]) == ["dump.sql"] and manifest["mysql_version"].startswith("8.4")
     # The tests before this one leave their own synthetic items behind.
-    assert manifest["schema_version"] == 2 and manifest["rows"]["diecast_models"] == len(stored(stack))
+    assert manifest["schema_version"] == 3 and manifest["rows"]["model_covers"] == 2
+    assert manifest["rows"]["diecast_models"] == len(stored(stack))
     assert not [secret for secret in stack.secrets if secret.encode() in everything]
     env = stack.env_file.read_bytes()
     stack.env_file.write_bytes(env + b"\nDCMS_DB_VOLUME=dcms-test-absent\n")
@@ -567,9 +628,68 @@ def check_restore_failures_leave_the_original(stack: Stack) -> str:
         output = tool(stack, "restore", "--input", str(package), "--output", str(folder), expect=1)
         assert "loading the dump failed" in output, output
         stack.wait_for(HEALTH, 200, 60)
+
+    # One bit of a picture is different, and all checksums of the package fit to it.
+    def other_picture(dump: bytes) -> bytes:
+        at = dump.index(b"FFD8FF", dump.index(b"INSERT INTO `model_covers`")) + 200
+        return dump[:at] + (b"0" if dump[at : at + 1] != b"0" else b"1") + dump[at + 1 :]
+
+    changed = stack.private / "other-picture.zip"
+    repackaged(stack.package, changed, other_picture)
+    output = tool(stack, "restore", "--input", str(changed), "--output", str(folder), expect=1)
+    assert "loaded and compared" in output and "restore failed" in output, output
+    stack.wait_for(HEALTH, 200, 60)
     assert stored(stack) == before and stack.env_file.read_bytes() == env and not restore_volumes(stack)
+    assert pictures(stack) == stack.pictures_at_backup
+
+    # The package is within the limit; the safety backup of the current data, which has more by now, is not.
     add(stack, "/tags", name="writable again")
-    return "damaged package, broken SQL and a privileged statement: refused, data and settings unchanged"
+    with zipfile.ZipFile(stack.package) as archive:
+        size = archive.getinfo("dump.sql").file_size
+    packages, before = sorted(folder.iterdir()), stored(stack)
+    restore = ("restore", "--input", str(stack.package), "--output", str(folder))
+    output = tool(stack, *restore, expect=1, limit=size)
+    assert "package checked" in output and "uncompressed dump" in output, output
+    assert sorted(folder.iterdir()) == packages and not restore_volumes(stack)
+    tool(stack, "resume")
+    assert stored(stack) == before and pictures(stack) == stack.pictures_at_backup
+    add(stack, "/tags", name="writable once more")
+    return "damaged package, broken SQL, a privileged statement, a changed picture: refused, everything unchanged"
+
+
+def check_package_from_before_the_covers(stack: Stack) -> str:
+    """What the program of schema 2 wrote: no table for covers, and two migrations. Then a volume of that time."""
+
+    def older(dump: bytes) -> bytes:
+        start = dump.index(b"-- Table structure for table `model_covers`")
+        end = dump.index(b"-- Table structure for table", start + 10)
+        dump = dump[:start] + dump[end:]
+        row = dump.index(b"INSERT INTO `schema_migrations` VALUES (3,")
+        return dump[:row] + dump[dump.index(b"\n", row) + 1 :]
+
+    folder, package = stack.private / "backups", stack.private / "schema-2.zip"
+    repackaged(stack.package, package, older, schema_version=2)
+    # The volume in use becomes one of schema 2 as well, as if it had been left by a switch before the upgrade.
+    current, original = stored(stack), f"{stack.project}_mysql_data"
+    sql = "DROP TABLE model_covers; DELETE FROM schema_migrations WHERE version = 3;"
+    command = f'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot dcms -e "{sql}"'
+    stack.compose("exec", "-T", "db", "sh", "-c", command)
+    stack.wait_for(HEALTH, 503, 20)
+    tool(stack, "restore", "--input", str(package), "--output", str(folder))
+    (restored,) = restore_volumes(stack)
+    tool(stack, "switch", restored, "--confirm")
+    assert stored(stack) == stack.at_backup and pictures(stack) == {}
+    item = json.loads(api(stack, "GET", "/models")[1])["items"][0]
+    path = f"/models/{item['id']}/cover?expected_revision={item['revision']}"
+    assert raw(stack, "PUT", path, picture(9), "image/png")[0] == 200 and len(pictures(stack)) == 1
+
+    # The steps of README.md for the old volume: switch says that the application does not start; migrate; resume.
+    assert "with resume" in tool(stack, "switch", original, "--confirm", expect=1)
+    output = stack.compose("run", "--rm", "migrate").stdout
+    assert json.loads(output.strip().splitlines()[-1])["applied"] == 1, output
+    tool(stack, "resume")
+    assert stored(stack) == current and pictures(stack) == {} and stack.get(HEALTH) == 200
+    return "package and volume of schema 2 brought to schema 3, no covers, and take one"
 
 
 def check_changes_after_the_backup(stack: Stack) -> None:
@@ -601,7 +721,10 @@ def check_restore_killed_while_loading(stack: Stack) -> str:
     process.communicate()
     (unfinished,) = found
     assert stack.env_file.read_bytes() == env and "not finished" in tool(stack, "status")
+    folder = stack.private / "backups"
+    assert [path for path in folder.glob("dcms-work-*/*") if path.name == "dump.sql"], "expected the unpacked package"
     assert "not finished" in tool(stack, "switch", unfinished, "--confirm", expect=1)
+    assert not list(folder.glob("dcms-work-*")), "the next command left the unpacked package of the killed one"
     tool(stack, "resume")
     assert stored(stack) == before
     add(stack, "/tags", name="writable after the kill")
@@ -640,7 +763,42 @@ def check_restore_killed_while_loading(stack: Stack) -> str:
     return "unfinished or still used volume refused, resume gives the unchanged data back"
 
 
+def merge_drill(stack: Stack, tags: list[str]) -> tuple[str, dict]:
+    """A previewed merge of two items that were there at the backup: the path and the body that commits it."""
+    items = {item["model_name"]: item for item in json.loads(api(stack, "GET", "/models")[1])["items"]}
+    source, target = items["drill 1"], items["drill 2"]
+    chosen = {
+        "target_id": target["id"],
+        "collection": {"owned_quantity": 3, "preorder_quantity": 0, "is_wishlist": False, "notes": None},
+        "tag_ids": tags,
+    }
+    path = f"/models/{source['id']}/merge"
+    status, answer = api(stack, "POST", f"{path}/preview", chosen)
+    assert status == 200, (status, answer)
+    revisions = {"expected_revision": source["revision"], "target_expected_revision": target["revision"]}
+    return path, {**chosen, **revisions, "confirm": True, "confirmation": json.loads(answer)["confirmation"]}
+
+
 def check_restore_switch_and_back(stack: Stack) -> str:
+    # Two confirmations from before the restore. The first names a tag whose ID the restored database gives again.
+    (kept_tag,) = [tag["id"] for tag in json.loads(api(stack, "GET", "/tags")[1])["items"]]
+    late_tag = add(stack, "/tags", name="added after the backup")["id"]
+    old_merges = [merge_drill(stack, [kept_tag, late_tag]), merge_drill(stack, [kept_tag])]
+
+    def old_merges_are_refused() -> None:
+        before = stored(stack), pictures(stack)
+        for path, body in old_merges:
+            status, answer = api(stack, "POST", path, body)
+            assert (status, json.loads(answer)["error"]["code"]) == (409, "CONFIRMATION_MISMATCH"), answer
+        assert (stored(stack), pictures(stack)) == before
+
+    # The next item of the restored database gets the ID of this one, which has a cover.
+    (item,) = json.loads(api(stack, "GET", "/models?q=added+after")[1])["items"]
+    path = f"/models/{item['id']}/cover"
+    late_cover = raw(stack, "PUT", f"{path}?expected_revision={item['revision']}", picture(77), "image/png")
+    late_cover = f"{path}?v={json.loads(late_cover[1])['cover']['digest']}"
+    assert api(stack, "GET", late_cover)[0] == 200
+    later_pictures = pictures(stack)
     folder, later = stack.private / "backups", stored(stack)
     settings = stack.env_file.read_text(encoding="utf-8")
     original, packages = f"{stack.project}_mysql_data", len(list(folder.glob("*.zip")))
@@ -681,13 +839,25 @@ def check_restore_switch_and_back(stack: Stack) -> str:
     tool(stack, "resume")
     uses(restored)
     assert stored(stack) == stack.at_backup and numbers(stack) == stack.numbers_at_backup
-    add(stack, "/tags", name="written on the restored database")
+    assert pictures(stack) == stack.pictures_at_backup and api(stack, "GET", late_cover)[0] == 404
+    names = json.loads(api(stack, "GET", "/car-brands")[1]), json.loads(api(stack, "GET", "/manufacturers")[1])
+    fields = dict(
+        zip(("car_brand_id", "model_manufacturer_id"), (found["items"][0]["id"] for found in names), strict=True)
+    )
+    assert add(stack, "/models", model_name="another item", **fields)["id"] == item["id"]
+    assert api(stack, "GET", late_cover)[0] == 404
+    assert add(stack, "/tags", name="written on the restored database")["id"] == late_tag  # the case to refuse
+    old_merges_are_refused()
+    old_merges.append(merge_drill(stack, [kept_tag]))
+    path, body = merge_drill(stack, [kept_tag, late_tag])
+    assert api(stack, "POST", path, body)[0] == 200
 
     # Back, killed with the original database started but still closed. The first start is for closing the other one.
     tool(stack, "switch", original, "--confirm", kill_after="Installation.start_database:2")
     tool(stack, "resume")
     uses(original)
-    assert stored(stack) == later
+    assert stored(stack) == later and pictures(stack) == later_pictures
+    old_merges_are_refused()  # also the one that the restored database confirmed
     add(stack, "/tags", name="original is writable")
 
     # The application cannot start: its port is taken. The message names the way back, and both volumes are whole.
@@ -775,8 +945,12 @@ BEFORE_STOP = [
 SEPARATE = [
     [("TC-BAK-001 TC-SEC-020", check_backup), ("TC-EXP-013 TC-EXP-014 TC-ARC-011 TC-SEC-020", check_cross_database)],
     [
-        ("TC-BAK-001 TC-BAK-003 TC-BAK-004 TC-BAK-005", check_backup),
-        ("TC-BAK-006 TC-BAK-014 TC-SEC-019 TC-SEC-023", check_restore_failures_leave_the_original),
+        ("TC-BAK-001 TC-BAK-003 TC-BAK-004 TC-BAK-005 AC-01-22 AC-01-16", check_backup),
+        (
+            "TC-BAK-006 TC-BAK-014 TC-SEC-019 TC-SEC-023 AC-01-12 AC-01-22 AC-01-23",
+            check_restore_failures_leave_the_original,
+        ),
+        ("AC-01-13 AC-01-14 TC-DB-008", check_package_from_before_the_covers),
     ],
     [
         ("TC-BAK-001", check_backup),
@@ -786,7 +960,7 @@ SEPARATE = [
         ("TC-BAK-001", check_backup),
         ("TC-BAK-014", check_changes_after_the_backup),
         (
-            "TC-BAK-010 TC-BAK-011 TC-BAK-012 TC-BAK-013 TC-BAK-015 TC-BAK-016 AC-03-16",
+            "TC-BAK-010 TC-BAK-011 TC-BAK-012 TC-BAK-013 TC-BAK-015 TC-BAK-016 AC-03-16 AC-01-12 AC-01-15",
             check_restore_switch_and_back,
         ),
     ],

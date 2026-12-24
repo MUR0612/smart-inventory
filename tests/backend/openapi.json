@@ -521,6 +521,30 @@
     "title": "CountryUnits",
     "type": "object"
    },
+   "Cover": {
+    "description": "The stored JPEG. ``digest`` is its SHA-256 and the value of ``v`` when reading it.",
+    "properties": {
+     "digest": {
+      "title": "Digest",
+      "type": "string"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "digest",
+     "width",
+     "height"
+    ],
+    "title": "Cover",
+    "type": "object"
+   },
    "CreatedEntries": {
     "properties": {
      "brands": {
@@ -1444,6 +1468,16 @@
       ],
       "title": "Color"
      },
+     "cover": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Cover"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "created_at": {
       "examples": [
        "2026-12-22T06:00:00.123456Z"
@@ -1682,6 +1716,7 @@
      "customization_notes",
      "collection",
      "tags",
+     "cover",
      "created_at",
      "updated_at"
     ],
@@ -2005,6 +2040,14 @@
       "title": "Confirmation",
       "type": "string"
      },
+     "cover_from": {
+      "enum": [
+       "target",
+       "source"
+      ],
+      "title": "Cover From",
+      "type": "string"
+     },
      "expected_revision": {
       "pattern": "^[1-9][0-9]{0,19}$",
       "title": "Expected Revision",
@@ -2056,6 +2099,10 @@
       ],
       "title": "Confirmation"
      },
+     "cover_conflict": {
+      "title": "Cover Conflict",
+      "type": "boolean"
+     },
      "differing_fields": {
       "items": {
        "type": "string"
@@ -2092,6 +2139,7 @@
      "quantity_overflow",
      "tag_limit_exceeded",
      "notes_conflict",
+     "cover_conflict",
      "differing_fields",
      "confirmation"
     ],
@@ -2104,6 +2152,14 @@
     "properties": {
      "collection": {
       "$ref": "#/components/schemas/MergedState"
+     },
+     "cover_from": {
+      "enum": [
+       "target",
+       "source"
+      ],
+      "title": "Cover From",
+      "type": "string"
      },
      "tag_ids": {
       "items": {
@@ -2129,6 +2185,21 @@
    },
    "MergeProposal": {
     "properties": {
+     "cover_from": {
+      "anyOf": [
+       {
+        "enum": [
+         "target",
+         "source"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover From"
+     },
      "is_wishlist": {
       "title": "Is Wishlist",
       "type": "boolean"
@@ -2165,7 +2236,8 @@
      "preorder_quantity",
      "is_wishlist",
      "notes",
-     "tag_ids"
+     "tag_ids",
+     "cover_from"
     ],
     "title": "MergeProposal",
     "type": "object"
@@ -6392,6 +6464,411 @@
     "summary": "Cancel Preorder",
     "tags": [
      "models"
+    ]
+   }
+  },
+  "/api/v1/models/{model_id}/cover": {
+   "delete": {
+    "description": "Permanently remove the cover. The item stays.",
+    "operationId": "delete_cover",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "expected_revision",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Expected Revision",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Set by the client after the user confirmed the deletion.",
+      "in": "query",
+      "name": "confirm",
+      "required": true,
+      "schema": {
+       "const": "true",
+       "description": "Set by the client after the user confirmed the deletion.",
+       "title": "Confirm",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND, COVER_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Delete Cover",
+    "tags": [
+     "covers"
+    ]
+   },
+   "get": {
+    "description": "The picture with this digest, and never another one.",
+    "operationId": "get_cover",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     },
+     {
+      "description": "The digest of the cover.",
+      "in": "query",
+      "name": "v",
+      "required": true,
+      "schema": {
+       "description": "The digest of the cover.",
+       "pattern": "^[0-9a-f]{64}$",
+       "title": "V",
+       "type": "string"
+      }
+     },
+     {
+      "in": "header",
+      "name": "if-none-match",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "If-None-Match"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "The stored picture."
+     },
+     "304": {
+      "description": "The picture that the client has is still the cover."
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND, COVER_NOT_FOUND"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Get Cover",
+    "tags": [
+     "covers"
+    ]
+   },
+   "put": {
+    "description": "Add or replace the cover. The body is the picture itself; a small JPEG made from it is stored.",
+    "operationId": "put_cover",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "model_id",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Model Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "expected_revision",
+      "required": true,
+      "schema": {
+       "pattern": "^[1-9][0-9]{0,19}$",
+       "title": "Expected Revision",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "image/jpeg": {
+       "schema": {
+        "format": "binary",
+        "type": "string"
+       }
+      },
+      "image/png": {
+       "schema": {
+        "format": "binary",
+        "type": "string"
+       }
+      },
+      "image/webp": {
+       "schema": {
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ItemDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "MODEL_NOT_FOUND"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "STALE_DATA_VERSION, CONCURRENT_OPERATION"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "FILE_TOO_LARGE"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "UNSUPPORTED_FILE_TYPE"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR, INVALID_IMAGE"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "DATABASE_UNAVAILABLE"
+     }
+    },
+    "summary": "Put Cover",
+    "tags": [
+     "covers"
     ]
    }
   },

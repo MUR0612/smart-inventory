@@ -34,10 +34,11 @@ def call(
     method: str,
     target: str,
     headers: dict[str, str] | list[tuple[str, str]] | None = None,
-    chunks: list[bytes] | None = None,
+    chunks: list[bytes | None] | None = None,
     host: str | None = HOST,
     timeout: float = 20,
 ) -> Result:
+    """``None`` in ``chunks``: the client is gone."""
     pairs = list(headers.items()) if isinstance(headers, dict) else list(headers or [])
     if host is not None:
         pairs.insert(0, ("host", host))
@@ -65,6 +66,8 @@ def call(
             await asyncio.sleep(3600)
         result.chunks_read += 1
         body = pending.pop(0)
+        if body is None:
+            return {"type": "http.disconnect"}
         return {"type": "http.request", "body": body, "more_body": bool(pending)}
 
     async def send(message):

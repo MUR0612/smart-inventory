@@ -27,7 +27,7 @@ class Client:
 
     def merge(self, source_id: str, body: dict[str, Any]) -> Result:
         """Preview the chosen values, then commit them. A refused preview leaves a confirmation that fits nothing."""
-        chosen = {name: body[name] for name in ("target_id", "collection", "tag_ids") if name in body}
+        chosen = {name: body[name] for name in ("target_id", "collection", "tag_ids", "cover_from") if name in body}
         return self._confirmed(f"/models/{source_id}/merge", chosen, body)
 
     def customize(self, source_id: str, body: dict[str, Any]) -> Result:
@@ -80,6 +80,33 @@ class Client:
 
     def edit(self, item: Any, **changes: Any) -> Result:
         return self.send("PATCH", f"/models/{item['id']}", {"expected_revision": item["revision"], **changes})
+
+    # --- cover images
+
+    def put_cover(self, item: Any, data: bytes, content_type: str = "image/jpeg", **changes: Any) -> Result:
+        """Upload for the revision of ``item``. ``chunks`` and ``length`` replace how the body is sent."""
+        chunks = changes.get("chunks", [data])
+        headers = {"origin": ORIGIN, "content-type": content_type}
+        if (length := changes.get("length", str(len(data)))) is not None:
+            headers["content-length"] = length
+        else:
+            headers["transfer-encoding"] = "chunked"
+        target = f"/api/v1/models/{item['id']}/cover?expected_revision={changes.get('revision', item['revision'])}"
+        return call(self.app, "PUT", target, headers, chunks, timeout=self.timeout)
+
+    def with_cover(self, item: Any, data: bytes) -> Any:
+        result = self.put_cover(item, data)
+        assert result.status == 200, result.body
+        return result.json()
+
+    def get_cover(self, item: Any, digest: str | None = None, **headers: str) -> Result:
+        version = digest or item["cover"]["digest"]
+        named = {name.replace("_", "-"): value for name, value in headers.items()}
+        return call(self.app, "GET", f"/api/v1/models/{item['id']}/cover?v={version}", named, timeout=self.timeout)
+
+    def delete_cover(self, item: Any) -> Result:
+        path = f"/models/{item['id']}/cover"
+        return self.send("DELETE", path, expected_revision=item["revision"], confirm="true")
 
     # --- files
 

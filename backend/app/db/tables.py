@@ -56,3 +56,12 @@ collections = table(
     column("notes"),
 )
 diecast_model_tags = table("diecast_model_tags", column("model_id"), column("tag_id"))
+model_covers = table(
+    "model_covers",
+    column("model_id"),
+    column("content"),
+    column("digest"),
+    column("width"),
+    column("height"),
+    column("created_at"),
+)

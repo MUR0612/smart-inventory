@@ -90,6 +90,7 @@ def test_merge_preview_proposes_and_writes_nothing(client, sql):
         "is_wishlist": True,
         "notes": "from target",
         "tag_ids": sorted(tags),
+        "cover_from": None,
     }
     assert (preview["quantity_overflow"], preview["notes_conflict"], preview["differing_fields"]) == (
         False,

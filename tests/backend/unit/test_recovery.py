@@ -28,6 +28,7 @@ class World:
         self.steps, self.kill_at, self.fail = 0, None, None
         self.current = None
         self.others = {}
+        self.free = 10**12
 
     def effect(self, name, action):
         """Step numbers 2n (before) and 2n+1 (after) are the two places to cut off effect n."""
@@ -59,6 +60,9 @@ class World:
 
     def app_running(self):
         return self.app_up
+
+    def free_space(self, volume):
+        return self.free
 
     def stop_app(self):
         self.effect("stop_app", lambda: setattr(self, "app_up", False))
@@ -100,7 +104,9 @@ class World:
 
 @pytest.fixture
 def make(tmp_path, monkeypatch):
-    monkeypatch.setattr(dcms_backup, "open_package", lambda *_: ({"database": "dcms", "rows": {}}, tmp_path / "dump"))
+    dump = tmp_path / "dump"
+    dump.write_bytes(b"x")
+    monkeypatch.setattr(dcms_backup, "open_package", lambda *_: ({"database": "dcms", "rows": {}}, dump))
     monkeypatch.setattr(dcms_backup.secrets, "token_hex", lambda _: "0a1b2c3d")
     monkeypatch.setattr(dcms_backup, "make_backup", lambda *_: tmp_path / "safety.zip")
     count = iter(range(10_000))
@@ -221,6 +227,25 @@ def test_a_failed_restore_reopens_the_current_data_and_removes_only_its_own_volu
     assert world.app_up and not world.kept[SOURCE]["closed"] and "load failed" in capsys.readouterr().err
     with pytest.raises(dcms_backup.Failure, match="not finished"):
         tool.switch(RESTORED, True)
+
+
+@pytest.mark.tc("AC-01-22", "AC-01-23")
+def test_no_new_volume_without_a_safety_backup_or_without_space(make, monkeypatch):
+    def no_space(*_):
+        raise dcms_backup.Failure("not enough free disk space")
+
+    tool, world = make()
+    monkeypatch.setattr(dcms_backup, "make_backup", no_space)
+    with pytest.raises(dcms_backup.Failure, match="free disk space"):
+        restore(tool)
+    check(tool, world)
+    assert set(world.kept) == {SOURCE} and world.app_up and not world.kept[SOURCE]["closed"]
+
+    tool, world = make()
+    world.free = 1000
+    with pytest.raises(dcms_backup.Failure, match="new volume"):
+        restore(tool)
+    assert set(world.kept) == {SOURCE} and world.steps == 0
 
 
 @pytest.mark.tc("TC-BAK-014")
@@ -351,3 +376,47 @@ def test_one_maintenance_command_at_a_time_for_an_installation(tmp_path):
         pass
     with second.exclusive():
         pass
+
+
+@pytest.mark.tc("TC-BAK-014", "AC-01-22")
+def test_the_next_command_removes_what_a_killed_one_left_and_nothing_else(tmp_path, capsys, monkeypatch):
+    folder = tmp_path / "out"
+    of_another = folder / "dcms-work-0123456789abcdef"
+    of_another.mkdir(parents=True)
+    tool = dcms_backup.Tool("dcms", tmp_path / "test.env", None, home=tmp_path / "home")
+    killed = tool.work_folder(folder)
+    work = killed.__enter__()  # and never left, as when the process is gone
+    (work / "backup-1").mkdir()
+    (work / "backup-1" / "dump.sql").write_bytes(b"x")
+    assert work.parent == folder
+
+    with monkeypatch.context() as patch:
+
+        def busy(_):
+            raise PermissionError
+
+        patch.setattr(dcms_backup.shutil, "rmtree", busy)
+        with tool.exclusive(), tool.work_folder(folder) as second:
+            assert work.exists() and str(work) in capsys.readouterr().err
+        assert tool.noted() == [str(work), str(second)]
+    away = folder.rename(tmp_path / "disk not connected")
+    with tool.exclusive():
+        assert "not there" in capsys.readouterr().err and tool.note.exists()
+    away.rename(folder)
+    with tool.exclusive():
+        assert list(folder.iterdir()) == [of_another] and not tool.note.exists()
+
+    # A damaged note never names anything but a folder of this program.
+    tool.write_note([str(folder)])
+    with tool.exclusive():
+        assert of_another.exists() and not tool.note.exists()
+    tool.note.write_bytes(b"\xff\xfe")
+    with tool.exclusive():
+        assert "cannot be used" in capsys.readouterr().err
+    with pytest.raises(ValueError), tool.work_folder(folder):
+        raise AssertionError("work began without a note of its folder")
+    assert list(folder.iterdir()) == [of_another]
+    tool.note.unlink()
+    with pytest.raises(KeyError), tool.work_folder(folder) as work:
+        raise KeyError
+    assert not work.exists()

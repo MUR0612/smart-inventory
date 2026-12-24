@@ -27,7 +27,7 @@ import zipfile
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 
-from run_tests import ROOT, Stack, run
+from run_tests import ROOT, Stack, picture, run
 from verify_batch import manifest
 
 SEED, ITEMS, WARM, MEASURED, REPEATS = 20261223, 10_000, 20, 200, 3
@@ -189,6 +189,92 @@ def bulk(stack: Stack, data: bytes, expected: dict[str, int]) -> dict[str, float
     return {name: round(seconds, 2) for name, seconds in times.items()}
 
 
+# Runs in the container of the application, which has the image library and the database settings.
+SEED_COVERS = """
+import io, json, os, random, sys, time
+from PIL import Image, ImageFilter
+from sqlalchemy import text
+from app.core.config import load_settings
+from app.db.engine import build_engine
+from app.services.images import to_cover
+
+chance, covers, uploads, seconds = random.Random(20261223), [], [], []
+for number in range(40):
+    # Soft shapes, some edges and the grain of a sensor: about as hard to compress as a photo.
+    side = (4000, 3000) if number % 4 else (3000, 4000)
+    coarse = Image.frombytes("RGB", (12, 9), chance.randbytes(324)).resize((1600, 1200), Image.Resampling.BICUBIC)
+    middle = Image.frombytes("RGB", (160, 120), chance.randbytes(57600)).resize((1600, 1200), Image.Resampling.BICUBIC)
+    grain = Image.frombytes("RGB", (1600, 1200), chance.randbytes(5760000)).filter(ImageFilter.GaussianBlur(0.8))
+    picture = Image.blend(Image.blend(coarse, middle, 0.18 + number / 400), grain, 0.12).resize(side)
+    out = io.BytesIO()
+    picture.save(out, "JPEG", quality=90)
+    started = time.perf_counter()
+    covers.append(to_cover(out.getvalue(), "image/jpeg"))
+    seconds.append(time.perf_counter() - started)
+    uploads.append(len(out.getvalue()))
+engine = build_engine(load_settings(os.environ).database, socket_timeout=600)
+with engine.connect() as connection:
+    ids = connection.execute(text("SELECT id FROM diecast_models ORDER BY id")).scalars().all()[: int(sys.argv[1])]
+    add = text("INSERT INTO model_covers (model_id, content, digest, width, height) VALUES (:i, :c, :d, :w, :h)")
+    for start in range(0, len(ids), 50):
+        for at in range(start, min(start + 50, len(ids))):
+            cover = covers[at % len(covers)]
+            connection.execute(add, {"i": ids[at], "c": cover.content, "d": cover.digest,
+                                     "w": cover.width, "h": cover.height})
+        connection.commit()
+sizes = [len(cover.content) for cover in covers]
+print(json.dumps({"covers": len(ids), "average_upload_bytes": sum(uploads) // 40,
+                  "average_jpeg_bytes": sum(sizes) // 40,
+                  "largest_jpeg_bytes": max(sizes), "decode_and_encode_ms": round(1000 * sum(seconds) / 40)}))
+"""
+
+
+def seed_covers(stack: Stack, count: int = ITEMS) -> dict[str, int]:
+    """One cover for each of the first ``count`` items: 40 generated pictures, processed as usual, each stored often."""
+    done = subprocess.run(["docker", "exec", "-i", stack.container("app"),
+                           "python", "-", str(count)],
+                          input=SEED_COVERS.encode(), capture_output=True)  # fmt: skip
+    if done.returncode:
+        raise RuntimeError(done.stderr.decode()[-1500:])
+    return json.loads(done.stdout)
+
+
+def covers(stack: Stack, items: list[dict]) -> dict[str, dict]:
+    """What a page of the Garage takes with six connections, as a browser uses them, and single requests."""
+    addresses = [f"/models/{item['id']}/cover?v={item['cover']['digest']}" for item in items]
+    sessions = [Session(stack.port) for _ in range(6)]
+
+    def some(which: int) -> int:
+        answers = [sessions[which].send("GET", address)[1] for address in addresses[which:50:6]]
+        return sum(status != 200 for status in answers)
+
+    pages, errors = [], 0
+    with ThreadPoolExecutor(6) as pool:
+        for _ in range(20):
+            started = time.perf_counter()
+            errors += len(sessions[0].ok("GET", "/models")["items"]) != 50
+            errors += sum(pool.map(some, range(6)))
+            pages.append(time.perf_counter() - started)
+    found = {"garage page with 50 covers": {**summary(pages), "errors": errors}}
+    session, seconds, errors = Session(stack.port), [], 0
+    for address in addresses[:200]:
+        elapsed, status, _ = session.send("GET", address)
+        seconds.append(elapsed)
+        errors += status != 200
+    found["one cover"] = {**summary(seconds), "errors": errors}
+    seconds, errors = [], 0
+    data = picture(1, side=3464)
+    for item in items[:12]:
+        path = f"/models/{item['id']}/cover?expected_revision={item['revision']}"
+        elapsed, status, _ = session.send("PUT", path, data, "image/png")
+        seconds.append(elapsed)
+        errors += status != 200
+    found["upload of a 12 megapixel PNG"] = {**summary(seconds), "errors": errors}
+    for name, entry in found.items():
+        print(f"  {name:24} {entry}", flush=True)
+    return found
+
+
 def reads(session: Session) -> dict[str, tuple[int | None, str]]:
     """Target in ms and path. No target: measured only (DECISIONS P3-07)."""
     brand = session.ok("GET", "/car-brands")["items"][0]["id"]
@@ -336,6 +422,9 @@ def main() -> int:
             result["bulk"].append(bulk(stack, data, expected))
             print(f"  bulk {result['bulk'][-1]}", flush=True)
         result["usage_after_bulk"] = usage(stack)
+        # Everything from here on is measured with a cover on every item.
+        result["cover_data"] = seed_covers(stack)
+        print(f"  covers {result['cover_data']}", flush=True)
 
         stack.compose("restart", "db", "app")  # the first requests afterwards are the cold ones
         stack.wait_for("/api/v1/system/health", 200, 120)
@@ -347,7 +436,8 @@ def main() -> int:
             result["cold_ms"][path] = round(1000 * seconds, 1)
         root_sql(
             stack,
-            "ANALYZE TABLE diecast_models, collections, diecast_model_tags, car_brands, model_manufacturers, tags;",
+            "ANALYZE TABLE diecast_models, collections, diecast_model_tags, car_brands, model_manufacturers, tags, "
+            "model_covers;",
         )
         root_sql(stack, "TRUNCATE performance_schema.events_statements_summary_by_digest;")
         named = reads(session)
@@ -374,6 +464,7 @@ def main() -> int:
         items = [
             item for page in (1, 2, 3) for item in session.ok("GET", f"/models?page_size=100&page={page}")["items"]
         ]
+        result["covers"] = covers(stack, items[-200:])
         result["writes"] = {name: measure(session, name, 500, make) for name, make in writes(session, items)}
         result["usage_at_the_end"] = usage(stack)
         result["statements"] = [
@@ -393,6 +484,7 @@ def main() -> int:
               "export_tuner_s": 30}  # fmt: skip
     missed = [f"{name} {row[name]}" for row in result["bulk"] for name, limit in limits.items() if row[name] > limit]
     missed += [name for kind in ("reads", "writes") for name, entry in result[kind].items() if not entry["met"]]
+    missed += [name for name, entry in result["covers"].items() if entry["errors"]]
     missed += ["errors with five sessions"] * bool(result["five_sessions"]["errors"])
     missed += ["out of memory"] * result["killed_for_memory"]
     result |= {"bulk_targets_s": limits, "missed": missed}

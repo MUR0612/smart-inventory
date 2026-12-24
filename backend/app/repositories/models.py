@@ -1,9 +1,9 @@
-"""Collection items: the model row, its state row and its tag links."""
+"""Collection items: the model row, its state row, its tag links and its cover image."""
 
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import Connection, delete, insert, select, update
+from sqlalchemy import Connection, delete, func, insert, select, update
 
 from app.db import tables
 from app.db.errors import integrity_errors
@@ -11,6 +11,10 @@ from app.db.errors import integrity_errors
 _models = tables.diecast_models
 _states = tables.collections
 _links = tables.diecast_model_tags
+_covers = tables.model_covers
+
+# Everything but the image itself, which only cover_content() reads.
+_COVER_FACTS = ("digest", "width", "height")
 
 
 def details(connection: Connection, ids: Iterable[int]) -> list[dict[str, Any]]:
@@ -28,6 +32,7 @@ def details(connection: Connection, ids: Iterable[int]) -> list[dict[str, Any]]:
             maker.c.name.label("maker_name"),
             *(origin.c[name].label(f"origin_{name}") for name in ("id", "code", "name")),
             *(market.c[name].label(f"market_{name}") for name in ("id", "code", "name")),
+            *(_covers.c[name].label(f"cover_{name}") for name in _COVER_FACTS),
         )
         .prefix_with("STRAIGHT_JOIN")  # see search._joined
         .join_from(_models, _states, _states.c.model_id == _models.c.id)
@@ -35,6 +40,7 @@ def details(connection: Connection, ids: Iterable[int]) -> list[dict[str, Any]]:
         .join(maker, maker.c.id == _models.c.model_manufacturer_id)
         .outerjoin(origin, origin.c.id == brand.c.origin_country_id)
         .outerjoin(market, market.c.id == _models.c.market_country_id)
+        .outerjoin(_covers, _covers.c.model_id == _models.c.id)
         .where(_models.c.id.in_(wanted))
     )
     found = {row["id"]: dict(row) for row in connection.execute(query).mappings()}
@@ -129,8 +135,37 @@ def raise_revisions(connection: Connection, ids: Iterable[int]) -> None:
 
 
 def remove(connection: Connection, model_id: int) -> None:
-    """Also removes the state row and the tag links (ON DELETE CASCADE)."""
+    """Also removes the state row, the tag links and the cover (ON DELETE CASCADE)."""
     connection.execute(delete(_models).where(_models.c.id == model_id))
+
+
+def covers(connection: Connection, ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+    """Digest and size of the covers that exist, by item."""
+    query = select(_covers.c.model_id, *(_covers.c[name] for name in _COVER_FACTS)).where(
+        _covers.c.model_id.in_(list(ids))
+    )
+    return {row["model_id"]: dict(row) for row in connection.execute(query).mappings()}
+
+
+def cover_content(connection: Connection, model_id: int) -> bytes:
+    return connection.execute(select(_covers.c.content).where(_covers.c.model_id == model_id)).scalar_one()
+
+
+def store_cover(connection: Connection, model_id: int, values: dict[str, Any], replace: bool) -> None:
+    if replace:
+        change = update(_covers).where(_covers.c.model_id == model_id)
+        connection.execute(change.values(created_at=func.utc_timestamp(6), **values))
+    else:
+        connection.execute(insert(_covers).values(model_id=model_id, **values))
+
+
+def remove_cover(connection: Connection, model_id: int) -> None:
+    connection.execute(delete(_covers).where(_covers.c.model_id == model_id))
+
+
+def move_cover(connection: Connection, source_id: int, target_id: int) -> None:
+    """The target must not have one."""
+    connection.execute(update(_covers).where(_covers.c.model_id == source_id).values(model_id=target_id))
 
 
 def all_items(connection: Connection) -> dict[int, dict[str, Any]]:

@@ -108,7 +108,7 @@ PASS WITH FINDINGS 僅適用於設計原型。結案不代表 DESIGN_BRIEF 原�
 
 | Finding | 狀態 | 契約處理與尚缺 |
 |---|---|---|
-| B01-F02 | CONTRACT ADDRESSED | EXT-01：API_SPEC AMD-09、DATA_MODEL「Cover images」；後端與前端未實作 |
+| B01-F02 | CONTRACT ADDRESSED | EXT-01：API_SPEC AMD-09、DATA_MODEL「Cover images」；後端已於 Batch 02 實作（未驗收），前端未實作 |
 | B01-F05 | CONTRACT ADDRESSED | 載入失敗時提供更換及移除（DESIGN_BRIEF「CA-02 封面照片契約」、AC-01-17）；原型未改，前端未實作 |
 
 兩項都沒有修復或驗證。其餘 Findings 去向不變。

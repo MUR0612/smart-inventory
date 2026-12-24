@@ -2,8 +2,8 @@
 
     python -m app.verify_data        # exit code 0: every item is consistent
 
-Recomputes each identity key from the stored fields and checks that each item has its state row. Prints counts
-only, never item data.
+Recomputes each identity key from the stored fields and the digest of each cover image, and checks that each item has
+its state row. Prints counts only, never item data.
 """
 
 import json
@@ -19,7 +19,8 @@ from app.services.identity import identity_key
 
 
 def main() -> int:
-    database = Database(build_engine(load_settings(os.environ).database))
+    # Reading every cover takes longer than any request may: this raises the limit of the server for a SELECT too.
+    database = Database(build_engine(load_settings(os.environ).database, socket_timeout=3600))
     try:
         with database.read() as connection:
             total = mismatched = 0
@@ -27,10 +28,12 @@ def main() -> int:
                 total += 1
                 mismatched += identity_key(identity_of(row)) != bytes(row["identity_key"])
             without_state = system.items_without_state(connection)
+            damaged = system.damaged_covers(connection)
     finally:
         database.dispose()
-    print(json.dumps({"items": total, "identity_mismatches": mismatched, "items_without_state": without_state}))
-    return 0 if not mismatched and not without_state else 1
+    found = {"identity_mismatches": mismatched, "items_without_state": without_state, "damaged_covers": damaged}
+    print(json.dumps({"items": total, **found}))
+    return 1 if any(found.values()) else 0
 
 
 if __name__ == "__main__":

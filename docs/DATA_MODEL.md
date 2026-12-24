@@ -1,5 +1,5 @@
 # DCMS V1.0 — Data model
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation; detailed DDL review remains a Phase 2 prerequisite. Seven business tables plus migration table are implemented (schema version 2). An eighth business table, model_covers, is approved and **not implemented** (CA-02, DECISIONS D27): see the section Cover images.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 approved reconciliation; detailed DDL review remains a Phase 2 prerequisite. Eight business tables plus migration table are implemented (schema version 3). The eighth, model_covers (CA-02, DECISIONS D27), came with migration 003: see the section Cover images.
  
 ## Schema
 MySQL 8.4, InnoDB, utf8mb4, UTC DATETIME(6), strict mode. All FK types match parent signedness. 
@@ -67,8 +67,8 @@ The lock order is countries → brands → manufacturers → tags → models →
 
 Potential duplicates share the maker and customization flag. They have the same nonblank loose product code, or the same brand and loose model name with every other identity field equal or unknown on at least one side. Loose text retains letters and digits after identity normalization. Recheck current matching IDs under the maker lock and require all to have been confirmed; an exact duplicate stays blocked. CP-8 strips one leading race-number # then trims again; a lone # becomes null and the normalization runs once.
 
-## Cover images (CA-02) — APPROVED / NOT IMPLEMENTED
-Decisions D23–D27, P3-08, P3-09. No SQL or migration file exists yet. A model item has at most one cover; it belongs to the item, not to a unit.
+## Cover images (CA-02) — IMPLEMENTED (server side)
+Decisions D23–D27, P3-08, P3-09. SQL: `db/migrations/003_model_covers.sql`. A model item has at most one cover; it belongs to the item, not to a unit.
 
 | model_covers column | Type | Rule |
 |---|---|---|

@@ -263,12 +263,16 @@ class MergedState(Request):
     notes: Notes
 
 
+CoverSide = Literal["target", "source"]
+
+
 class MergePreviewRequest(Request):
     """Without collection and tag_ids, the proposal is what gets confirmed."""
 
     target_id: BigId
     collection: MergedState = None
     tag_ids: TagIds = None
+    cover_from: CoverSide = None
 
 
 class MergeCommit(Revised):
@@ -277,6 +281,7 @@ class MergeCommit(Revised):
     confirm: Confirmation
     collection: MergedState
     tag_ids: TagIds
+    cover_from: CoverSide = None
     confirmation: Previewed
 
 
@@ -417,6 +422,17 @@ class State(BaseModel):
     notes: str | None
 
 
+CoverDigest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class Cover(BaseModel):
+    """The stored JPEG. ``digest`` is its SHA-256 and the value of ``v`` when reading it."""
+
+    digest: str
+    width: int
+    height: int
+
+
 class ItemDetail(BaseModel):
     id: BigIdOut
     revision: BigIdOut
@@ -441,6 +457,7 @@ class ItemDetail(BaseModel):
     customization_notes: str | None
     collection: State
     tags: list[Label]
+    cover: Cover | None
     created_at: TimestampOut
     updated_at: TimestampOut
 
@@ -463,6 +480,7 @@ class MergeProposal(BaseModel):
     is_wishlist: bool
     notes: str | None
     tag_ids: list[int]
+    cover_from: CoverSide | None
 
 
 class MergePreview(BaseModel):
@@ -472,6 +490,7 @@ class MergePreview(BaseModel):
     quantity_overflow: bool
     tag_limit_exceeded: bool
     notes_conflict: bool
+    cover_conflict: bool
     differing_fields: list[str]
     confirmation: str | None
 

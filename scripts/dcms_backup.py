@@ -22,11 +22,13 @@ Exit codes: 0 done, 1 failed (the message says what to do), 2 wrong use, 3 confi
 import argparse
 import contextlib
 import datetime
+import errno
 import hashlib
 import json
 import os
 import re
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -42,7 +44,11 @@ from init_env import write_new  # noqa: E402
 
 FORMAT, FORMAT_VERSION = "dcms-backup", 1
 ENTRIES = ("manifest.json", "dump.sql", "SHA256SUMS")
-MAX_DUMP_BYTES = 2 * 1024**3
+# Of the uncompressed dump, in every step that makes, packs, checks or loads one (BATCH3_CONTRACT §7).
+MAX_DUMP_BYTES = 12 * 1024**3
+# Measured, rounded up: hexadecimal pictures pack to a little more than half their size.
+PACKED = 0.6
+SPARE_BYTES = 256 * 1024**2
 MAX_META_BYTES = 64 * 1024
 TRAILER = b"-- Dump completed\n"
 # Deterministic on purpose: the same data gives the same lines, which is how a restored database is compared.
@@ -53,6 +59,7 @@ DUMP_OPTIONS = (
 )
 _PROJECT = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 MAINTENANCE_FOLDER = ".dcms-maintenance"
+_WORK = re.compile(r"dcms-work-[0-9a-f]+")
 RESTORE_RIGHTS = "SELECT, INSERT, CREATE, DROP, ALTER, INDEX, REFERENCES"
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,31}")
 _PASSWORDS = ("DCMS_DB_APP_PASSWORD", "DCMS_DB_MIGRATOR_PASSWORD", "DCMS_DB_ROOT_PASSWORD")
@@ -80,6 +87,32 @@ def outside_project(folder: Path) -> Path:
         raise Failure("the backup folder must be outside the project folder")
     folder.mkdir(parents=True, exist_ok=True)
     return folder
+
+
+def readable(size: float) -> str:
+    return f"{size / 1024**3:.1f} GiB"
+
+
+def too_large(size: float) -> Failure:
+    return Failure(
+        f"the uncompressed dump has {readable(size)} or more; this program supports {readable(MAX_DUMP_BYTES)}. "
+        "Nothing was written. Fewer or smaller cover images make it smaller"
+    )
+
+
+def require_space(*needs: tuple[Path, float]) -> None:
+    """Refuse before the work. Folders on the same disk share its free space."""
+    disks: dict[int, tuple[Path, float]] = {}
+    for folder, size in needs:
+        device = folder.stat().st_dev
+        disks[device] = (folder, disks.get(device, (folder, 0))[1] + size)
+    for folder, size in disks.values():
+        free = shutil.disk_usage(folder).free
+        if free < size + SPARE_BYTES:
+            raise Failure(
+                f"not enough free disk space for {folder}: about {readable(size + SPARE_BYTES)} needed, "
+                f"{readable(free)} free. Free some space or choose a folder on another disk"
+            )
 
 
 def rows_in(dump: Path) -> dict[str, int]:
@@ -113,13 +146,17 @@ def write_package(target: Path, dump: Path, manifest: dict) -> None:
     sums = f"{hashlib.sha256(manifest_bytes).hexdigest()}  manifest.json\n{file_digest(dump)}  dump.sql\n"
     partial = target.with_name(target.name + ".partial")
     descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-    with os.fdopen(descriptor, "wb") as handle, zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("manifest.json", manifest_bytes)
-        archive.write(dump, "dump.sql")
-        archive.writestr("SHA256SUMS", sums)
-    if target.exists():
-        raise Failure(f"{target} already exists")
-    os.replace(partial, target)
+    try:
+        with os.fdopen(descriptor, "wb") as handle, zipfile.ZipFile(handle, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("manifest.json", manifest_bytes)
+            archive.write(dump, "dump.sql")
+            archive.writestr("SHA256SUMS", sums)
+        if target.exists():
+            raise Failure(f"{target} already exists")
+        os.replace(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)  # our own, and incomplete
+        raise
 
 
 def open_package(package: Path, into: Path, schema: int) -> tuple[dict, Path]:
@@ -136,6 +173,7 @@ def open_package(package: Path, into: Path, schema: int) -> tuple[dict, Path]:
                 limit = MAX_DUMP_BYTES if entry.filename == "dump.sql" else MAX_META_BYTES
                 if entry.flag_bits & 1 or entry.file_size > limit:
                     raise Failure(f"{entry.filename} is encrypted or too large")
+            require_space((into, archive.getinfo("dump.sql").file_size))
             manifest_bytes = archive.read("manifest.json")
             sums = archive.read("SHA256SUMS").decode("ascii")
             dump = into / "dump.sql"
@@ -147,7 +185,11 @@ def open_package(package: Path, into: Path, schema: int) -> tuple[dict, Path]:
                         raise Failure("dump.sql is too large")
                     digest.update(chunk)
                     out.write(chunk)
-    except (OSError, zipfile.BadZipFile, zlib_error(), EOFError, UnicodeDecodeError, NotImplementedError) as error:
+    except OSError as error:
+        if error.errno == errno.ENOSPC:
+            raise Failure(f"the disk of {into} is full") from None
+        raise Failure(f"the package cannot be read ({type(error).__name__})") from None
+    except (zipfile.BadZipFile, zlib_error(), EOFError, UnicodeDecodeError, NotImplementedError) as error:
         raise Failure(f"the package cannot be read ({type(error).__name__})") from None
 
     wanted = f"{hashlib.sha256(manifest_bytes).hexdigest()}  manifest.json\n{digest.hexdigest()}  dump.sql\n"
@@ -277,17 +319,49 @@ class Compose:
                 f"exec mysqldump -udcms_backup --protocol=socket {DUMP_OPTIONS} {database}"
             )
             descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-            with os.fdopen(descriptor, "wb") as out:
-                result = subprocess.run(
+            with os.fdopen(descriptor, "wb") as out, tempfile.TemporaryFile() as errors:
+                process = subprocess.Popen(
                     self.command("exec", "-T", "db", "sh", "-c", script),
                     cwd=ROOT,
-                    input=(password + "\n").encode(),
-                    stdout=out,
-                    stderr=subprocess.PIPE,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=errors,
                     env=self.environment,
                 )
-        if result.returncode:
-            raise Failure(f"mysqldump failed: {tail(result.stderr)}")
+                size = 0
+                try:
+                    with contextlib.suppress(BrokenPipeError), process.stdin as pipe:
+                        pipe.write((password + "\n").encode())
+                    while chunk := process.stdout.read(1024 * 1024):
+                        size += len(chunk)
+                        if size > MAX_DUMP_BYTES:
+                            raise too_large(size)
+                        out.write(chunk)
+                except BaseException:
+                    process.kill()  # mysqldump ends when nobody reads what it writes
+                    raise
+                finally:
+                    process.stdout.close()
+                    returncode = process.wait()
+                errors.seek(0)
+                if returncode:
+                    raise Failure(f"mysqldump failed: {tail(errors.read())}")
+
+    def dump_size(self, database: str) -> int:
+        """About how large a dump will be, erring to the high side, from what the server knows without a dump."""
+        name = f"'{database}'"  # a checked identifier
+        tables = self.sql(f"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = {name};\n").split()  # noqa: S608
+        files = self.sql(
+            "SELECT COALESCE(SUM(FILE_SIZE), 0) FROM information_schema.INNODB_TABLESPACES "  # noqa: S608
+            f"WHERE NAME LIKE CONCAT({name}, '/%') AND NAME <> CONCAT({name}, '/model_covers');\n"
+        )
+        # Counted, not taken from the file: the file does not shrink when covers are removed.
+        covers = (
+            self.sql(f"SELECT COALESCE(SUM(LENGTH(content)), 0) FROM `{database}`.model_covers;\n")  # noqa: S608
+            if "model_covers" in tables
+            else "0"
+        )
+        return 2 * (int(files) + int(covers))  # two hexadecimal digits for each byte
 
     def load(self, database: str, dump: Path) -> None:
         """--binary-mode: the client obeys no commands of its own, such as running a shell, inside the file."""
@@ -379,6 +453,18 @@ class Installation:
         except (ValueError, AttributeError):
             raise Failure(f"the persisted settings of {volume} cannot be read") from None
 
+    def free_space(self, volume: str) -> int:
+        """In the place where Docker keeps its volumes. With Docker Desktop that is a virtual disk, which can also be
+        stopped by the real one below it; that is not visible from here."""
+        text = docker(
+            "run", "--rm", "--network", "none", "--entrypoint", "df", "-v", f"{volume}:/v:ro",
+            self.current.database_service()["image"], "--output=avail", "-B1", "/v",
+        )  # fmt: skip
+        return int(text.split()[-1])
+
+    def dump_size(self, database: str) -> int:
+        return self.current.dump_size(database)
+
     def app_running(self) -> bool:
         return "app" in self.current.running()
 
@@ -389,6 +475,9 @@ class Installation:
         self.current.run("up", "-d", "--wait", "--wait-timeout", "120", "db")
 
     def start_app(self) -> None:
+        # Compose gives up at once on a container that is unhealthy already, such as one that waited for a migration.
+        if "unhealthy" in self.current.run("ps", "--format", "{{.Health}}", "app").stdout.decode().split():
+            self.stop_app()
         self.current.run("up", "-d", "--wait", "--wait-timeout", "180", "app")
 
     def close(self, yes: bool) -> None:
@@ -410,7 +499,7 @@ class Installation:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         place = {"DCMS_DB_VOLUME": volume, "DCMS_HOST_PORT": str(port)}
-        with tempfile.TemporaryDirectory(prefix="dcms-restore-") as work:
+        with tempfile.TemporaryDirectory(prefix="load-", dir=dump.parent, ignore_cleanup_errors=True) as work:
             override = Path(work, "restore.yaml")
             label = f'labels: {{ dcms.restore_id: "{restore_id}" }}'
             override.write_text(
@@ -430,6 +519,7 @@ class Installation:
                 loading.dump(database, check)
                 if rows_in(check) != manifest["rows"] or content_digest(check) != content_digest(dump):
                     raise Failure("the restored data differs from the package")
+                check.unlink()
                 print(f"loaded and compared: {sum(manifest['rows'].values())} rows are the same")
                 loading.set_passwords(final.database_service()["environment"])
                 # From here on with the passwords of the settings file: the steps below prove all three of them.
@@ -490,6 +580,7 @@ class Tool:
             raise Failure("the project name is not a plain Compose project name")
         self.project, self.env_file, self.world = project, env_file.resolve(), world
         self.home = home or ROOT / MAINTENANCE_FOLDER
+        self.note = self.home / f"{project}.work"
 
     @contextlib.contextmanager
     def exclusive(self) -> Iterator[None]:
@@ -500,7 +591,60 @@ class Tool:
                 lock_file(handle)
             except OSError:
                 raise Failure("another maintenance command is running") from None
+            self.remove_work()  # of a command that was killed: with the lock held, no other one is running
             yield
+
+    @contextlib.contextmanager
+    def work_folder(self, folder: Path) -> Iterator[Path]:
+        """For unpacked copies of the collection, on the disk that the owner chose. Its path is noted while it is still
+        empty, so that the next command can remove exactly this folder if nothing here gets the chance to."""
+        self.home.mkdir(mode=0o700, exist_ok=True)
+        work = folder / f"dcms-work-{secrets.token_hex(8)}"
+        work.mkdir(mode=0o700)  # fails if it exists, so only a folder of our own is ever noted
+        try:
+            self.write_note([*self.noted(), str(work)])  # after folders that could not be removed yet
+        except BaseException:
+            work.rmdir()
+            raise
+        try:
+            yield work
+        finally:
+            self.remove_work()
+
+    def noted(self) -> list[str]:
+        return json.loads(self.note.read_text(encoding="utf-8")) if self.note.is_file() else []
+
+    def write_note(self, folders: list[str]) -> None:
+        """In one step: an interruption leaves the old note or the new one."""
+        partial = self.note.with_name(f"{self.note.name}.partial")
+        partial.write_text(json.dumps(folders), encoding="utf-8")
+        os.replace(partial, self.note)
+
+    def remove_work(self) -> None:
+        """Remove the noted folders. One that cannot be removed now stays noted. This never raises for a file problem:
+        it must not hide how the command itself ended."""
+        try:
+            kept = [path for path in self.noted() if _WORK.fullmatch(Path(path).name) and not self.removed(Path(path))]
+            if kept:
+                self.write_note(kept)
+            else:
+                self.note.unlink(missing_ok=True)
+        except (OSError, ValueError, TypeError) as error:
+            print(f"{self.note} cannot be used ({type(error).__name__}); look for folders dcms-work-... next to your "
+                  "backups and delete them", file=sys.stderr)  # fmt: skip
+
+    def removed(self, work: Path) -> bool:
+        try:
+            if work.parent.is_dir():  # else the disk is not connected, and the folder may still be on it
+                with contextlib.suppress(FileNotFoundError):
+                    shutil.rmtree(work)
+                return True
+            reason = "its disk or folder is not there"
+        except OSError as error:
+            reason = type(error).__name__
+        print(f"{work} can hold an unpacked copy of the collection and could not be removed ({reason}). "
+              "The next command tries again", file=sys.stderr)  # fmt: skip
+        return False
 
     # --- the two facts
 
@@ -571,27 +715,40 @@ class Tool:
         return name
 
     def backup(self, output: Path) -> Path:
-        folder, database = outside_project(output), self.database()
+        folder = outside_project(output)
+        with self.work_folder(folder) as work:
+            return self.save(folder, work)
+
+    def save(self, folder: Path, work: Path) -> Path:
+        database = self.database()
         self.start(self.require_volume())
-        target = make_backup(self.world.current, database, folder)
+        target = make_backup(self.world.current, database, folder, work)
         print(f"backup written and checked: {target}")
         return target
 
     def restore(self, package: Path, output: Path) -> str:
         folder, database = outside_project(output), self.database()
-        with tempfile.TemporaryDirectory(prefix="dcms-restore-") as work:
-            manifest, dump = open_package(package, Path(work), expected_schema_version())
+        with self.work_folder(folder) as work:
+            manifest, dump = open_package(package, work, expected_schema_version())
             if manifest["database"] != database:
                 raise Failure("the package is of a database with another name")
             print("package checked")
             current = self.require_volume()
             was_closed, app_was_running = self.world.closed(current), self.world.app_running()
+            size = dump.stat().st_size
+            # A second dump, to compare; and the new volume: the pictures as bytes, once in the table and once in the
+            # binary log, which together are as large as their hexadecimal form.
+            require_space((work, size))
+            if (free := self.world.free_space(current)) < size * 1.2 + SPARE_BYTES:
+                raise Failure(f"not enough space for a new volume where Docker keeps its data: about "
+                              f"{readable(size * 1.2 + SPARE_BYTES)} needed, {readable(free)} free")  # fmt: skip
             volume = f"{self.project}_mysql_restore_{secrets.token_hex(4)}"
             if volume in self.world.volumes():
                 raise Failure("the volume for the restore already exists")
             try:
                 self.close()  # before the safety backup, so that it holds everything
-                self.backup(folder)
+                self.save(folder, work)
+                require_space((work, size))  # again: the safety backup took some
                 self.world.fill(volume, manifest, dump)
             except BaseException as error:
                 # What follows can fail too, and must not hide the reason.
@@ -653,12 +810,27 @@ class Tool:
             print(f"  {volume}: {word}")
 
 
-def make_backup(source: Compose, database: str, folder: Path) -> Path:
-    """The package is opened again and checked."""
+def make_backup(source: Compose, database: str, folder: Path, work: Path) -> Path:
+    """The package is opened again and checked. ``work`` is on the same disk as ``folder``."""
+    try:
+        return _make_backup(source, database, folder, work)
+    except OSError as error:
+        if error.errno == errno.ENOSPC:
+            raise Failure(f"the disk of {folder} is full. No backup was written; free some space first") from None
+        raise
+
+
+def _make_backup(source: Compose, database: str, folder: Path, work: Path) -> Path:
+    estimate = source.dump_size(database)
+    # An estimate only refuses what is far too large; the dump itself is stopped exactly at the limit.
+    if estimate > 2 * MAX_DUMP_BYTES:
+        raise too_large(estimate)
+    require_space((folder, min(estimate, MAX_DUMP_BYTES) * (1 + PACKED)))
     now = datetime.datetime.now(datetime.UTC)
     target = folder / f"dcms-backup-{now:%Y%m%d-%H%M%S}-{secrets.token_hex(3)}.zip"
-    with tempfile.TemporaryDirectory(prefix="dcms-backup-", dir=folder) as work:
-        dump = Path(work, "dump.sql")
+    # What cannot be removed here is left to the caller, who removes ``work``: the package may be finished already.
+    with tempfile.TemporaryDirectory(prefix="backup-", dir=work, ignore_cleanup_errors=True) as own:
+        dump = Path(own, "dump.sql")
         source.dump(database, dump)
         versions = source.sql(
             f"SELECT MAX(version), COUNT(*) = COUNT(applied_at) FROM `{database}`.schema_migrations;\n"  # noqa: S608 - a checked identifier
@@ -676,10 +848,15 @@ def make_backup(source: Compose, database: str, folder: Path) -> Path:
             "files": {"dump.sql": {"size": dump.stat().st_size, "sha256": file_digest(dump)}},
             "rows": rows_in(dump),
         }
-        write_package(target, dump, manifest)
-        check = Path(work, "check")
+        # It gets its name when it is complete and has been read back: whatever happens before leaves no package.
+        package, check = Path(own, "package.zip"), Path(own, "check")
+        write_package(package, dump, manifest)
+        dump.unlink()  # makes room for the copy that is unpacked now
         check.mkdir()
-        open_package(target, check, expected_schema_version())
+        open_package(package, check, expected_schema_version())
+        if target.exists():
+            raise Failure(f"{target} already exists")
+        os.replace(package, target)
     return target
 
 

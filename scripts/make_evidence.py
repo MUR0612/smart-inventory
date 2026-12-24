@@ -1,6 +1,6 @@
 """Write docs/TEST_EVIDENCE.md from the raw results of one verify_batch.py run.
 
-    python scripts/make_evidence.py test-evidence/verify-<id> [test-evidence/benchmark-<id>]
+    python scripts/make_evidence.py test-evidence/verify-<id> [test-evidence/benchmark-<id>] [test-evidence/covers-<id>]
 
 A planned case is PASS only if checks linked to it ran and passed. A case with no
 linked check stays NOT RUN. PARTIAL below lists what a check does not yet cover;
@@ -28,6 +28,7 @@ STEP_CASES = {
     "TC-GATE-003": ["pinned-dependencies"],
     "TC-GATE-004": ["adr-ranges"],
     "TC-GATE-005": ["coverage-thresholds"],
+    "AC-01-26": ["pinned-dependencies", "dependency-audit"],
 }
 PARTIAL = {
     "TC-SEC-005": "only Git-delivered files by type and path, plus SQL read; ignored files checked once by hand",
@@ -41,6 +42,11 @@ PARTIAL = {
     "TC-GATE-005": "thresholds checked; the implementer's critical lists still name unverified paths",
     "AC-02-4": "the API only; the page in three languages needs the frontend",
     "AC-02-6": "the API only; the empty state of the page needs the frontend",
+    "AC-01-7": "the API only; that the page reads the item and does not send again needs the frontend",
+    "AC-01-11": "without the notice of the export page, which needs the frontend",
+    "AC-01-15": "the API only; what a browser shows needs the frontend",
+    "AC-01-16": "backup and restore above 2 GiB are real; the refusal ran with a lowered limit, not above 12 GiB",
+    "AC-01-18": "the requests of a Garage page without a browser; generated pictures, not photos",
     "TC-ARC-007": "import rules automated; Codex reports an architecture check in DCMS-B1-IR-01, re-review open",
 }
 # Notes of an earlier batch whose missing part has been built since.
@@ -84,12 +90,43 @@ def planned_for_tuners(plans: list[dict]) -> bool:
     )
 
 
-def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]:
-    """What each TC-PERF case found, and its section. Refuses numbers of other code than the verified tree."""
+def measurement(folder: Path, evidence: Path) -> dict:
+    """Refuses numbers of other code than the verified tree."""
     result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     tree = dict(line.split("  ", 1)[::-1] for line in (evidence / "manifest.sha256").read_text("utf-8").splitlines())
     if other := [name for name, digest in result["files"].items() if tree.get(name) != digest]:
-        raise SystemExit(f"the benchmark measured other files than the verified tree: {other}")
+        raise SystemExit(f"{folder.name} measured other files than the verified tree: {other}")
+    return result
+
+
+def capacity(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]:
+    result = measurement(folder, evidence)
+    data, steps = result["cover_data"], {name: result[name] for name in ("backup", "restore", "switch")}
+    lines = [
+        "",
+        "## Backup and restore with covers",
+        "",
+        f"`python scripts/measure_covers.py`, `test-evidence/{folder.name}/`: {data['covers']} covers made from "
+        f"40 generated pictures, {data['average_jpeg_bytes']} bytes on average ({data['largest_jpeg_bytes']} at most). "
+        "No approved targets.",
+        f"Dump {result['dump_bytes']} bytes, {result['dump_per_content_byte']} per byte of cover; package "
+        f"{result['package_bytes']} bytes, {result['package_per_dump_byte']} per byte of dump; binary log "
+        f"{result['binary_log_growth_per_content_byte']} per byte of cover. Every row and digest was the same after.",
+        "",
+        "| Step | Seconds | Highest memory of the program, MiB | Disk used at most, GiB |",
+        "|---|---|---|---|",
+        *[
+            f"| {n} | {e['seconds']} | {e['program_peak_mib']} | "
+            f"{', '.join(f'{disk} {size}' for disk, size in e['peak_disk_gib'].items())} |"
+            for n, e in steps.items()
+        ],
+    ]
+    return {"AC-01-16": result["dump_bytes"] > 2 * 2**30, "AC-01-18": bool(result["finished"])}, lines
+
+
+def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]:
+    """What each TC-PERF case found, and its section."""
+    result = measurement(folder, evidence)
     reads, writes, bulk = result["reads"], result["writes"], result["bulk"]
     limits = result["bulk_targets_s"]
 
@@ -111,6 +148,9 @@ def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]
         "AC-03-18": all(reads[name]["met"] for name in TUNER_READS)
         and within("export_tuner_s")
         and all(planned_for_tuners(result[state]) for state in ("plans", "plans_statistics_lost")),
+        "AC-01-18": all(reads[name]["met"] for name in lists)
+        and result["cover_data"]["covers"] == 10_000
+        and not any(entry["errors"] for entry in result["covers"].values()),
         "TC-PERF-007": within("preview_s"),
         "TC-PERF-008": within("commit_s"),
         "TC-PERF-009": within(*exports),
@@ -150,6 +190,16 @@ def benchmark(folder: Path, evidence: Path) -> tuple[dict[str, bool], list[str]]
         "",
         f"Five sessions at once, observation only: p50 {five['p50_ms']} ms, p95 {five['p95_ms']} ms, "
         f"{five['requests_per_s']} requests per second, {five['errors']} errors.",
+        "",
+        "Reads, writes and five sessions ran with a cover on every item. Covers, no approved targets; decoding and "
+        f"encoding one of 12 megapixels took {result['cover_data']['decode_and_encode_ms']} ms on average:",
+        "",
+        "| Covers | p50 ms | p95 ms | max ms | Errors |",
+        "|---|---|---|---|---|",
+        *[
+            f"| {n} | {e['p50_ms']} | {e['p95_ms']} | {e['max_ms']} | {e['errors']} |"
+            for n, e in result["covers"].items()
+        ],
     ]
     return cases, lines
 
@@ -175,10 +225,12 @@ def main() -> int:
                 checks[case][f"verify_batch.py::{name}"] = "passed" if evidence["steps"][name]["passed"] else "failed"
 
     performance: list[str] = []
-    if len(sys.argv) > 2:
-        found, performance = benchmark(Path(sys.argv[2]).resolve(), verify)
+    for folder in map(Path, sys.argv[2:]):
+        covers = folder.name.startswith("covers-")
+        found, more = (capacity if covers else benchmark)(folder.resolve(), verify)
+        performance += more
         for case, met in found.items():
-            checks[case]["benchmark.py"] = "passed" if met else "failed"
+            checks[case]["measure_covers.py" if covers else "benchmark.py"] = "passed" if met else "failed"
 
     adr = {}
     for number, requirements, ranges in re.findall(r"^\| (ADR-\d{3}) \| ([^|]*?) \| ([^|]*?) \|$", plan, re.M):
@@ -238,6 +290,7 @@ def main() -> int:
         "Implementer evidence, not acceptance. TEST_PLAN.md stays as frozen; this file records what has actually run.",
         "A case that is not listed here is **NOT RUN**. Generated by `scripts/make_evidence.py`; do not edit by hand.",
         "TC-SEC-005 is PARTIAL since review DCMS-B1-IR-02.",
+        "Phase 3 Batch 02 has step-by-step evidence only: TEST_EVIDENCE_P3_BATCH02.md.",
         "",
         "## Verified tree",
         "",

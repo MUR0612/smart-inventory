@@ -42,6 +42,7 @@ _READ_WRITE = (
     "diecast_models",
     "collections",
     "diecast_model_tags",
+    "model_covers",
 )
 
 

@@ -11,3 +11,5 @@ PyMySQL==1.2.4
 # Data exchange (M2.08): XLSX reading and writing, and the multipart upload of an import file.
 openpyxl==3.1.5
 python-multipart==0.0.34
+# Cover images (EXT-01, DECISIONS P3-09): decoding JPEG, PNG and WebP, and encoding JPEG.
+pillow==13.0.0

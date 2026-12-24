@@ -296,4 +296,7 @@ def present(row: dict[str, Any]) -> dict[str, Any]:
         "model_manufacturer": {"id": row["model_manufacturer_id"], "name": row["maker_name"]},
         "market_country": country("market"),
         "collection": {name: row[name] for name in ("owned_quantity", "preorder_quantity", "is_wishlist", "notes")},
+        "cover": None
+        if row["cover_digest"] is None
+        else {"digest": row["cover_digest"].hex(), "width": row["cover_width"], "height": row["cover_height"]},
     }

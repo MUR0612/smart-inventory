@@ -11,9 +11,9 @@ MAX_OVERFLOW = 5
 POOL_TIMEOUT_SECONDS = 3
 CONNECT_TIMEOUT_SECONDS = 3
 LOCK_WAIT_SECONDS = 5
-SELECT_LIMIT_MS = 10_000
 # Longer than both server-side limits, so MySQL reports the precise error first.
 SOCKET_TIMEOUT_SECONDS = 15
+SELECT_MARGIN_SECONDS = 5
 SQL_MODE = (
     "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,"
     "ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION"
@@ -21,7 +21,7 @@ SQL_MODE = (
 _SESSION = (
     f"SET SESSION time_zone = '+00:00', sql_mode = '{SQL_MODE}', "
     f"innodb_lock_wait_timeout = {LOCK_WAIT_SECONDS}, lock_wait_timeout = {LOCK_WAIT_SECONDS}, "
-    f"max_execution_time = {SELECT_LIMIT_MS}"
+    "max_execution_time = "
 )
 
 
@@ -39,6 +39,7 @@ def encrypted_transport() -> ssl.SSLContext:
 
 
 def build_engine(settings: DatabaseSettings, socket_timeout: int = SOCKET_TIMEOUT_SECONDS) -> Engine:
+    """A longer ``socket_timeout`` lets a SELECT run longer too: maintenance reads the whole collection."""
     url = URL.create(
         "mysql+pymysql",
         username=settings.user,
@@ -64,7 +65,7 @@ def build_engine(settings: DatabaseSettings, socket_timeout: int = SOCKET_TIMEOU
             "connect_timeout": CONNECT_TIMEOUT_SECONDS,
             "read_timeout": socket_timeout,
             "write_timeout": socket_timeout,
-            "init_command": _SESSION,
+            "init_command": f"{_SESSION}{(socket_timeout - SELECT_MARGIN_SECONDS) * 1000}",
             "local_infile": False,
             "ssl": encrypted_transport(),
         },

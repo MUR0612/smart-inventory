@@ -1,6 +1,6 @@
 # DCMS — Phase 3 Development Plan
 
-日期：2026-12-23　授權：Engineering Batch 01（[DECISIONS.md](DECISIONS.md) P3-10，已驗收 D28）、Batch 02（D31）。本文件只排定順序、依賴與驗收點；需求與契約以 REQUIREMENTS、API_SPEC、DATA_MODEL、DESIGN_BRIEF 及 D1–D31 為準，現況見 [PROGRESS.md](PROGRESS.md)。每一批都需要各自的授權；排入計畫不等於已授權。
+日期：2026-12-23　授權：Engineering Batch 01（[DECISIONS.md](DECISIONS.md) P3-10，已驗收 D28）、Batch 02（D31，已驗收 D32）、Batch 03（D36）。本文件只排定順序、依賴與驗收點；需求與契約以 REQUIREMENTS、API_SPEC、DATA_MODEL、DESIGN_BRIEF 及 D1–D36 為準，現況見 [PROGRESS.md](PROGRESS.md)。每一批都需要各自的授權；排入計畫不等於已授權。
 
 ## 1. 批次
 
@@ -10,7 +10,7 @@
 | 02 Cover Image & Data Safety | EXT-01（AMD-09）、Migration 003、Pillow、dump 上限 12 GiB、磁碟檢查與清理；前置安全工作 S1、S2 | CA-02；可與 03 獨立 | AC-01-* 的後端、整合與效能部分；S1、S2 |
 | 03 Frontend Foundation | React＋TypeScript＋Vite、離線建置、Design Tokens、兩主題、三語架構、路由、API Client、共用狀態元件、前端測試工具 | 01 的 OpenAPI | 建置與離線執行；共用狀態；鍵盤與焦點基礎；前端 lockfile 與依賴掃描 |
 | 04 Workspaces | 七個工作區與完整流程，依序：Collection／詳情／表單 → Wishlist、Pre-orders → Overview、Catalog → Import / Export、Settings → 封面照片介面 | 03；封面介面依賴 02 | AC-UI-*、AC-01-17、AC-01-24、TC-UI、TC-L10N |
-| 05 Integration & Acceptance | 端對端、回歸、效能、安全、無障礙、三語；前置安全工作 S3 | 01–04 | Visual 與 Frontend Gate、仍開放的 AC／TC、Owner Acceptance |
+| 05 Integration & Acceptance | 端對端、回歸、效能、安全、無障礙、三語；前置安全工作 S3；自 Batch 02 移入（D34）：大於 2 GiB 完整還原（P3-12、AC-01-16、AC-01-18）、完整 L3 驗證與未重跑的演練、TC-PERF 基準測試；Pillow 與 MySQL image 的修補追蹤（D33、AC-01-26） | 01–04 | Visual 與 Frontend Gate、仍開放的 AC／TC、Owner Acceptance |
 
 批次 04 分量最大，授權時可依上列順序再切分。
 

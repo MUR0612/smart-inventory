@@ -1,9 +1,11 @@
 """What restore accepts as a backup package. Pure file checks: no Docker, no database."""
 
+import errno
 import hashlib
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -88,3 +90,92 @@ def test_backups_stay_outside_the_project(tmp_path):
         with pytest.raises(dcms_backup.Failure):
             dcms_backup.outside_project(folder)
     assert dcms_backup.outside_project(tmp_path / "new") == (tmp_path / "new").resolve()
+
+
+@pytest.mark.tc("AC-01-13")
+def test_a_package_from_before_the_covers_is_accepted_and_a_newer_one_is_not(tmp_path):
+    found, _ = dcms_backup.open_package(package(tmp_path), tmp_path, schema=3)
+    assert found["schema_version"] == 2
+    assert "schema version" in refusal(tmp_path, package(tmp_path, schema_version=4))
+    assert "schema version" in refusal(tmp_path, package(tmp_path, schema_version=3))  # the program of schema 2
+
+
+@pytest.mark.tc("AC-01-16")
+def test_a_dump_above_the_limit_is_refused_in_a_package_too(tmp_path, monkeypatch):
+    good = package(tmp_path)
+    monkeypatch.setattr(dcms_backup, "MAX_DUMP_BYTES", len(DUMP) - 1)
+    assert "too large" in refusal(tmp_path, good)
+
+
+class Source:
+    """A database whose dump is DUMP, or fails."""
+
+    def __init__(self, size=1000, dump=DUMP, error=None):
+        self.size, self.content, self.error = size, dump, error
+
+    def dump_size(self, _):
+        return self.size
+
+    def dump(self, _, target):
+        target.write_bytes(self.content)
+        if self.error:
+            raise self.error
+
+    def sql(self, _):
+        return "3\t1\n8.4.13\n"
+
+
+@pytest.mark.tc("AC-01-22", "AC-01-16")
+def test_a_backup_appears_only_when_it_is_complete_and_checked(tmp_path, monkeypatch):
+    folder = tmp_path / "out"
+    folder.mkdir()
+    (folder / "of the owner.zip").write_bytes(b"kept")
+    work = tmp_path / "work"
+    work.mkdir()
+
+    def refused(source, words):
+        with pytest.raises(dcms_backup.Failure, match=words):
+            dcms_backup.make_backup(source, "dcms", folder, work)
+        assert [path.name for path in folder.iterdir()] == ["of the owner.zip"], words
+        assert not list(work.iterdir()), words
+
+    full = OSError(errno.ENOSPC, "No space left on device")
+    refused(Source(error=full), "disk of .* is full")
+    refused(Source(error=dcms_backup.too_large(1)), "uncompressed dump")
+    refused(Source(size=100 * 1024**3), "uncompressed dump")
+    refused(Source(dump=DUMP[:-19]), "not complete")
+    with monkeypatch.context() as patch:
+        patch.setattr(dcms_backup.shutil, "disk_usage", lambda _: SimpleNamespace(free=300 * 1024**2))
+        refused(Source(size=1024**3), "not enough free disk space")
+    with monkeypatch.context() as patch:
+
+        def fails(*_, **__):
+            raise full
+
+        patch.setattr(dcms_backup.zipfile.ZipFile, "write", fails)
+        refused(Source(), "disk of .* is full")
+    written = dcms_backup.make_backup(Source(), "dcms", folder, work)
+    assert sorted(path.name for path in folder.iterdir()) == sorted([written.name, "of the owner.zip"])
+
+
+@pytest.mark.tc("AC-01-22")
+def test_a_package_that_cannot_be_finished_leaves_nothing(tmp_path, monkeypatch):
+    source, target = tmp_path / "source.sql", tmp_path / "package.zip"
+    source.write_bytes(DUMP)
+
+    def killed(*_, **__):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(dcms_backup.zipfile.ZipFile, "write", killed)
+    with pytest.raises(KeyboardInterrupt):
+        dcms_backup.write_package(target, source, manifest())
+    assert [path.name for path in tmp_path.iterdir()] == ["source.sql"]
+
+
+@pytest.mark.tc("AC-01-22")
+def test_free_space_is_counted_once_for_each_disk(tmp_path, monkeypatch):
+    free = dcms_backup.SPARE_BYTES + 100
+    monkeypatch.setattr(dcms_backup.shutil, "disk_usage", lambda _: SimpleNamespace(free=free))
+    dcms_backup.require_space((tmp_path, 100))
+    with pytest.raises(dcms_backup.Failure, match="not enough free disk space"):
+        dcms_backup.require_space((tmp_path, 60), (tmp_path, 60))

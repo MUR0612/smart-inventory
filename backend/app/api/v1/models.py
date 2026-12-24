@@ -195,7 +195,7 @@ def correct_quantities(model_id: schemas.BigId, body: schemas.QuantityPatch, ser
 def preview_merge(model_id: schemas.BigId, body: schemas.MergePreviewRequest, service: Mutations) -> dict[str, Any]:
     """What merging this item into the target would produce. Writes nothing."""
     state = None if body.collection is None else body.collection.model_dump()
-    return service.preview_merge(model_id, body.target_id, state, body.tag_ids)
+    return service.preview_merge(model_id, body.target_id, state, body.tag_ids, body.cover_from)
 
 
 @router.post(
@@ -217,6 +217,7 @@ def merge(model_id: schemas.BigId, body: schemas.MergeCommit, service: Mutations
         body.collection.model_dump(),
         body.tag_ids,
         body.confirmation,
+        body.cover_from,
     )
 
 

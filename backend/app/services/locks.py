@@ -6,7 +6,8 @@ from typing import Any
 from app.repositories.locking import lock_rows
 
 ORDER = ("countries", "car_brands", "model_manufacturers", "tags", "diecast_models")
-# collections and diecast_model_tags come last; they are only written under the lock of their model.
+# collections, diecast_model_tags and model_covers come last, in this order; they are only written under the lock of
+# their model.
 
 
 class OrderedLocks:

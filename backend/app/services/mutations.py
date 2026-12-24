@@ -3,19 +3,26 @@
 Each has a preview that writes nothing and a commit. The preview returns a
 confirmation: a digest of the versions of both items and every chosen value.
 The commit must send it back with exactly those values, and repeats all checks
-under locks. The digest has no secret: it keeps a commit and its preview
-together, it does not prove that a person looked.
+under locks. It keeps a commit and its preview together, it does not prove that
+a person looked.
+
+A confirmation is only good for the database and the run of the application that
+gave it. After a restore, IDs, revisions and times can all be the same and yet
+mean something else, such as a tag ID that was used again. A restored volume is
+another database server, and a switch, also one back, restarts the application.
 """
 
 import hashlib
 import json
+import secrets
 from collections.abc import Collection
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
 from app.core.errors import AppError, ErrorCode
 from app.db.errors import DuplicateKey
-from app.repositories import catalog
+from app.db.uow import Database
+from app.repositories import catalog, system
 from app.repositories import models as repository
 
 from .catalog import reference_not_found
@@ -39,8 +46,33 @@ class NewTarget:
     confirmed_duplicate_ids: Collection[int]
 
 
-def _digest(operation: str, values: dict[str, Any]) -> str:
-    canonical = json.dumps([operation, values], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+@dataclass(frozen=True)
+class MergedCover:
+    """Which cover the merged item gets, and the two that were seen (DECISIONS D24)."""
+
+    side: str | None
+    source: str | None
+    target: str | None
+
+    @classmethod
+    def choose(cls, found: dict[int, dict[str, Any]], source_id: int, target_id: int, wanted: str | None):
+        """The cover of the target, else that of the source, unless the client names one that exists."""
+        digests = {
+            side: found[item]["digest"].hex() if item in found else None
+            for side, item in (("source", source_id), ("target", target_id))
+        }
+        if wanted is not None and digests[wanted] is None:
+            fields = [{"loc": ["body", "cover_from"], "type": "no_cover"}]
+            raise AppError(422, ErrorCode.VALIDATION_ERROR, "Some values are not valid.", {"fields": fields})
+        return cls(wanted or next((side for side in ("target", "source") if digests[side]), None), **digests)
+
+    @property
+    def conflict(self) -> bool:
+        return None not in (self.source, self.target)
+
+
+def _digest(place: str, operation: str, values: dict[str, Any]) -> str:
+    canonical = json.dumps([place, operation, values], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -51,20 +83,28 @@ def _version(row: dict[str, Any]) -> list[Any]:
 
 
 def _merge_digest(
-    source: dict[str, Any], target: dict[str, Any], state: dict[str, Any], tag_ids: Collection[int]
+    place: str,
+    source: dict[str, Any],
+    target: dict[str, Any],
+    state: dict[str, Any],
+    tag_ids: Collection[int],
+    cover: "MergedCover",
 ) -> str:
     return _digest(
+        place,
         "merge",
         {
             "source": _version(source),
             "target": _version(target),
             "collection": state,
             "tag_ids": sorted(tag_ids),
+            "cover": asdict(cover),
         },
     )
 
 
 def _customize_digest(
+    place: str,
     source: dict[str, Any],
     quantity: int,
     target: dict[str, Any] | None = None,
@@ -74,7 +114,7 @@ def _customize_digest(
     described = None if new is None else [new.fields, new.notes, sorted(new.tag_ids)]
     seen = target and _version(target)
     values = {"source": _version(source), "quantity": quantity, "target": seen, "new_target": described}
-    return _digest("customize", values)
+    return _digest(place, "customize", values)
 
 
 def _require_previewed(given: str, expected: str) -> None:
@@ -104,10 +144,23 @@ def _differences(source: dict[str, Any], target: dict[str, Any]) -> list[str]:
 
 
 class MutationService(CollectionService):
+    def __init__(self, database: Database):
+        super().__init__(database)
+        self._run = secrets.token_hex(16)
+
+    def _place(self, connection: Any) -> str:
+        """This run of the application on this database (see above)."""
+        return f"{self._run}:{system.server_identity(connection)}"
+
     # --- merge
 
     def preview_merge(
-        self, source_id: int, target_id: int, state: dict[str, Any] | None, tag_ids: Collection[int] | None
+        self,
+        source_id: int,
+        target_id: int,
+        state: dict[str, Any] | None,
+        tag_ids: Collection[int] | None,
+        cover_from: str | None = None,
     ) -> dict[str, Any]:
         """Propose values, and confirm the ones the client chose (the proposal where it chose nothing)."""
         _require_two(source_id, target_id)
@@ -119,16 +172,24 @@ class MutationService(CollectionService):
             proposed = {**asdict(defaults), "notes": notes}
             self._require_tags(connection, tag_ids or ())
             chosen_tags = union if tag_ids is None else tag_ids
+            covers = repository.covers(connection, (source_id, target_id))
+            cover = MergedCover.choose(covers, source_id, target_id, cover_from)
             confirmation = None  # nothing to confirm while the values cannot be committed
             if len(chosen_tags) <= MAX_TAGS and (state is not None or not defaults.overflows):
-                confirmation = _merge_digest(source, target, state or proposed, chosen_tags)
+                place = self._place(connection)
+                confirmation = _merge_digest(place, source, target, state or proposed, chosen_tags, cover)
             return {
                 "source": self._detail(connection, source_id),
                 "target": self._detail(connection, target_id),
-                "proposed": {**proposed, "tag_ids": union},
+                "proposed": {
+                    **proposed,
+                    "tag_ids": union,
+                    "cover_from": MergedCover.choose(covers, source_id, target_id, None).side,
+                },
                 "quantity_overflow": defaults.overflows,
                 "tag_limit_exceeded": len(union) > MAX_TAGS,
                 "notes_conflict": None not in (source["notes"], target["notes"]) and source["notes"] != target["notes"],
+                "cover_conflict": cover.conflict,
                 "differing_fields": _differences(source, target),
                 "confirmation": confirmation,
             }
@@ -142,6 +203,7 @@ class MutationService(CollectionService):
         state: dict[str, Any],
         tag_ids: Collection[int],
         confirmation: str,
+        cover_from: str | None = None,
     ) -> dict[str, Any]:
         """Give the target the confirmed values and delete the source, in one transaction."""
         _require_two(source_id, target_id)
@@ -149,12 +211,20 @@ class MutationService(CollectionService):
         with self._database.write() as tx:
             rows = self._read_both(tx.connection, expected)
             self._lock_pair(OrderedLocks(tx.connection), rows, expected, tag_ids)
-            _require_previewed(confirmation, _merge_digest(rows[source_id], rows[target_id], state, tag_ids))
+            covers = repository.covers(tx.connection, (source_id, target_id))
+            cover = MergedCover.choose(covers, source_id, target_id, cover_from)
+            previewed = _merge_digest(
+                self._place(tx.connection), rows[source_id], rows[target_id], state, tag_ids, cover
+            )
+            _require_previewed(confirmation, previewed)
             linked, wanted = repository.tag_ids(tx.connection, target_id), set(tag_ids)
             repository.change_model(tx.connection, target_id, {})
             repository.change_state(tx.connection, target_id, state)
             repository.unlink_tags(tx.connection, target_id, linked - wanted)
             repository.link_tags(tx.connection, target_id, wanted - linked)
+            if cover.side == "source":
+                repository.remove_cover(tx.connection, target_id)
+                repository.move_cover(tx.connection, source_id, target_id)
             repository.remove(tx.connection, source_id)
             merged = self._detail(tx.connection, target_id)
             tx.commit()
@@ -183,7 +253,7 @@ class MutationService(CollectionService):
                 _require_customized(target)
                 preview["target"] = self._detail(connection, target_id)
                 preview["target_owned_after"] = add_owned(state_of(target), quantity).owned_quantity
-                preview["confirmation"] = _customize_digest(source, quantity, target=target)
+                preview["confirmation"] = _customize_digest(self._place(connection), source, quantity, target=target)
             else:
                 for field, kind in (("car_brand_id", "car_brands"), ("model_manufacturer_id", "model_manufacturers")):
                     if not catalog.entries(connection, kind, new.fields[field]):
@@ -195,7 +265,7 @@ class MutationService(CollectionService):
                 report = self._find_duplicates(connection, identity_of(new.fields), None)
                 preview["duplicate"] = report.details()
                 if not report.exact:
-                    preview["confirmation"] = _customize_digest(source, quantity, new=new)
+                    preview["confirmation"] = _customize_digest(self._place(connection), source, quantity, new=new)
             return preview
 
     def customize_existing(
@@ -215,7 +285,7 @@ class MutationService(CollectionService):
             self._lock_pair(OrderedLocks(tx.connection), rows, expected, ())
             source = take_owned(state_of(repository.state(tx.connection, source_id)), quantity)
             target = add_owned(state_of(repository.state(tx.connection, target_id)), quantity)
-            previewed = _customize_digest(rows[source_id], quantity, target=rows[target_id])
+            previewed = _customize_digest(self._place(tx.connection), rows[source_id], quantity, target=rows[target_id])
             _require_previewed(confirmation, previewed)
             for item, after in ((source_id, source), (target_id, target)):
                 repository.change_model(tx.connection, item, {})
@@ -248,7 +318,9 @@ class MutationService(CollectionService):
 
                 source = take_owned(state_of(repository.state(tx.connection, source_id)), quantity)
                 self._refuse_duplicates(tx.connection, identity, None, new.confirmed_duplicate_ids)
-                _require_previewed(confirmation, _customize_digest(before, quantity, new=new))
+                _require_previewed(
+                    confirmation, _customize_digest(self._place(tx.connection), before, quantity, new=new)
+                )
                 target_id = repository.add_model(tx.connection, {**new.fields, "identity_key": identity_key(identity)})
                 repository.add_state(
                     tx.connection,

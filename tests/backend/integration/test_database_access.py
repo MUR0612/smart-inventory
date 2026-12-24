@@ -27,7 +27,10 @@ def test_application_account_has_dml_only():
         grants = {row[0] for row in mysql.query(connection, "SHOW GRANTS")}
         rights = {grant.split(" ON ")[1].split(" TO ")[0]: grant.split(" ON ")[0] for grant in grants}
         write = "GRANT SELECT, INSERT, UPDATE, DELETE"
-        tables = ("car_brands", "model_manufacturers", "tags", "diecast_models", "collections", "diecast_model_tags")
+        tables = (
+            "car_brands", "model_manufacturers", "tags", "diecast_models", "collections", "diecast_model_tags",
+            "model_covers",
+        )  # fmt: skip
         rights = {scope: right for scope, right in rights.items() if not scope.startswith("`dcms_test_")}
         assert rights == {
             "*.*": "GRANT USAGE",

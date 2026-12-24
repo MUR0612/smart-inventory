@@ -20,6 +20,7 @@ from app.db.schema_version import EXPECTED_SCHEMA_VERSION
 from app.db.uow import Database
 from app.services.catalog import CatalogService
 from app.services.collection import CollectionService
+from app.services.covers import CoverService
 from app.services.exchange.exporter import ExportService
 from app.services.exchange.importer import ImportService
 from app.services.mutations import MutationService
@@ -65,6 +66,7 @@ def create_api(settings: Settings, extra_routers: Iterable[APIRouter] = ()) -> F
     api.state.database = database
     api.state.catalog = CatalogService(database)
     api.state.collection = CollectionService(database)
+    api.state.covers = CoverService(database)
     api.state.mutations = MutationService(database)
     api.state.imports = ImportService(database)
     api.state.exports = ExportService(database)

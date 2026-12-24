@@ -27,3 +27,13 @@ def items_without_state(connection: Connection) -> int:
         .where(states.c.model_id.is_(None))
     )
     return connection.execute(query).scalar_one()
+
+
+def server_identity(connection: Connection) -> str:
+    """MySQL keeps this ID in the data directory. A restore always fills a new volume, and so gets another one."""
+    return connection.execute(text("SELECT @@server_uuid")).scalar_one()
+
+
+def damaged_covers(connection: Connection) -> int:
+    query = text("SELECT COUNT(*) FROM model_covers WHERE digest <> UNHEX(SHA2(content, 256))")
+    return connection.execute(query).scalar_one()

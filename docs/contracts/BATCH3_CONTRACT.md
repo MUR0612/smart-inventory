@@ -137,10 +137,10 @@ writable by the user who runs it.
   the old ones, so switching to it fails and says how to go back. A leaked password stays valid in it.
 - Someone who works as MySQL root by hand is not stopped by a closed volume.
 
-## 7. Cover images (CA-02) — APPROVED / NOT IMPLEMENTED
+## 7. Cover images (CA-02) — IMPLEMENTED
 
-DECISIONS D27, P3-08, P3-09. This is a required part of EXT-01, not work for after the photo feature. The program still
-has the limits of the accepted version: `MAX_DUMP_BYTES` is 2 GiB, checked when a finished package is opened again.
+DECISIONS D27, P3-08, P3-09. This is a required part of EXT-01, not work for after the photo feature. Implemented in
+Phase 3 Batch 02 in `scripts/dcms_backup.py`.
 
 **Unchanged**: the CLI, package format version 1 and its three files, one MySQL volume, restore into a new volume,
 `switch` and `resume`, no web restore. `model_covers` is part of the same consistent dump as the items. A package is not
@@ -157,6 +157,11 @@ encrypted and then contains the photos.
 - The limit is checked before packaging. Too large or too little space is a clear error that says what to do.
 - A failure leaves nothing that looks like a valid backup. The program removes only incomplete files of its own run, never
   an existing backup, and the database in use stays as it is.
+- A package is written, opened again and checked inside a temporary folder `dcms-work-…` next to its destination and gets
+  its name only then. A restore unpacks into such a folder in `--output` too, never into the temporary folder of the
+  system. A killed program can leave it; the next `backup`, `restore`, `switch` or `resume` removes exactly that folder.
+- The size is estimated from what MySQL reports, before anything is written. With Docker Desktop the program sees the free
+  space of Docker's virtual disk, not that of the real disk below it: keep both free.
 - If the safety backup cannot be made, the restore stops before the new volume is created, and `resume` continues with
   the current data.
 
@@ -168,9 +173,11 @@ encrypted and then contains the photos.
   restore; the data in use is not touched.
 
 **Older volumes.** A volume left before the upgrade still has schema 2, and an application that expects schema 3 does not
-become ready on it. It must go through the regular migration and then `resume`. The exact commands are added to the
-README after they are implemented and verified.
+become ready on it. It must go through the regular migration and then `resume`. The commands are in the
+[README](../../README.md) and part of the recovery drill.
 
-**To be measured, not known yet**: average size of a stored JPEG, growth by hexadecimal dump, ZIP compression, growth of
-the MySQL binary log, duration of backup and restore, peak disk and memory use. The figures in the CA-02-A analysis are
-estimates.
+**Measured** on 2026-12-24 with Docker Desktop on Windows and 6,500 synthetic covers of 178 KB on average: dump 2.32 GB,
+two bytes per byte of cover; backup 529 s, 3.4 GiB of disk at most next to the package; the program used 29 MiB of memory for backup and
+restore. The time goes mostly into `docker exec`, which moved about 7 to 10 MiB/s here, so a dump near the limit can take hours
+to restore. **Not known yet**: the duration of a complete restore of this size (DECISIONS P3-12), ZIP compression and the
+growth of the binary log. Photos of a real collection can differ.

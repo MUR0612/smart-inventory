@@ -1,5 +1,5 @@
 # DCMS V1.0 — REST API
-Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section. Amended 2026-12-23 (AMD-07, AMD-08, AMD-09, approved by Frank): AMD-07 and AMD-08 are implemented (Phase 3 Batch 01); AMD-09 is **approved, not yet implemented**.
+Status: DCMS V1.0 Specification — freeze approved 2026-12-22 (FREEZE-01); Git sealing status: PROGRESS.md. 1F.5.3 reconciled; detailed DTO/OpenAPI and preview transport require reviewed implementation contract (C-08). Amended 2026-12-22 (AMD-01, AMD-02, AMD-03, approved by Frank): see the last section. Amended 2026-12-23 (AMD-07, AMD-08, AMD-09, approved by Frank): AMD-07 and AMD-08 are implemented on the server (Phase 3 Batch 01), and so is AMD-09 (Batch 02).
 
 Same-origin /api/v1; JSON except file exchange. BIGINT ID/revision decimal strings (never JS Number); catalog INT IDs proposed JSON ints. UTC ISO timestamps; quantity integer, boolean true/false. Omitted PATCH unchanged, explicit null clears optional field; reject unknown/system fields. DTO model fields + classification labels + collection {owned_quantity, preorder_quantity, is_wishlist, notes} + tags + id/revision/timestamps. Return new aggregate(s) on mutation or 204 delete. Creation 201. List {items, pagination:{page,page_size,total_items,total_pages}}. Exception (AMD-03): GET /countries, /car-brands, /manufacturers and /tags are complete catalog lists, {items, total}; so is GET /tuners (AMD-08).
 Error envelope: {"error":{"code":"STALE_DATA_VERSION","message":"The item has changed.","details":{"current_revision":"7"}}}. Stable code localizes; no stack trace/SQL/secret in response.
@@ -39,10 +39,10 @@ Paths below relative to /api/v1. Every write to existing item uses expected_revi
 | POST /models/{id}/purchase | positive qty, keep_wishlist optional; applies to any existing model item, wishlist flag not required |
 | PATCH /models/{id}/quantities | explicit owned/preorder values at least one |
 | POST /models/{id}/customize | qty, source version, target ID/version or new target fields |
-| POST /models/{id}/merge | target ID/version, source version, confirmed totals/tags/notes; cover_from (AMD-09, not yet implemented) |
-| PUT /models/{id}/cover | **AMD-09, not yet implemented**: query expected_revision, body image bytes → updated item |
-| GET /models/{id}/cover | **AMD-09, not yet implemented**: query v (digest) → JPEG |
-| DELETE /models/{id}/cover | **AMD-09, not yet implemented**: query expected_revision and confirm=true → updated item |
+| POST /models/{id}/merge | target ID/version, source version, confirmed totals/tags/notes; cover_from (AMD-09, server side implemented) |
+| PUT /models/{id}/cover | AMD-09: query expected_revision, body image bytes → updated item |
+| GET /models/{id}/cover | AMD-09: query v (digest) → JPEG |
+| DELETE /models/{id}/cover | AMD-09: query expected_revision and confirm=true → updated item |
 | POST /models/{id}/merge/preview; /models/{id}/customize/preview | read-only proposed impact and confirmation bound to revisions and chosen values |
 | GET /countries; /countries/{id} | read-only system seed |
 | GET, POST /{resource} | car-brands/manufacturers/tags list/create |
@@ -61,7 +61,7 @@ GET /models accepts q, status (all/owned/preorder/wishlist), country_id (origin)
 Search compares a trimmed, whitespace-collapsed substring (max 150 characters) with model name and product code, case and accent insensitively. Wildcards are literal. Sort keys are created_at (default descending), updated_at, model_name, brand, manufacturer, vehicle_year, release_year, scale_denominator, product_code, owned_quantity and preorder_quantity. Nulls come last; ties use ID in the sort direction. The default page size is 50, selectable 25/50/100. Totals use identical filters. All includes zero-count models. Export uses the same filters without pagination.
 
 ## Phase 3 extensions (AMD-07, AMD-08, AMD-09)
-AMD-07 and AMD-08 are implemented and in the OpenAPI snapshot. AMD-09 (Cover image, below) is **not**: there are no cover routes and no `cover` field yet.
+AMD-07, AMD-08 and AMD-09 are implemented on the server and in the OpenAPI snapshot. The frontend is not.
 
 ### Collection distributions (AMD-07)
 `GET /overview?include_distributions=true`. The parameter is an optional boolean. Omitted or false: exactly the current six fields; the key `owned_distribution` is absent (not null) and no distribution query runs. True: the six fields plus `owned_distribution`. Example with synthetic data:
@@ -163,7 +163,7 @@ Without a cover:
 
 - The 422 is VALIDATION_ERROR on `cover_from`, as for any other value: a choice must name an item that has a cover.
 - The confirmation also binds the resulting side and both digests. A commit whose choice differs from its preview returns CONFIRMATION_MISMATCH, so a changed choice needs a new preview. A cover changed since the preview has advanced its item's revision and returns STALE_DATA_VERSION.
-- This does not solve the open problem of a merge preview from before a restore (Codex A1, [PROGRESS.md](PROGRESS.md)).
+- A preview from before a restore is refused, see Accepted implementation details.
 
 **Customize.** Requests do not change. A new target has `cover: null`.
 
@@ -174,7 +174,7 @@ Without a cover:
 | Damaged, too many pixels or animated | 422 INVALID_IMAGE, `details.reason`: `unreadable`, `too_many_pixels` or `animated` |
 | No cover, or digest does not match | 404 COVER_NOT_FOUND |
 | Item changed | 409 STALE_DATA_VERSION |
-| Too many uploads waiting to be processed | 409 CONCURRENT_OPERATION, `details.outcome`: `not_committed` |
+| Four uploads are being received or processed already | 409 CONCURRENT_OPERATION, `details.outcome`: `not_committed` |
 | Commit outcome unknown | 503 DATABASE_UNAVAILABLE, `details.outcome`: `unknown`; read the item before anything else |
 
 INVALID_IMAGE and COVER_NOT_FOUND are new codes. No refused or failed request changes the stored cover. The exchange routes are unchanged: portable format v1 has no cover field.
@@ -186,7 +186,7 @@ All mutations of existing aggregates require expected_revision (decimal string);
 
 Core wire shapes, limits and types are in the [OpenAPI snapshot](../tests/backend/openapi.json) and checked by integration tests. Catalog edits and deletes use the observed expected_updated_at; deletes also require confirm=true, and tag deletion requires expected_model_count. Collection PATCH accepts notes, with dedicated endpoints for quantities and wishlist. A no-op keeps the revision. Positive state quantities are integers through 4294967295; keep_wishlist defaults to false and never sets an unset flag.
 
-Potential duplicate responses include all match IDs and details for up to 20 matches. confirmed_duplicate_ids must cover all current potential matches after revalidation; exact matches cannot be overridden. Two-item previews do not write. Merge/customize commits require confirm: true, the preview’s confirmation and matching revisions and values. A changed item returns STALE_DATA_VERSION; a commit differing from its preview returns CONFIRMATION_MISMATCH, also when a restore came between the two. Two-item STALE_DATA_VERSION and MODEL_NOT_FOUND include details.model_id. The confirmation binds content and is not proof that a human approved.
+Potential duplicate responses include all match IDs and details for up to 20 matches. confirmed_duplicate_ids must cover all current potential matches after revalidation; exact matches cannot be overridden. Two-item previews do not write. Merge/customize commits require confirm: true, the preview’s confirmation and matching revisions and values. A changed item returns STALE_DATA_VERSION; a commit differing from its preview returns CONFIRMATION_MISMATCH, also when a restore came between the two. Since Phase 3 Batch 02 (S1) a confirmation is valid only for the database volume and the run of the application that gave it: after a restore, a `switch` in either direction or any restart of the application, the commit of an older preview is CONFIRMATION_MISMATCH, whatever IDs and revisions say. The page asks for a new preview, as for any other mismatch. Two-item STALE_DATA_VERSION and MODEL_NOT_FOUND include details.model_id. The confirmation binds content and is not proof that a human approved.
 
 ## Notes for the frontend
 
@@ -205,7 +205,7 @@ Change control per REQUIREMENTS; decision record in DECISIONS.md. No database or
 
 - **AMD-07 (CA-01, DECISIONS P3-06; additive):** optional `include_distributions` on `GET /overview`. Approved 2026-12-23, implemented in Phase 3 Batch 01.
 - **AMD-08 (CA-01, DECISIONS P3-06; additive):** `tuner` on `GET /models` and `GET /exports`, and `GET /tuners`, a further exception to the paginated list format. Approved 2026-12-23, implemented in Phase 3 Batch 01.
-- **AMD-09 (CA-02, DECISIONS P3-09; additive):** three cover routes, `cover` on items, `cover_from` and `cover_conflict` for merge, codes INVALID_IMAGE and COVER_NOT_FOUND. Approved 2026-12-23, not yet implemented. Unlike the earlier amendments it needs a schema change (migration 003).
+- **AMD-09 (CA-02, DECISIONS P3-09; additive):** three cover routes, `cover` on items, `cover_from` and `cover_conflict` for merge, codes INVALID_IMAGE and COVER_NOT_FOUND. Approved 2026-12-23, server side implemented in Phase 3 Batch 02. Unlike the earlier amendments it needs a schema change (migration 003).
 - A server without AMD-07 ignores `include_distributions`; one without AMD-08 refuses `tuner`. Release frontend and backend together.
 
 Accepted contract history: [Batch 1](archive/contracts/BATCH1_CONTRACT.md) and [Batch 2](archive/contracts/BATCH2_CONTRACT.md).

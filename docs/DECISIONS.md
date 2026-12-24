@@ -377,3 +377,41 @@ Owner approval records that supplement the ADRs; no new ADR number is assigned.
 | D31 | Engineering Batch 02 — Cover Image & Data Safety | Authorized: EXT-01 on the server, Migration 003 (development and isolated tests only), needed dependencies, update of the MySQL image, S1, S2 and the follow-up of B03-R01, with synthetic data. Not authorized: staging or committing Batch 02, a migration on a real database, real data or photos, deleting volumes or backups, the frontend, Batch 03, release |
 
 D10 and the safety limits of ACC-05 are unchanged. S3 stays required before real data; finishing S1 and S2 authorizes neither real data nor release.
+
+## Phase 3 — Engineering Batch 02 (2026-12-23 and 24)
+
+- P3-11: implementation of D31. Owner rulings on 2026-12-24: the two critical findings that remain in the MySQL image 8.4.13.1 (certifi in MySQL Shell, the Go library in gosu) are accepted as low risk, because the database server uses neither, until the next upstream image; large temporary files and test backups go to drive D:; Batch 02 had 120 working minutes instead of 90, extended once by 75.
+- Implementer decisions, no change of a contract: (1) a merge preview is bound to `@@server_uuid` and to a random value of each application start, so every restart invalidates open previews. (2) Backup and restore unpack only into a folder `dcms-work-…` inside `--output`, never into the temporary folder of the system. Its path is noted while it is still empty; the next command removes exactly the noted folders and keeps the note of one that it cannot remove. (3) Pillow's own pixel limit stays active at 50 million, because its WebP decoder reserves memory before the size can be read. (4) A PNG must contain its final chunk.
+- Deviations: the budget was opened with 480 minutes and 2 diagnoses instead of the defaults 90 and 1. The refusal above 12 GiB was tested with a lowered limit only. The complete capacity measurement failed once and was not repeated after the fix (see P3-12).
+- P3-12: with 6,500 covers (a dump of 2.3 GB) the backup worked and the restore loaded every row, but then failed: the check of the cover digests ran into the 10 seconds that every database session allowed for a SELECT. The data in use stayed as it was. Fixed: a maintenance connection with a longer network timeout now has a longer limit for a SELECT too; requests keep 10 seconds. A complete restore of this size after the fix has NOT been run, so AC-01-16 and AC-01-18 stay open.
+- P3-13: the dependency audit of 2026-12-24 reports GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, moderate, published 2026-12-22) for Pillow 13.0.0, the latest release; no fixed version is listed. It needs an ImageMath division of a 32-bit picture, for example from a TIFF. DCMS does not use ImageMath and opens only JPEG, PNG and WebP. The audit step of the verification fails until there is a fixed release or Frank rules on it; AC-01-26 stays open.
+- The one full verification of the final tree was stopped by the computer, which was short of memory, during the recovery drills. Up to there everything had passed: clean installation, lint and all 916 pytest cases. Run one by one afterwards: repository protection, secret scans, coverage thresholds, the audit, and the drills for a killed restore and for restore and switch (all but the audit passed). Not repeated after the review fixes: the drills for refused packages, for packages from before the covers and for a second database, and the checks of the containers; they passed earlier the same day. TEST_EVIDENCE.md is therefore not generated anew and still shows Batch 01.
+
+| Codex finding (one read-only review and one re-review) | Class by Codex | Disposition |
+|---|---|---|
+| B02-01 Cleanup can delete a folder that the command did not create | A | FIXED; the implementer rates it C: it needs a collision of a 64-bit random name |
+| B02-02 A failed cleanup can hide a finished backup or restore | A | FIXED |
+| B02-03 WebP reserves memory before the pixel limit is checked | A | FIXED, with a test that the decoder never starts |
+| B02-04 A folder that could not be removed can be forgotten | B | FIXED |
+| B02-05 The space that the safety backup takes is not counted | B | PARTLY FIXED: checked again before the new volume is created, but after the application was stopped; OPEN on Linux when the output folder and the data of Docker share one disk. A restore that fails there opens the current data again |
+| B02-06 Allocated but empty table space can cause a false refusal | B | OPEN, rated C: it needs more than 12 GiB allocated outside of the covers |
+| B02-07 Two projects can overwrite each other's package | B | OPEN, rated C: it needs the same second and the same 24-bit random name in one folder |
+| B02-08 A PNG cut off after its pixels is accepted | B | FIXED for files that were cut off; checksums of PNG chunks are not verified (OPEN, rated C: the pixels are encoded anew) |
+| B02-09 The restore drill does not cover B03-R01 | B | FIXED: the drill asks the filter for every listed brand, before and after |
+| B02-10 API_SPEC gives two states for AMD-09 | C | FIXED |
+| B02-R01 An interruption can truncate the list of folders to remove (found by the re-review) | B | FIXED: replaced in one step |
+
+The re-review closed 03, 09 and 10. The last fixes of 01, 02, 04 and R01 followed it and were tested by the implementer; Codex did not see them.
+
+## Phase 3 — Batch 02 accepted, Batch 03 authorized (2026-12-24)
+
+| ID | Item | Ruling |
+|---|---|---|
+| D32 | Engineering Batch 02 | Accepted: PASS WITH FINDINGS, for engineering development of this stage only |
+| D33 | Security risk | The disclosed remaining risks of Pillow 13.0.0 (P3-13) and of the MySQL image 8.4.13.1 (P3-11) are accepted. The advisories and the open patches stay on record; the audit step keeps failing until there is a fixed release |
+| D34 | Deferred checks | The complete restore above 2 GiB (P3-12), the rest of the full verification and the performance benchmark move to Batch 05 |
+| D35 | Batch 02 closeout | Evidence closeout and one local commit |
+| D36 | Engineering Batch 03 — Frontend Foundation | Authorized: React, TypeScript and Vite project, needed dependencies and test tools, Dockerfile and static files, synthetic data, real browser tests. Not authorized: staging or committing Batch 03, push, merge, rebase, changes of `main` or `origin/main`, real data or photos, a migration on a real database, changes of API, schema or product contracts, deleting volumes, backups or the design archive, the workspaces of Batch 04, release |
+
+The acceptance authorizes neither real data nor release. AC-01-16, AC-01-18 and AC-01-26 stay open, and so do S3, the open findings of P3-11 and B03-R01.
+Evidence: [TEST_EVIDENCE_P3_BATCH02.md](TEST_EVIDENCE_P3_BATCH02.md).
