@@ -3,6 +3,7 @@
  * Nothing here repeats a request. A failed read can be repeated by the user; a failed write only
  * after its outcome is known (see useWrite).
  */
+import { answersWrite, isRecord, serverError } from "./answers.ts";
 import { ApiError, INVALID_RESPONSE, NETWORK_ERROR, type Outcome } from "./errors.ts";
 import type { Answer, ExportQuery, ReadOptions, ReadPath, WriteOptions, WritePath, WriteVerb } from "./types.ts";
 
@@ -30,23 +31,16 @@ export function buildUrl(path: string, parts: { path?: unknown; query?: unknown 
   return query ? `${filled}?${query}` : filled;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** Only a refusal in the server's own words means that a write changed nothing. A failure (5xx) or a lost answer may have. */
-function errorFrom(status: number, body: unknown, writes: boolean): ApiError {
-  const claimed = isRecord(body) && isRecord(body.error) ? body.error : null;
-  const code = typeof claimed?.code === "string" && /^[A-Z][A-Z_]+$/.test(claimed.code) ? claimed.code : null;
-  const envelope = code === null ? null : claimed;
-  const details = envelope && isRecord(envelope.details) ? envelope.details : {};
-  const said = details.outcome;
-  const outcome: Outcome =
-    said === "unknown" || said === "not_committed" ? said : writes && (status >= 500 || code === null) ? "unknown" : "not_committed";
-  return new ApiError(code ?? INVALID_RESPONSE, status, outcome, details);
+/** Only a refusal in the server's own words means that a write changed nothing. Any other failure may have. */
+function errorFrom(status: number, body: unknown, write: string | undefined): ApiError {
+  const said = serverError(status, body, write);
+  const outcome: Outcome = write !== undefined && !said?.refused ? "unknown" : "not_committed";
+  return new ApiError(said?.code ?? INVALID_RESPONSE, status, outcome, said?.details ?? {});
 }
 
 interface Sent {
+  /** Verb and path of the contract; not set for a read. */
+  write?: string;
   method: string;
   url: string;
   accept: string;
@@ -55,7 +49,7 @@ interface Sent {
 }
 
 /** Give back a successful response. A cancelled read rejects with the reason of its signal, not with an ApiError. */
-async function send({ method, url, accept, body, signal }: Sent): Promise<Response> {
+async function send({ write, method, url, accept, body, signal }: Sent): Promise<Response> {
   const writes = method !== "GET";
   const headers: Record<string, string> = { Accept: accept };
   if (typeof body === "string") headers["Content-Type"] = "application/json";
@@ -79,26 +73,26 @@ async function send({ method, url, accept, body, signal }: Sent): Promise<Respon
   if (response.ok) return response;
   const answer: unknown = await response.json().catch(() => null);
   signal?.throwIfAborted();
-  throw errorFrom(response.status, answer, writes);
+  throw errorFrom(response.status, answer, write);
 }
 
-async function content(response: Response, writes: boolean, signal?: AbortSignal): Promise<unknown> {
+/** The JSON of an answer; undefined when it has none or it cannot be read. */
+async function content(response: Response, signal?: AbortSignal): Promise<unknown> {
   if (response.status === 204) return undefined;
-  let answer: unknown;
   try {
-    answer = await response.json();
+    return await response.json();
   } catch (error) {
     if (signal?.aborted) throw error;
+    return undefined;
   }
-  if ((response.status === 200 || response.status === 201) && isRecord(answer) && Object.keys(answer).length > 0) return answer;
-  // Every success answers with an object. Without one the current state has to be read, whatever the status says.
-  throw new ApiError(INVALID_RESPONSE, response.status, writes ? "unknown" : "not_committed");
 }
 
 export async function read<P extends ReadPath>(path: P, options: ReadOptions<P>): Promise<Answer<P, "get">> {
   const { signal } = options;
   const response = await send({ method: "GET", url: buildUrl(path, options), accept: "application/json", signal });
-  return (await content(response, false, signal)) as Answer<P, "get">;
+  const answer = await content(response, signal);
+  if (response.status !== 200 || !isRecord(answer) || Object.keys(answer).length === 0) throw new ApiError(INVALID_RESPONSE, response.status, "not_committed");
+  return answer as Answer<P, "get">;
 }
 
 /** There is no signal on purpose: a write that was sent can only be waited for. */
@@ -110,12 +104,17 @@ export async function write<M extends WriteVerb, P extends WritePath<M>>(
   const { body } = options as { body?: unknown };
   const encoded = body === undefined || body instanceof Blob || body instanceof FormData ? body : JSON.stringify(body);
   const response = await send({
+    write: `${method} ${path}`,
     method: method.toUpperCase(),
     url: buildUrl(path, options),
     accept: "application/json",
     ...(encoded === undefined ? {} : { body: encoded }),
   });
-  return (await content(response, true)) as Answer<P, M>;
+  const answer = await content(response);
+  // A success that is not the one of this write says nothing about the data: it has to be read.
+  const readable = response.status === 204 ? undefined : (answer ?? null);
+  if (!answersWrite(`${method} ${path}`, response.status, readable)) throw new ApiError(INVALID_RESPONSE, response.status, "unknown");
+  return answer as Answer<P, M>;
 }
 
 export interface Download {

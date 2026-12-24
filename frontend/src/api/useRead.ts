@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type ApiError, toApiError } from "./errors.ts";
+import { dataVersion, watchData } from "./refresh.ts";
 
 interface Settled<T> {
   request: number;
@@ -19,16 +20,21 @@ export interface ReadState<T> {
 /**
  * Read once for each key. A new key cancels the request before it, and a late answer of that one is dropped,
  * so an older result never replaces a newer one. With keepPrevious the former data stays while the next loads.
+ * After every write it reads again (refresh.ts); the data stays on the screen meanwhile. With once it does not:
+ * for a form that starts from what was read and must keep what was typed.
  */
 export function useRead<T>(
   key: string,
   load: (signal: AbortSignal) => Promise<T>,
-  { keepPrevious = false }: { keepPrevious?: boolean } = {},
+  { keepPrevious = false, once = false }: { keepPrevious?: boolean; once?: boolean } = {},
 ): ReadState<T> {
   const [attempt, setAttempt] = useState(0);
+  const changed = useSyncExternalStore(watchData, dataVersion);
+  const [first] = useState(changed);
+  const version = once ? first : changed;
   // Every request has its own number: back at an earlier key (A, B, A) the earlier answer is not the current one.
-  const [asked, setAsked] = useState({ key, attempt, request: 0 });
-  if (asked.key !== key || asked.attempt !== attempt) setAsked({ key, attempt, request: asked.request + 1 });
+  const [asked, setAsked] = useState({ key, attempt, version, request: 0 });
+  if (asked.key !== key || asked.attempt !== attempt || asked.version !== version) setAsked({ key, attempt, version, request: asked.request + 1 });
   const { request } = asked;
   const [settled, setSettled] = useState<Settled<T> | null>(null);
   const latest = useRef(load);

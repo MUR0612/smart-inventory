@@ -61,7 +61,7 @@ GET /models accepts q, status (all/owned/preorder/wishlist), country_id (origin)
 Search compares a trimmed, whitespace-collapsed substring (max 150 characters) with model name and product code, case and accent insensitively. Wildcards are literal. Sort keys are created_at (default descending), updated_at, model_name, brand, manufacturer, vehicle_year, release_year, scale_denominator, product_code, owned_quantity and preorder_quantity. Nulls come last; ties use ID in the sort direction. The default page size is 50, selectable 25/50/100. Totals use identical filters. All includes zero-count models. Export uses the same filters without pagination.
 
 ## Phase 3 extensions (AMD-07, AMD-08, AMD-09)
-AMD-07, AMD-08 and AMD-09 are implemented on the server and in the OpenAPI snapshot. The frontend reads them (Phase 3 Batch 03): distributions, the tuning brand filter and covers; exporting with a filter and changing covers follow in Batch 04.
+AMD-07, AMD-08 and AMD-09 are implemented on the server and in the OpenAPI snapshot. The frontend reads them (Phase 3 Batch 03): distributions, the tuning brand filter and covers; exporting with a filter and changing covers are implemented in Batch 04.
 
 ### Collection distributions (AMD-07)
 `GET /overview?include_distributions=true`. The parameter is an optional boolean. Omitted or false: exactly the current six fields; the key `owned_distribution` is absent (not null) and no distribution query runs. True: the six fields plus `owned_distribution`. Example with synthetic data:

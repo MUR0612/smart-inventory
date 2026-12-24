@@ -5,7 +5,7 @@ export interface Column<Row, Sort extends string = never> {
   key: string;
   label: string;
   /** Percent of the table; the class is in components.css. */
-  width?: 8 | 9 | 16 | 22 | 28;
+  width?: 7 | 8 | 9 | 12 | 16 | 20 | 22 | 24 | 28;
   align?: "right";
   sort?: Sort;
   cell: (row: Row) => ReactNode;

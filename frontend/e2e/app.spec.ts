@@ -214,7 +214,7 @@ test.describe("failures", () => {
 
 test("a file can be saved under the security policy", async ({ page }) => {
   await page.goto("/settings");
-  // The page that exports comes with Batch 04. This does what saveFile() in src/api/client.ts does, in the real page.
+  // This does what saveFile() in src/api/client.ts does, in the real page.
   const [saved] = await Promise.all([
     page.waitForEvent("download"),
     page.evaluate(async () => {
@@ -292,7 +292,7 @@ const LOOKS: [string, string, Look, boolean?][] = [
   ["catalog-night-zh", "/catalog", {}],
   ["settings-night-zh", "/settings", {}],
   ["settings-factory-en", "/settings", { theme: "factory", locale: "en" }],
-  ["pending-factory-ja", "/exchange", { theme: "factory", locale: "ja" }],
+  ["exchange-factory-ja", "/exchange", { theme: "factory", locale: "ja" }],
 ];
 for (const [name, path, preferences, full] of LOOKS) {
   test(`picture: ${name}`, async ({ page }) => {

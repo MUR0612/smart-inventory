@@ -1,0 +1,118 @@
+.exchange,
+.exchange fieldset,
+.exchange .table-scroll,
+.exchange .field,
+.exchange .input,
+.exchange .notice-body {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exchange {
+  overflow-wrap: anywhere;
+}
+
+.exchange-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  padding: 0;
+  margin: 0;
+  border-block: 1px solid var(--line);
+  list-style-position: inside;
+}
+
+.exchange-steps li {
+  border-block-end: var(--space-1) solid transparent;
+  padding: var(--space-2);
+  color: var(--muted);
+}
+
+.exchange-steps [aria-current="step"] {
+  border-block-end-color: var(--red);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.exchange-file,
+.exchange-export,
+.exchange-strategy {
+  max-width: 55rem;
+}
+
+.exchange-mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+}
+
+.exchange-bare {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.exchange-option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+}
+
+.exchange-option:has(:checked) {
+  border-color: var(--red);
+}
+
+.exchange-option strong {
+  display: block;
+}
+
+.exchange-facts {
+  margin: 0;
+}
+
+.exchange-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+
+.exchange-facts dt {
+  color: var(--muted);
+}
+
+.exchange-facts dd {
+  margin: 0;
+}
+
+.exchange .table.wide td {
+  vertical-align: top;
+}
+
+.exchange .table ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.exchange details > summary {
+  cursor: pointer;
+}
+
+.exchange-file input[type="file"] {
+  box-sizing: border-box;
+  width: min(100%, 24rem);
+}
+
+.exchange .row {
+  flex-wrap: wrap;
+}
+
+.exchange-selected {
+  padding-inline-start: 0;
+  margin: 0;
+  list-style: none;
+}
+

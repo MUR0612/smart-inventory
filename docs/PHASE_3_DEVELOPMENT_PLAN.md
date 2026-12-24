@@ -1,6 +1,6 @@
 # DCMS — Phase 3 Development Plan
 
-日期：2026-12-23　授權：Engineering Batch 01（[DECISIONS.md](DECISIONS.md) P3-10，已驗收 D28）、Batch 02（D31，已驗收 D32）、Batch 03（D36，已驗收 D37，證據見 [TEST_EVIDENCE_P3_BATCH03.md](TEST_EVIDENCE_P3_BATCH03.md)）、Batch 04（D41）。本文件只排定順序、依賴與驗收點；需求與契約以 REQUIREMENTS、API_SPEC、DATA_MODEL、DESIGN_BRIEF 及 D1–D41 為準，現況見 [PROGRESS.md](PROGRESS.md)。每一批都需要各自的授權；排入計畫不等於已授權。
+日期：2026-12-23　授權：Engineering Batch 01（[DECISIONS.md](DECISIONS.md) P3-10，已驗收 D28）、Batch 02（D31，已驗收 D32）、Batch 03（D36，已驗收 D37，證據見 [TEST_EVIDENCE_P3_BATCH03.md](TEST_EVIDENCE_P3_BATCH03.md)）、Batch 04（D41，已驗收 D42，證據見 [TEST_EVIDENCE_P3_BATCH04.md](TEST_EVIDENCE_P3_BATCH04.md)）。本文件只排定順序、依賴與驗收點；需求與契約以 REQUIREMENTS、API_SPEC、DATA_MODEL、DESIGN_BRIEF 及 D1–D41 為準，現況見 [PROGRESS.md](PROGRESS.md)。每一批都需要各自的授權；排入計畫不等於已授權。
 
 ## 1. 批次
 
@@ -36,6 +36,8 @@
 | 不需工程處理 | B01-F10、B02-F07（原型證據問題，保留紀錄） |
 
 Batch 03 處理結果：B01-F01、B02-F03 完成三語架構（翻譯內容在 04）；B02-F05 完成共用對話框與抽屜的焦點管理；B01-F07、B01-F11 只完成本機素材位置與系統字型，授權素材仍待提供。
+
+Batch 04 處理結果：表列介面 Findings 與翻譯內容已隨七個工作區實作並測試，待 Owner 驗收後才結案；三語以真實頁面測試，視覺確認留待 Batch 05。
 
 Finding 只在有實際測試或畫面證據後才可標為 FIXED 或 VERIFIED。
 

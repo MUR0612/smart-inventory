@@ -456,3 +456,64 @@ Evidence: [TEST_EVIDENCE_P3_BATCH02.md](TEST_EVIDENCE_P3_BATCH02.md).
 | D41 | Engineering Batch 04 — Frontend Workspaces | Authorized in full: all seven workspaces, cover images, shared write safety, needed tests and documents, synthetic data. Not authorized: staging or committing Batch 04, push, merge, rebase, changes of `main` or `origin/main`, real data or photos, a migration on a production database, deleting volumes or backups, changes of API, schema or product contracts, features that are not approved, the restore test of D34, Batch 05 acceptance, release |
 
 The acceptance authorizes neither real data nor release. S3, the Pillow advisory, the restore above 2 GiB and the other open findings stay open.
+
+## Phase 3 — Batch 04 accepted, Batch 05 authorized (2026-12-24)
+
+| ID | Item | Ruling |
+|---|---|---|
+| D42 | Engineering Batch 04 and 04-C | Accepted: PASS WITH FINDINGS. All of Codex's verdicts stay on record as FAIL. The fixes of the five class A findings rest on the implementer's tests; the corrections after the cross-review of Batch 04-C were not reviewed again, and the remaining class C test gap (a row that was not selected) stays open. Passing tests are not a passed independent review |
+| D43 | Batch 04 closeout | Evidence closeout and one local commit. No push |
+| D44 | Engineering Batch 05 — Final Integration & Acceptance | Authorized: 05-A to 05-F within 120 minutes, 2 full verification starts, 1 independent cross-review, 1 joint diagnosis, 1 fix round, 1 targeted check. Synthetic data only. Not authorized: the final commit of Batch 05 (needs the owner's acceptance first), push, merge, tag, release, real data, photos or backups, unapproved work on existing Docker volumes, global prune, new product features |
+
+### P3-15 Batch 04 — implementer decisions (2026-12-24, D41; not accepted yet)
+
+- **No new package,** no change of the API, the schema or the backend.
+- **An answer is believed only when it fits the contract:** status, every field of the answer, and for a refusal a code that this route sends with this status (`frontend/src/api/answers.ts`, compared with the OpenAPI document by a test). Everything else is `unknown` for a write.
+- **After every successful write** all data on the screen is read again; nothing is changed in the browser first.
+- **After a conflict** the newer item is taken over and only what the user typed is kept. Sending again is a decision of the user.
+- **A confirmation** of a merge or a customization belongs to one preview and is dropped after any refusal. A merge preview starts from a fresh proposal every time.
+- **An import without an answer** blocks further imports until every row that it would have changed has been read and the user confirms the check. Kept in memory only.
+- **Tuning brands:** a quick button chooses one; the panel of all brands, the address, the query and the export take several.
+- **Collection** shows owned items first; "all records" is a choice in the filters.
+- **Browser storage** holds theme, density, language, columns, pinned car brands and whether the quick filter is open. Pinned tuning brands last for the session (D20).
+
+| Codex finding (one read-only review and one re-review) | Severity | Disposition |
+|---|---|---|
+| B04-01 (with B03-01) A malformed refusal or success of a write is believed | A | OPEN after the third review; **FIXED in Batch 04-C** (below) |
+| B04-02 A correction after a conflict writes back the old untouched count | A | FIXED, CLOSED |
+| B04-03 The approval of a similar item survives a new preview | A | FIXED, CLOSED |
+| B04-04 A merge after a conflict sends old proposed values | A | FIXED, CLOSED |
+| B04-05 After a lost import answer the file can be imported again | A | OPEN after the third review; **FIXED in Batch 04-C**, corrections after the cross-review not reviewed again |
+| B04-06 Typing during the read after a conflict is lost | B | FIXED, CLOSED |
+| B04-07 A refused confirmation can be sent again | B | FIXED, CLOSED |
+| B04-08 A late answer moves the user away from another page | B | FIXED, CLOSED |
+| B04-09 Tuning brands with rare characters are cut in the address | B | FIXED, CLOSED |
+| B04-10 Two browser tests end too early | C | FIXED, CLOSED |
+| B04-11 A database switch between the two requests of a merge preview can mix old and new values | A | FIXED after the re-review, CLOSED in the third review |
+| B04-12 The warning before a reload exists only on the import page | B | FIXED after the re-review, CLOSED in the third review |
+| B04-13 The check of an import without an answer reads the collection page by page; a deletion elsewhere during the read can hide a new item, which is then shown as "apparently not imported" | A | Found in the third review; **FIXED in Batch 04-C**, corrections after the cross-review not reviewed again |
+| B03-06, B03-13 (D39) | Low, Medium | CLOSED in this review |
+
+The owner approved a third read-only review of the four last fixes on 2026-12-24. Its verdict is FAIL as well: two closed, two open, one new.
+
+#### Batch 04-C — joint repair of the two root causes (authorized by the owner, 2026-12-24)
+
+Codex repaired the answer checks, Claude the check of an import; each reviewed the other's part once. This is joint work, not an independent review. All earlier verdicts stay on record.
+
+- **Answers (B03-01, B04-01).** Cause: status and code were checked, the content only loosely. Now a time must have the exact UTC form and be a real date, numbers must keep the limits of the contract, and
+  each refusal must carry the details that the server sends with it. Anything else of a write is `unknown`.
+- **Import without an answer (B04-05, B04-13).** Cause: the result was concluded from a list read page by page and from model names. Now every row is read by its ID, or for a new item by its complete identity through
+  `duplicate-check`. **Only one finding ends the check:** every row is there exactly as the import would have written it, the user confirms, and a last reading finds the same items unchanged. Everything else keeps importing blocked.
+- **"Nothing seen" is no proof** that an import was not stored, so it does not lift the block. The price: after an import that really was not stored, only a reload (with its warning, B04-12) allows a new one.
+- **Other tabs** of the same browser are blocked as well. They tell each other only that a question is open.
+
+| Cross-review of Claude's part by Codex: **FAIL**, corrected afterwards | Severity | Correction |
+|---|---|---|
+| B04-05a An unsettled transaction passes both readings as "as before" | A | This finding no longer lifts the block |
+| B04-05b A replaced item passes the last reading | A | All written values are compared, and the last reading must find the same item and revision |
+| B04-05c A second tab gets around the block | A | Blocked through a `BroadcastChannel` |
+| B04-13a Imported items that were deleted look "not imported" | A | As B04-05a |
+| B04-13b A catalog name can mean another entry | A | Existing entries by ID; new ones only with the exact name and created since the import; otherwise unclear |
+| B04-13c Gaps in the tests | C | Added: catalog IDs, replaced item, late commit, failing last reading. Not added: a row that was not selected |
+
+Claude's review of Codex's part found nothing to correct.

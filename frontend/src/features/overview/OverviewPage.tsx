@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { type SubmitEvent, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { read } from "../../api/client.ts";
 import type { Overview } from "../../api/types.ts";
 import { useRead } from "../../api/useRead.ts";
 import { detailPath } from "../../app/paths.ts";
 import { PageTitle } from "../../app/PageTitle.tsx";
-import { Button } from "../../components/controls.tsx";
+import { Button, SearchField } from "../../components/controls.tsx";
 import { EmptyState, ErrorState, LoadingState, Notice } from "../../components/feedback.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
 import { type I18n, useI18n } from "../../i18n/i18n.ts";
@@ -135,6 +135,24 @@ function Recent() {
   );
 }
 
+/** Leads to the collection with the search in its address. */
+function SearchEntry() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const go = (event: SubmitEvent) => {
+    event.preventDefault();
+    const q = text.trim();
+    void navigate(q ? `/collection?${new URLSearchParams({ q }).toString()}` : "/collection");
+  };
+  return (
+    <form role="search" className="row toolbar" onSubmit={go}>
+      <SearchField label={t("list.search")} placeholder={t("list.searchHint")} value={text} onChange={(event) => setText(event.target.value)} />
+      <Button type="submit">{t("overview.search")}</Button>
+    </form>
+  );
+}
+
 export function OverviewPage() {
   const { t } = useI18n();
   const { data, error, loading, reload } = useRead("overview", (signal) =>
@@ -146,7 +164,14 @@ export function OverviewPage() {
         <Link className="button" to="/collection">
           {t("overview.toCollection")}
         </Link>
+        <Link className="button" to="/exchange">
+          {t("overview.import")}
+        </Link>
+        <Link className="button primary" to="/collection/new">
+          {t("form.new")}
+        </Link>
       </PageTitle>
+      <SearchEntry />
       {loading && !data && <LoadingState blocks={2} />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data?.item_count === 0 && <EmptyState title={t("state.emptyTitle")}>{t("state.emptyText")}</EmptyState>}

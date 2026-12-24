@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Item } from "../../api/types.ts";
 import { CoverImage } from "../../components/CoverImage.tsx";
@@ -9,10 +10,14 @@ interface GarageCardProps {
   /** Where the name leads: the preview in a list, the details elsewhere. */
   to: Parameters<typeof Link>[0]["to"];
   withBrand?: boolean;
+  /** On the wishlist: marks the wish and says what is owned or on its way already. */
+  wish?: boolean;
+  children?: ReactNode;
 }
 
-export function GarageCard({ item, to, withBrand = false }: GarageCardProps) {
-  const { number } = useI18n();
+export function GarageCard({ item, to, withBrand = false, wish = false, children }: GarageCardProps) {
+  const { t, number } = useI18n();
+  const { owned_quantity: owned, preorder_quantity: preorder } = item.collection;
   return (
     <article className="garage-card">
       <CoverImage item={item} />
@@ -22,8 +27,15 @@ export function GarageCard({ item, to, withBrand = false }: GarageCardProps) {
       {!withBrand && <span className="muted">{item.edition ?? MISSING}</span>}
       <div className="card-foot">
         <span>{item.model_manufacturer.name}</span>
-        <strong>×{number(item.collection.owned_quantity)}</strong>
+        {wish ? <span className="badge tone-info">☆ {t("wish.badge")}</span> : <strong>×{number(owned)}</strong>}
       </div>
+      {wish && (
+        <span className="muted small">
+          {owned > 0 ? t("wish.owned", { count: owned }) : t("wish.notOwned")}
+          {preorder > 0 && `・${t("wish.preorder", { count: preorder })}`}
+        </span>
+      )}
+      {children}
     </article>
   );
 }

@@ -7,8 +7,8 @@ Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3
 
 **效力與限制**
 - 產品設計方向以本節為準；與下方「原 V1.0 Design brief」衝突時，依「取代關係」表處理。
-- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC；CA-01 與 CA-02 後端已實作（Phase 3 Batch 01、02）；前端只有讀取部分（Batch 03），其餘未實作。兩者都不得當作已支援。
-- 核准的是設計原型，不是實作。Frontend Foundation 已實作並驗收（D36、D37，Batch 03）；七個工作區的完整流程已授權（D41，Batch 04）。
+- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC；CA-01 與 CA-02 後端已實作（Phase 3 Batch 01、02）；前端已於 Batch 03、04 實作，Batch 04 待驗收；驗收前不得當作已支援。
+- 核准的是設計原型，不是實作。Frontend Foundation 已實作並驗收（D36、D37，Batch 03）；七個工作區的完整流程已實作，待驗收（D41，Batch 04）。
 
 ### 取代關係
 
@@ -67,7 +67,7 @@ Local-first, database-centric collection management application：本機優先�
 
 **Settings**：深淺主題、三語切換、資料密度、介面偏好、系統資訊、CLI 備份與還原說明。不新增網頁備份還原 API、備份排程、虛構備份歷史或上次備份時間。
 
-### CA-01 前端整合契約（P3-06；Batch 03 已實作讀取、分布與改裝品牌篩選，品牌快速篩選未實作）
+### CA-01 前端整合契約（P3-06；Batch 03、04 已實作，Batch 04 待驗收）
 
 **查詢狀態與篩選**
 - Collection 與 Wishlist 的查詢狀態各自獨立；Collection 明確送 status=owned，Wishlist 明確送 status=wishlist。

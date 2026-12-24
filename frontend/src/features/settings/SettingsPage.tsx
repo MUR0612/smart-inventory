@@ -43,6 +43,34 @@ function SystemInformation() {
   );
 }
 
+const BACKUP_COMMANDS = [
+  "python scripts/dcms_backup.py backup --output ../dcms-backups",
+  "python scripts/dcms_backup.py restore --input ../dcms-backups/<package>.zip --output ../dcms-backups",
+  "python scripts/dcms_backup.py switch <volume> --confirm",
+  "python scripts/dcms_backup.py resume",
+  "python scripts/dcms_backup.py status",
+].join("\n");
+
+function BackupAndRestore() {
+  const { t } = useI18n();
+  return (
+    <section className="section">
+      <h2>{t("settings.backup")}</h2>
+      <p>{t("settings.backupCli")}</p>
+      <pre className="backup-commands"><code>{BACKUP_COMMANDS}</code></pre>
+      <p>{t("settings.backupSwitch")}</p>
+      <ul>
+        <li>{t("settings.backupPackage")}</li>
+        <li>{t("settings.backupHistory")}</li>
+        <li>{t("settings.backupReload")}</li>
+      </ul>
+      <div>
+        <Button onClick={() => window.location.reload()}>{t("settings.reloadPage")}</Button>
+      </div>
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useI18n();
   const { theme, density, change, reset } = usePreferences();
@@ -89,10 +117,13 @@ export function SettingsPage() {
             </Button>
           </div>
         </section>
-        <section className="section">
-          <h2>{t("settings.system")}</h2>
-          <SystemInformation />
-        </section>
+        <div className="stack">
+          <section className="section">
+            <h2>{t("settings.system")}</h2>
+            <SystemInformation />
+          </section>
+          <BackupAndRestore />
+        </div>
       </div>
     </>
   );

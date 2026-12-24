@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useId } from "react";
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
 import { useI18n } from "../i18n/i18n.ts";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -28,6 +28,8 @@ export function Button({ variant = "plain", pending = false, className = "", onC
 
 interface FieldProps {
   label: string;
+  /** For a control that something else leads to, such as the summary of errors. */
+  id?: string;
   /** Beside the control, as in a toolbar. */
   inline?: boolean;
   required?: boolean;
@@ -37,9 +39,10 @@ interface FieldProps {
 }
 
 /** Ties a label, a hint and an error to one control. */
-export function Field({ label, inline = false, required = false, hint, error, children }: FieldProps) {
+export function Field({ label, id: given, inline = false, required = false, hint, error, children }: FieldProps) {
   const { t } = useI18n();
-  const id = useId();
+  const made = useId();
+  const id = given ?? made;
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div className={inline ? "field inline" : "field"}>
@@ -97,7 +100,12 @@ export function Select({ choices, onChange, className = "", ...rest }: SelectPro
   );
 }
 
+export function TextArea({ className = "", ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea rows={3} className={`input ${className}`.trim()} {...rest} />;
+}
+
 interface CheckboxProps {
+  id?: string;
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -106,10 +114,11 @@ interface CheckboxProps {
   disabled?: boolean;
 }
 
-export function Checkbox({ label, checked, onChange, asSwitch = false, disabled = false }: CheckboxProps) {
+export function Checkbox({ id, label, checked, onChange, asSwitch = false, disabled = false }: CheckboxProps) {
   return (
     <label className="check">
       <input
+        id={id}
         type="checkbox"
         checked={checked}
         disabled={disabled}

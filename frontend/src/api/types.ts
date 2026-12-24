@@ -52,3 +52,10 @@ export type ReadOptions<P extends ReadPath> = Path<Operation<P, "get">> & Query<
 export type WriteOptions<P extends keyof paths, M extends WriteVerb> = Path<Operation<P, M>> &
   Query<Operation<P, M>> &
   Body<Operation<P, M>>;
+export type ItemCreate = Schemas["ItemCreate"];
+export type ItemPatch = Schemas["ItemPatch"];
+export type NewTargetItem = Schemas["NewTargetItem"];
+export type DuplicateCheck = Schemas["DuplicateCheck"];
+export type DuplicateReport = Schemas["DuplicateReport"];
+export type MergePreview = Schemas["MergePreview"];
+export type CustomizePreview = Schemas["CustomizePreviewResult"];

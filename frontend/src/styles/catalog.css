@@ -1,0 +1,23 @@
+.catalog-toolbar .search {
+  width: min(100%, 18rem);
+}
+
+.catalog-actions {
+  flex-wrap: wrap;
+}
+
+.catalog-current,
+.backup-commands {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-inline-start: var(--space-1) solid var(--red);
+  background: var(--raise);
+}
+
+.backup-commands {
+  margin: 0;
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,7 +1,7 @@
 # DCMS — Diecast Collection Management System
 
 A local web application for a private diecast model collection. In development: the specification is frozen
-([progress and open risks](docs/PROGRESS.md)). The backend (Phase 2) is accepted and closed; the frontend has its foundation (Phase 3 Batch 03): the overview, the collection list, the catalog and the settings can be read, nothing can be entered in the browser yet. Use synthetic data only.
+([progress and open risks](docs/PROGRESS.md)). The backend (Phase 2) is accepted and closed; the seven workspaces of the frontend are implemented (Phase 3 Batch 04) and wait for acceptance. Use synthetic data only.
 
 ```bash
 python scripts/init_env.py                    # creates .env with random secrets, never overwrites one

@@ -3,8 +3,8 @@
     python scripts/run_frontend_tests.py
 
 Builds the application image, starts a disposable stack (scripts/run_tests.py) and runs frontend/e2e in Chrome and Edge
-of this computer: with an empty database, with synthetic data, with the development server in front, and with the
-database stopped. Needs Docker, Node.js, "npm ci" in frontend/, Chrome and Edge. Port 5173 must be free.
+of this computer: with an empty database, with synthetic data, with the development server in front, then the tests that
+write (catalog, items, exchange), and with the database stopped. Needs Docker, Node.js, "npm ci" in frontend/, Chrome and Edge. Port 5173 must be free.
 Evidence: test-evidence/<run id>/frontend/. Synthetic data and generated pictures only.
 """
 
@@ -26,6 +26,7 @@ DEV_URL = "http://127.0.0.1:5173"
 BRANDS = {"Nissan": "JP", "Toyota": "JP", "Mazda": "JP", "Honda": "JP", "Porsche": "DE", "Ferrari": "IT",
           "Lamborghini": "IT", "Holden": "AU", "Mitsubishi": "JP", "Demo Works": None}  # fmt: skip
 MAKERS = ["Mini GT", "Tarmac Works", "Kyosho", "AutoArt", "Tomica", "Spark"]
+WRITING = ("catalog", "items", "exchange")
 LONG = "RX-7 Spirit R Type A 最終生產紀念仕様"
 # brand, name, generation, edition, maker, scale, colour, livery, tuner, owned, preordered, wished for
 ITEMS = [
@@ -149,11 +150,13 @@ def main() -> int:
         seed(stack)
         results["app"] = browse(stack, "app", url)
         results["dev"] = with_development_server(stack)
+        for phase in WRITING:  # one after the other: each counts what the others add
+            results[phase] = browse(stack, phase, url)
         stack.compose("stop", "db")
         results["outage"] = browse(stack, "outage", url)
     finally:
         stack.remove(restores=False)
-    ok = len(results) == 4 and all(results.values())
+    ok = len(results) == 4 + len(WRITING) and all(results.values())
     print(f"{'PASSED' if ok else 'FAILED'} {results} - evidence in {stack.evidence}")
     return 0 if ok else 1
 

@@ -1,18 +1,31 @@
 import { useMemo } from "react";
 import type { ApiError } from "../api/errors.ts";
+import { catalogMessages } from "../features/catalog/messages.ts";
+import { exchangeMessages } from "../features/exchange/messages.ts";
+import { settingsMessages } from "../features/settings/messages.ts";
 import { usePreferences } from "../preferences/PreferencesProvider.tsx";
 import type { Locale } from "../preferences/storage.ts";
 import en from "./en.json";
 import ja from "./ja.json";
 import zhTW from "./zh-TW.json";
 
-export type MessageKey = keyof typeof zhTW;
+/** Texts of one workspace stay next to it; the others are in the three files of this directory. */
+const added = {
+  "zh-TW": { ...catalogMessages["zh-TW"], ...exchangeMessages["zh-TW"], ...settingsMessages["zh-TW"] },
+  en: { ...catalogMessages.en, ...exchangeMessages.en, ...settingsMessages.en },
+  ja: { ...catalogMessages.ja, ...exchangeMessages.ja, ...settingsMessages.ja },
+};
+export type MessageKey = keyof typeof zhTW | keyof (typeof added)["zh-TW"];
 type Values = Record<string, string | number>;
 /** The compiler refuses a language in which a text is missing. */
-export const MESSAGES: Record<Locale, Record<MessageKey, string>> = { "zh-TW": zhTW, en, ja };
+export const MESSAGES: Record<Locale, Record<MessageKey, string>> = {
+  "zh-TW": { ...zhTW, ...added["zh-TW"] },
+  en: { ...en, ...added.en },
+  ja: { ...ja, ...added.ja },
+};
 
 export function isMessageKey(key: string): key is MessageKey {
-  return Object.hasOwn(zhTW, key);
+  return Object.hasOwn(MESSAGES["zh-TW"], key);
 }
 
 export function translator(locale: Locale) {

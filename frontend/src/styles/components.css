@@ -202,6 +202,10 @@
   border-radius: var(--radius-control);
   background: var(--panel);
 }
+.notice-body li > a {
+  display: inline-block;
+  min-height: 24px;
+}
 .notice > .symbol {
   color: var(--tone);
   font-weight: 700;
@@ -546,17 +550,29 @@
 }
 
 /* Column widths: the page has no inline styles, so each one that is used has a class. */
+.width-7 {
+  width: 7%;
+}
 .width-8 {
   width: 8%;
 }
 .width-9 {
   width: 9%;
 }
+.width-12 {
+  width: 12%;
+}
 .width-16 {
   width: 16%;
 }
+.width-20 {
+  width: 20%;
+}
 .width-22 {
   width: 22%;
+}
+.width-24 {
+  width: 24%;
 }
 .width-28 {
   width: 28%;

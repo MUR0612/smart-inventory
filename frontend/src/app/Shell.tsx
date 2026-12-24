@@ -4,9 +4,11 @@ import { Button } from "../components/controls.tsx";
 import { LanguageSelect } from "../components/LanguageSelect.tsx";
 import { Drawer } from "../components/overlays.tsx";
 import { Tooltip } from "../components/Tooltip.tsx";
+import { useUnresolvedWarning } from "../features/exchange/unresolved.ts";
 import { useI18n } from "../i18n/i18n.ts";
 import { usePreferences } from "../preferences/PreferencesProvider.tsx";
 import { WORKSPACES } from "./paths.ts";
+import { useScrollMemory } from "./scroll.ts";
 
 function Navigation({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
@@ -40,6 +42,8 @@ export function Shell() {
   const how = useNavigationType();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const shown = useRef(pathname);
+  useScrollMemory();
+  useUnresolvedWarning();
   // After navigation the focus goes to the new page, not back to the menu. The first page keeps the browser's focus.
   useEffect(() => {
     if (shown.current === pathname) return;

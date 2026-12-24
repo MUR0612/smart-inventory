@@ -9,7 +9,7 @@ Client browser → 127.0.0.1 host port → FastAPI app container: REST /api/v1 a
 - backend/app/services: identity, model/collection/preorder/wishlist/merge/catalog/import/export rules; transactions and lock ordering.
 - backend/app/repositories: parameterized SQL, row-lock/query builders, persistence; no UI rules.
 - backend/app/db: connection pool, transaction unit-of-work, migration entrypoints; core/config/log/security.
-- frontend/src (Phase 3 Batch 03): features (overview, collection, catalog, settings, items for preview and details, pending for the three workspaces of Batch 04), components, api (generated types, client, read and write states), app (shell, routes), i18n, preferences, styles (tokens).
+- frontend/src (Phase 3 Batches 03 and 04): features (overview, collection, preorders, wishlist, catalog, exchange, settings; list, items and item-form are shared by them), components, api (generated types, client, read and write states), app (shell, routes), i18n, preferences, styles (tokens).
 - db/migrations, scripts, tests/backend, tests/integration, tests/e2e, tests/fixtures/synthetic_*, docs. Review existing repo before any moves, preserve baseline reports.
  
 ## Dependencies
