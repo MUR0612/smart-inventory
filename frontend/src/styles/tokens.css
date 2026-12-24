@@ -1,0 +1,95 @@
+/*
+ * Design tokens of the approved prototype (Phase 3 design baseline, DesignSystem and Main, version 1798025341-2972).
+ * Components use these names only; the one exception are the paint colours of the plates in components.css.
+ */
+:root {
+  --font: "Segoe UI", "Microsoft JhengHei UI", "Noto Sans TC", "Yu Gothic UI", system-ui, sans-serif;
+  --font-display: Bahnschrift, "Segoe UI", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif;
+  --font-code: Consolas, "Cascadia Mono", monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 24px;
+  --text-stat: 30px;
+  --text-hero: 68px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --radius-control: 2px;
+  --radius-input: 4px;
+  --radius-panel: 6px;
+  --control: 44px;
+  --slant: -20deg;
+
+  --on-red: #fff;
+  --shine: rgb(255 255 255 / 45%);
+  --veil: rgb(8 9 10 / 66%);
+}
+
+:root[lang="ja"] {
+  --font: "Segoe UI", "Yu Gothic UI", "Noto Sans JP", "Microsoft JhengHei UI", system-ui, sans-serif;
+  --font-display: Bahnschrift, "Segoe UI", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+}
+
+:root[data-density="standard"] {
+  --row: 48px;
+  --gap: 20px;
+}
+
+:root[data-density="compact"] {
+  --row: 34px;
+  --gap: 14px;
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #121315;
+  --panel: #1b1d21;
+  --raise: #23262b;
+  --line: #363b43;
+  --control-line: #6b717c;
+  --text: #f1f2f4;
+  --muted: #a0a5ae;
+  --red: #e53935;
+  --button: #d32f2f;
+  --link: #ff8a80;
+  --error: #ff9e5e;
+  --warning: #ffc857;
+  --success: #62d6a0;
+  --info: #7cbeff;
+  --silver: #8c939d;
+  --weave: rgb(255 255 255 / 2.8%);
+  --floor: #2c3036;
+  --grout: #1a1c20;
+  --led: 0 0 14px 1px rgb(229 57 53 / 75%);
+}
+
+:root[data-theme="factory"] {
+  color-scheme: light;
+  --bg: #eef0f2;
+  --panel: #fff;
+  --raise: #f6f7f9;
+  --line: #cdd2d9;
+  --control-line: #737a84;
+  --text: #15171a;
+  --muted: #4c525c;
+  --red: #c8102e;
+  --button: #c8102e;
+  --link: #a50d24;
+  --error: #a63a00;
+  --warning: #755000;
+  --success: #126b42;
+  --info: #14559f;
+  --silver: #a9b0ba;
+  --weave: rgb(20 30 50 / 3.5%);
+  --floor: #e2e5e9;
+  --grout: #fff;
+  --led: 0 0 0 0 transparent;
+}

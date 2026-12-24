@@ -119,9 +119,11 @@ def test_declared_oversize_body():
 
 @pytest.mark.tc("TC-SEC-012", "TC-SUP-M201-009")
 def test_headers_and_unknown_routes():
-    for target, expected in ((HEALTH, 200), ("/api/v1/nope", 404), ("/", 404)):  # no frontend is built yet
+    json_type, page = "application/json", "text/html; charset=utf-8"
+    for target, expected, kind in ((HEALTH, 200, json_type), ("/api/v1/nope", 404, json_type), ("/", 200, page),
+                                   ("/collection", 200, page), ("/assets/nope.js", 404, json_type)):  # fmt: skip
         status, headers, _ = send(request("GET", target, "Accept: text/html"))
-        assert (status, headers["content-type"]) == (expected, "application/json")
+        assert (status, headers["content-type"]) == (expected, kind)
         assert headers["content-security-policy"].startswith("default-src 'none'")
         assert re.fullmatch(r"[0-9a-f]{32}", headers["x-request-id"])
 

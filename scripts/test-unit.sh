@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Unit tests for both services, run inside the same Python image the services use
-# (no local Python setup needed), plus the frontend XSS tests if Node is installed.
+# (no local Python setup needed). The frontend has its own tests: README.md, "Working on the frontend".
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,9 +12,3 @@ for svc in inventory-service order-service; do
     "pip install -q --disable-pip-version-check --root-user-action=ignore -r requirements.lock.txt -r ../tests/unit-requirements.txt \
      && python -m pytest -q -p no:cacheprovider tests"
 done
-if command -v npm >/dev/null 2>&1; then
-  echo "== frontend tests"
-  (cd "$ROOT/tests/frontend" && npm ci --silent --no-audit --no-fund && npm test)
-else
-  echo "== frontend tests skipped (npm not installed)"
-fi

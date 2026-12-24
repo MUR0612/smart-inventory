@@ -1,15 +1,16 @@
 # DCMS — Diecast Collection Management System
 
 A local web application for a private diecast model collection. In development: the specification is frozen
-([progress and open risks](docs/PROGRESS.md)). The backend (Phase 2) is accepted and closed; there are no production screens yet. Use synthetic data only.
+([progress and open risks](docs/PROGRESS.md)). The backend (Phase 2) is accepted and closed; the frontend has its foundation (Phase 3 Batch 03): the overview, the collection list, the catalog and the settings can be read, nothing can be entered in the browser yet. Use synthetic data only.
 
 ```bash
 python scripts/init_env.py                    # creates .env with random secrets, never overwrites one
 docker compose build app
 docker compose stop app                       # before an upgrade: a schema change waits for open transactions
 docker compose run --rm migrate               # creates or upgrades the database; repeat after every update
-docker compose up -d --wait                   # http://127.0.0.1:8080/api/v1/system/health
+docker compose up -d --wait                   # then open http://127.0.0.1:8080/
 python scripts/run_tests.py                   # all tests, in a disposable stack with its own MySQL
+python scripts/run_frontend_tests.py          # the page in Chrome and Edge, against a disposable stack
 bash scripts/check-repo-protection.sh         # ignore rules and build context
 bash scripts/secret-scan.sh                   # Gitleaks
 python scripts/verify_batch.py                # all of the above plus audit, bound to a tree fingerprint
@@ -41,6 +42,22 @@ Two containers run: `app` (FastAPI, published on 127.0.0.1 only) and `db` (MySQL
 - A new migration is `db/migrations/NNN_name.sql` plus two edits: its own `!db/migrations/NNN_name.sql` line in
   `.dockerignore` and `EXPECTED_SCHEMA_VERSION` in `backend/app/db/schema_version.py`. No other SQL file reaches the
   image; `check-repo-protection.sh` and the unit tests refuse a missing line.
+
+### Working on the frontend
+
+Needs Node.js 24. The application must run as above; the development server passes `/api` on to it.
+
+```bash
+cd frontend
+npm ci --ignore-scripts
+npm run dev                                   # http://127.0.0.1:5173/ (use this address, not localhost)
+npm run lint && npm run typecheck && npm test
+npm run build                                 # as in the image; the result is in frontend/dist
+npm run api:generate                          # after a change of tests/backend/openapi.json
+```
+
+If `DCMS_HOST_PORT` is not 8080, set `DCMS_BACKEND_PORT` to the same number before `npm run dev`. `http://127.0.0.1:5173/dev/states` shows the
+shared states with simulated results; it exists only on the development server. After a change, `docker compose build app` and `docker compose up -d --wait` bring it into the application.
 
 ### Backup and restore
 

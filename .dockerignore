@@ -16,3 +16,22 @@
 !db/migrations/001_schema.sql
 !db/migrations/002_seed_countries.sql
 !db/migrations/003_model_covers.sql
+
+# Frontend: what "npm ci" and "npm run build" need, by type. Tests, configuration of tools and data files stay out.
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/tsconfig.app.json
+!frontend/vite.config.ts
+!frontend/public/favicon.svg
+!frontend/src/**/*.ts
+!frontend/src/**/*.tsx
+!frontend/src/**/*.css
+!frontend/src/assets/**/*.svg
+!frontend/src/i18n/en.json
+!frontend/src/i18n/ja.json
+!frontend/src/i18n/zh-TW.json
+frontend/src/**/*.test.ts
+frontend/src/**/*.test.tsx
+frontend/src/test/**

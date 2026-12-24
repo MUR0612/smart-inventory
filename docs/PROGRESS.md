@@ -1,5 +1,5 @@
 # DCMS — Progress and handover
-Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline, the CA-01 and CA-02 contract alignment, and Phase 3 Batch 01 (below); on 2026-12-24 for Batch 02.
+Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline, the CA-01 and CA-02 contract alignment, and Phase 3 Batch 01 (below); on 2026-12-24 for Batches 02 and 03.
 
 | Phase | State |
 |---|---|
@@ -11,10 +11,10 @@ Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 compl
 | 1F.4 | Nine Markdown documentation drafts generated and reviewed |
 | 1F.5 | 1F.5.1–.2 review completed; 1F.5.3 A–E approved; 1F.5.4 completed and approved; 1F.5.5 freeze approved and sealed in Git |
 | 2 | **Closed by Frank on 2026-12-23 (ACC-05).** All nine milestones, M2.01 to M2.09, are accepted; Batches 3 and 4 as PASS WITH FINDINGS (ACC-04, ACC-05) |
-| 3 | Product design closed; CA-01 contracts closed; CA-02 contracts approved and documented; Batch 01 (core query) accepted as PASS WITH FINDINGS (D28); Batch 02 (cover images, data safety) accepted as PASS WITH FINDINGS (D32); Batch 03 (frontend foundation) authorized (D36). Synthetic data only (ACC-05) |
+| 3 | Product design closed; CA-01 contracts closed; CA-02 contracts approved and documented; Batch 01 (core query) accepted as PASS WITH FINDINGS (D28); Batch 02 (cover images, data safety) accepted as PASS WITH FINDINGS (D32); Batch 03 (frontend foundation) accepted as PASS WITH FINDINGS (D37); Batch 04 (workspaces) authorized (D41). Synthetic data only (ACC-05) |
 | 4–6 | Not started; each needs its own authorization |
 
-## Phase 3 — design baseline frozen; contracts documented; Batches 01 and 02 accepted
+## Phase 3 — design baseline frozen; contracts documented; Batches 01 to 03 accepted
 Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DESIGN_BRIEF.md](DESIGN_BRIEF.md) (Phase 3 section),
 [DECISIONS.md](DECISIONS.md) P3-01 to P3-04, [PHASE_3_DESIGN_CLOSEOUT.md](PHASE_3_DESIGN_CLOSEOUT.md) (findings and evidence limits).
 
@@ -26,16 +26,16 @@ Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DES
 | Phase 3 Design Baseline | FROZEN |
 | Batch 01 Prototype | CLOSED / PASS WITH FINDINGS |
 | Batch 02 Prototype | CLOSED / PASS WITH FINDINGS |
-| D1–D36 | APPROVED |
+| D1–D41 | APPROVED |
 | DF-01 Design Baseline Freeze | CLOSED / PASS WITH FINDINGS |
 | CA-01 Analysis | COMPLETED |
 | CA-01 Contract Alignment | CLOSED — PASS WITH FINDINGS (P3-05 to P3-07) |
-| CA-01 Implementation | Server side: IMPLEMENTED in Batch 01, ACCEPTED (D28). Frontend: NOT STARTED |
+| CA-01 Implementation | Server side: IMPLEMENTED in Batch 01, ACCEPTED (D28). Frontend: reading IMPLEMENTED in Batch 03, brand quick filter NOT STARTED |
 | CA-02-A Architecture Analysis | ACCEPTED (P3-08) |
 | CA-02 Contract Alignment | APPROVED / DOCUMENTED (P3-09) |
-| CA-02 Implementation | Server side: IMPLEMENTED in Batch 02, ACCEPTED (D32). Frontend: NOT STARTED |
+| CA-02 Implementation | Server side: IMPLEMENTED in Batch 02, ACCEPTED (D32). Frontend: showing covers IMPLEMENTED in Batch 03, changing them NOT STARTED |
 | Phase 3 Development Plan | [DOCUMENTED](PHASE_3_DEVELOPMENT_PLAN.md) |
-| Frontend Engineering | Batch 03 AUTHORIZED (D36) |
+| Frontend Engineering | Batch 03 ACCEPTED (D37); Batch 04 AUTHORIZED (D41) |
 | Backend Extensions | EXT-01, EXT-02, EXT-03 IMPLEMENTED on the server |
 | Integration & Acceptance | NOT STARTED |
 
@@ -57,6 +57,11 @@ tuning brand is found by its own filter; only direct SQL or an altered package c
 steps of the README kept all items, and a package of that version was restored. There is no complete final verification, so [TEST_EVIDENCE.md](TEST_EVIDENCE.md) still shows Batch 01; what ran step by step is in
 [TEST_EVIDENCE_P3_BATCH02.md](TEST_EVIDENCE_P3_BATCH02.md), decisions and review in [DECISIONS.md](DECISIONS.md) P3-11. The complete restore of more than 2 GiB (P3-12), the rest of the
 verification and the benchmark moved to Batch 05 (D34); the Pillow advisory is accepted and stays on record (P3-13, D33). S3 stays required before real data.
+
+**Batch 03 — frontend foundation (2026-12-24, P3-14).** Baseline `2de4fa4`; accepted by Frank as PASS WITH FINDINGS (D37) and committed locally (D38). React, TypeScript and Vite project with the Motorsport
+tokens and shared parts, shell with seven routes, item preview and full page, three languages, two themes, two densities, a typed API client and the shared states of reads and
+writes. The image builds the page and the application serves it under the unchanged CSP. Overview, Collection, Catalog, Settings and covers read real data; nothing can be entered
+yet, and Pre-orders, Wishlist and Import / Export say so. What ran, and what did not: [TEST_EVIDENCE_P3_BATCH03.md](TEST_EVIDENCE_P3_BATCH03.md). Open: licensed logos and fonts, Firefox and WebKit, screen reader, and everything that D34 moved to Batch 05.
 
 **CA-01 contract alignment (2026-12-23).** Baseline `9388faf`. Contracts: [API_SPEC.md](API_SPEC.md) AMD-07 (distributions) and
 AMD-08 (tuning brand filter), D18–D22 in [DECISIONS.md](DECISIONS.md), supplementary cases in [TEST_PLAN.md](TEST_PLAN.md),

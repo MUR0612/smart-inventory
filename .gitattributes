@@ -9,6 +9,7 @@ Dockerfile text eol=lf
 *.yaml text eol=lf
 *.yml text eol=lf
 *.lock.txt text eol=lf
+frontend/** text=auto eol=lf
 tests/fixtures/** text=auto eol=lf
 *.woff2 binary
 *.xlsx binary

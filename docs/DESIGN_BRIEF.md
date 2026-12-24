@@ -1,5 +1,5 @@
 # DCMS V1.0 — Claude Design brief
-Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3-01/P3-02; D14–D17: P3-03/P3-04); CA-01 query contracts approved and documented 2026-12-23 (P3-05, P3-06), server side implemented in Phase 3 Batch 01, frontend not; cover image contract (CA-02, EXT-01) approved and documented 2026-12-23 (P3-08, P3-09), server side implemented in Phase 3 Batch 02, frontend not; frontend implementation not authorized. Original V1.0 brief (freeze FREEZE-01, ADR-065–107) is kept below.
+Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3-01/P3-02; D14–D17: P3-03/P3-04); CA-01 query contracts approved and documented 2026-12-23 (P3-05, P3-06), server side implemented in Phase 3 Batch 01, frontend not; cover image contract (CA-02, EXT-01) approved and documented 2026-12-23 (P3-08, P3-09), server side implemented in Phase 3 Batch 02, frontend not; frontend foundation implemented in Phase 3 Batch 03 (2026-12-24, D36, accepted D37), workspaces authorized (D41). Original V1.0 brief (freeze FREEZE-01, ADR-065–107) is kept below.
 
 ## Phase 3 產品設計基線（2026-12-23，DF-01）
 
@@ -7,8 +7,8 @@ Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3
 
 **效力與限制**
 - 產品設計方向以本節為準；與下方「原 V1.0 Design brief」衝突時，依「取代關係」表處理。
-- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC；CA-01 後端已實作（Phase 3 Batch 01），前端與 CA-02 未實作；其餘差距仍待對齊。兩者都不得當作已支援。
-- 核准的是設計原型，不是實作。Frontend Implementation 尚未授權。
+- 本節不是工程契約。CA-01 與 CA-02（封面照片）範圍已對齊 REQUIREMENTS 與 API_SPEC；CA-01 與 CA-02 後端已實作（Phase 3 Batch 01、02）；前端只有讀取部分（Batch 03），其餘未實作。兩者都不得當作已支援。
+- 核准的是設計原型，不是實作。Frontend Foundation 已實作並驗收（D36、D37，Batch 03）；七個工作區的完整流程已授權（D41，Batch 04）。
 
 ### 取代關係
 
@@ -19,7 +19,7 @@ Status: Phase 3 product design baseline recorded 2026-12-23 (DF-01, DECISIONS P3
 | ADR-068「首頁採品牌展示風格」：原首頁品牌展示風格，及與核准 Motorsport Overview 不一致的視覺呈現方式（D15） | 收藏概況工作介面 | Partially Superseded |
 | ADR-068 其餘部分：資料頁專業工作介面、仍有效的收藏資訊呈現需求與品牌相關資訊需求、其他未被新裁定取代的內容（D15） | 不變；品牌快速篩選依核准原型配置於 Collection 與 Wishlist | Retained |
 | 下方術語表的 Catalog「分類管理」、Data Exchange「資料交換」（產品介面名稱，D14） | Catalog「基礎資料」、Import / Export「匯入與匯出」；日文「マスタデータ」「インポート／エクスポート」（D22，取代「分類管理」「データ交換」） | Superseded |
-| 「no model photo feature V1.0」 | 單張封面照片（D4） | Superseded；工程契約已核准，後端已實作、前端未實作（EXT-01，API_SPEC AMD-09） |
+| 「no model photo feature V1.0」 | 單張封面照片（D4） | Superseded；工程契約已核准，後端已實作、前端只能顯示（EXT-01，API_SPEC AMD-09） |
 | 先提 2–3 個視覺概念（ADR-099） | 依 Product Owner 指定的 Motorsport 方向完成；本紀錄不宣稱曾提出 2–3 個概念 | 歷史紀錄保留 |
 
 ### 產品定位
@@ -67,7 +67,7 @@ Local-first, database-centric collection management application：本機優先�
 
 **Settings**：深淺主題、三語切換、資料密度、介面偏好、系統資訊、CLI 備份與還原說明。不新增網頁備份還原 API、備份排程、虛構備份歷史或上次備份時間。
 
-### CA-01 前端整合契約（P3-06，Not Implemented）
+### CA-01 前端整合契約（P3-06；Batch 03 已實作讀取、分布與改裝品牌篩選，品牌快速篩選未實作）
 
 **查詢狀態與篩選**
 - Collection 與 Wishlist 的查詢狀態各自獨立；Collection 明確送 status=owned，Wishlist 明確送 status=wishlist。
@@ -98,7 +98,7 @@ Local-first, database-centric collection management application：本機優先�
 
 策略改變後重新預覽。保留既有工作階段限制、逾時、apply_changes、交易及錯誤契約。
 
-### CA-02 封面照片契約（EXT-01，P3-09；後端已實作，前端未實作）
+### CA-02 封面照片契約（EXT-01，P3-09；後端已實作，前端只能顯示）
 
 視覺設計沿用既有基線。原型的照片行為是模擬，不是 API 證據；與本節不同處以本節為準。
 

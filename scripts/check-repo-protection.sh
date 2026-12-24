@@ -32,7 +32,7 @@ echo "checked ${#ignored[@]} paths"
 echo "== .gitignore: must stay trackable"
 allowed=(.env.example db/migrate.py db/migrations/001_init.sql tests/upgrade/legacy_compose.sql
   tests/upgrade/legacy_k8s.sql tests/fixtures/synthetic_models.csv tests/fixtures/synthetic_models.xlsx
-  tests/fixtures/synthetic_seed.sql frontend/app.js docs/notes.md
+  tests/fixtures/synthetic_seed.sql frontend/package-lock.json docs/notes.md
   backend/app/main.py backend/app/data/loader.py backend/app/exports/writer.py backend/app/runtime/x.py
   backend/requirements/runtime.lock.txt db/init/010-accounts.sh compose.yaml Dockerfile pyproject.toml
   frontend/src/main.tsx frontend/src/data/hooks.ts frontend/src/exports/Page.tsx frontend/src/i18n/zh-TW.json
@@ -58,6 +58,10 @@ echo "approved: $(wc -l <<<"$approved")"
 expected="$(
   {
     worktree_files 'backend/app/*.py' backend/requirements/runtime.lock.txt backend/requirements/dev.lock.txt | tr '\0' '\n'
+    worktree_files frontend/package.json frontend/package-lock.json frontend/index.html frontend/tsconfig.json \
+      frontend/tsconfig.app.json frontend/vite.config.ts frontend/public/favicon.svg 'frontend/src/*.ts' 'frontend/src/*.tsx' \
+      'frontend/src/*.css' 'frontend/src/assets/*.svg' 'frontend/src/i18n/*.json' \
+      | tr '\0' '\n' | grep -vE '\.test\.tsx?$|^frontend/src/test/'
     printf '%s\n' "$approved"
   } | sort
 )"
@@ -82,7 +86,9 @@ worktree_files | tar --null -T - -cf - | tar -xf - -C "$work"
 canaries=(.env .env.local synthetic_private.xlsx synthetic_backup.sql.gz db/synthetic_private.dump
   backend/.env backend/synthetic_private.csv backend/app/.env backend/app/synthetic_private.XLSX
   backend/app/synthetic_private.json backend/app/data/synthetic_list.csv backend/app/core/synthetic_key.pem
-  backend/requirements/synthetic_notes.txt frontend/synthetic_private.json secrets/synthetic_token
+  backend/requirements/synthetic_notes.txt frontend/synthetic_private.json frontend/.env
+  frontend/src/synthetic_private.json frontend/src/synthetic_private.csv frontend/src/data/synthetic_private.json
+  frontend/public/synthetic_private.xlsx secrets/synthetic_token
   .git/synthetic_config tests/fixtures/synthetic_private.csv)
 for p in "${canaries[@]}"; do mkdir -p "$work/$(dirname "$p")"; echo "synthetic canary" > "$work/$p"; done
 
@@ -129,6 +135,9 @@ inside="$(docker run --rm --network none --user 0 "$image" sh -c "
   ls /srv/migrations | sed 's#^#db/migrations/#'
   find / -xdev -name '*synthetic_private*'
   grep -rl '$marker' /srv /tmp || true
+  test -f /srv/static/index.html || echo 'no frontend in the image'
+  find /srv/static -name '*.map' -o -name '*.ts' -o -name '*.tsx' -o -name '*.json'
+  command -v node || true
   python -c 'from pathlib import Path; from app.db.migrations import load_migrations; print(\"loaded\", len(load_migrations(Path(\"/srv/migrations\"))))' 2>/dev/null || echo 'migrations not loadable'")"
 wanted="$approved"$'\n'"loaded $(wc -l <<<"$approved")"
 if [[ "$inside" != "$wanted" ]]; then

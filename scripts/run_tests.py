@@ -170,16 +170,18 @@ class Stack:
             found[kind] = sorted(labelled)
         return found
 
-    def remove(self) -> None:
+    def remove(self, restores: bool = True) -> None:
+        """restores=False: nothing was restored in this stack, so nothing is looked for by its name."""
         for path in (ROOT / ".dcms-maintenance").glob(f"{self.project}.*"):
             path.unlink()
         self.owned()
-        restored = restore_volumes(self)  # compose does not know them, and may be using one
+        restored = restore_volumes(self) if restores else []  # compose does not know them, and may be using one
         self.compose("--profile", "tests", "down", "--volumes", "--timeout", "10")
         for name in restored:
             remove_restore(name)
         # After a drill that stopped on a restored volume, compose did not see the original one.
-        run("docker", "volume", "rm", f"{self.project}_mysql_data", check=False)
+        if restores:
+            run("docker", "volume", "rm", f"{self.project}_mysql_data", check=False)
         for image in (f"dcms-app:test-{self.run_id}", f"dcms-tests:test-{self.run_id}"):
             run("docker", "image", "rm", image, check=False)
         shutil.rmtree(self.private)

@@ -83,6 +83,19 @@ def unpinned(folder: Path) -> tuple[list[str], list[str]]:
     return direct, problems
 
 
+def unpinned_frontend(folder: Path) -> tuple[list[str], list[str]]:
+    """The same for npm: exact versions, and a lock file in which every package has a hash and one known source."""
+    package = json.loads((folder / "package.json").read_text(encoding="utf-8"))
+    lock = json.loads((folder / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    wanted = {**package.get("dependencies", {}), **package.get("devDependencies", {})}
+    problems = [f"{name}: not an exact version: {v}" for name, v in wanted.items() if not re.fullmatch(r"\d[\w.-]*", v)]
+    for path, entry in lock.items():
+        source = entry.get("resolved", "").startswith("https://registry.npmjs.org/")
+        if path and not (source and entry.get("integrity", "").startswith("sha512-")):
+            problems.append(f"{path}: no hash or an unknown source")
+    return [f"{name}@{version}" for name, version in wanted.items()], problems
+
+
 def now() -> str:
     return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
 
@@ -147,6 +160,12 @@ def main() -> int:
                            "-t", image, "."])  # fmt: skip
     subprocess.run(["docker", "image", "rm", image], capture_output=True)
     tests = step("tests", [sys.executable, "scripts/run_tests.py"])
+    npm = [shutil.which("npm") or "npm", "--prefix", "frontend"]
+    step("frontend-install", [*npm, "ci", "--ignore-scripts"])
+    for name in ("lint", "typecheck", "test", "build", "api:check"):
+        step(f"frontend-{name.replace(':', '-')}", [*npm, "run", name])
+    step("frontend-audit", [*npm, "audit"])
+    step("frontend-browser", [sys.executable, "scripts/run_frontend_tests.py"])
     step("repo-protection", [bash(), "scripts/check-repo-protection.sh"])
     step("secret-scan", [bash(), "scripts/secret-scan.sh"])
     step("secret-scan-history", [bash(), "scripts/secret-scan.sh", "--history"])
@@ -160,6 +179,8 @@ def main() -> int:
     # GOVERNANCE 2: no per-package approval, but every version is exact and every locked file has a hash.
     direct, problems = unpinned(ROOT / "backend" / "requirements")
     check("pinned-dependencies", problems, direct)
+    direct, problems = unpinned_frontend(ROOT / "frontend")
+    check("pinned-dependencies-frontend", problems, direct)
 
     found = re.search(r"evidence in (.+?)\s*$", tests, re.M)
     if found:

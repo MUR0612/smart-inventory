@@ -415,3 +415,44 @@ The re-review closed 03, 09 and 10. The last fixes of 01, 02, 04 and R01 followe
 
 The acceptance authorizes neither real data nor release. AC-01-16, AC-01-18 and AC-01-26 stay open, and so do S3, the open findings of P3-11 and B03-R01.
 Evidence: [TEST_EVIDENCE_P3_BATCH02.md](TEST_EVIDENCE_P3_BATCH02.md).
+
+### P3-14 Batch 03 — implementer decisions (2026-12-24, D36; accepted with D37)
+
+- **Runtime packages:** react and react-dom 19.3.1, react-router 8.5.5, all MIT. No state, query, i18n, component or icon library: small modules of its own for each. Why: fewer packages to patch, and no inline styles that the CSP would block.
+- **Development packages** (not in the image): Vite 8.4.5, Vitest, jsdom, Testing Library, ESLint 10 with typescript-eslint and react-hooks, openapi-typescript (all MIT), TypeScript 5.9.3 and Playwright (Apache-2.0), @axe-core/playwright (MPL-2.0, used unchanged). TypeScript stays on 5.9 because openapi-typescript needs 5. Exact versions, one lock file with hashes. Playwright drives the Chrome and Edge of the computer; no browser is downloaded.
+- **API types** are generated from `tests/backend/openapi.json`; `npm run api:check` fails when they differ.
+- **Writes** are sent once. A network failure, a timeout, a 5xx without `outcome` or an unreadable answer counts as `unknown`. After `unknown` or a revision conflict the shared write state refuses to send until the current data has been read.
+- **List state** (search, filters, sorting, page, view, preview) is in the address, so that reload, back and language change keep it. The browser stores only theme, density and language.
+- **Development server:** `127.0.0.1:5173` with a proxy for `/api`. It replaces the Origin only when that is its own; a foreign or missing Origin still reaches the server and is refused. No setting of the server was changed.
+- **Image:** a Node.js stage, fixed by digest, builds the page; the runtime image receives only the compiled files and has no Node.js.
+- **Fonts and logos:** system fonts, no brand logos. `BrandMark` takes a local file later and shows letters until then (B01-F07, B01-F11 stay open for assets with a licence).
+- **Differences from the prototype:** a long name on a card without a photo ends after two or three lines and stays clear of the stripe (it covered it in the prototype); the actions of Batch 04 are not shown instead of being shown without function. Pre-orders, Wishlist and Import / Export say that they are not available yet.
+- **Removed:** `frontend/app.js` and `frontend/styles.css` of the old Smart Inventory page and the content of its `index.html`; they are in the Git history. `tests/frontend/`, which tested that old page, was removed with D40; its two lasting conditions (stored HTML is shown as text, a failure is not shown as zero) are tested in `frontend/src/app/app.test.tsx`.
+
+| Codex finding (one read-only review and one re-review) | Severity by Codex | Disposition |
+|---|---|---|
+| B03-01 An unreadable refusal of a write counts as "nothing changed" | High | FIXED in two steps: only a refusal with a valid error code of the server does. The second step followed the re-review |
+| B03-02 Closing and reopening a form forgets an unknown outcome | Medium | FIXED, CLOSED |
+| B03-03 The answer of an earlier query can be taken for the current one; "empty" can show while the list loads | Medium | FIXED, CLOSED |
+| B03-04 The router stores scroll positions in the session storage | Low | FIXED, CLOSED. Back and forward now rely on the browser; whether a long list returns to its position was not tested |
+| B03-05 The development server prints the search text when the backend is down | Medium | FIXED, CLOSED |
+| B03-06 Inline styles set by React | Low | FIXED after the re-review: none in the rendered page, checked by ESLint and in the browser. The CSP had not been violated |
+| B03-07 The typed client accepts file routes and export pages | Medium | FIXED, CLOSED |
+| B03-08 Brand IDs with ten digits are dropped from the address | Low | FIXED, CLOSED |
+| B03-09 "Clear filters" keeps a search that was typed but not sent | Medium | FIXED, CLOSED |
+| B03-10 The language cannot be changed while the preview is open | Medium | FIXED, CLOSED |
+| B03-11 The bars show the ratio to the largest group, not the share of the total | Medium | FIXED, CLOSED. The prototype used the largest group; the Design Brief decides |
+| B03-12 Buttons have 2 px corners instead of 4 px | Low | REJECTED, reason accepted: the prototype has 2 px (`.app .btn`) |
+| B03-13 The clean-up of the browser tests looks for restore volumes by name | Medium | FIXED after the re-review: this runner no longer does |
+
+## Phase 3 — Batch 03 accepted, Batch 04 authorized (2026-12-24)
+
+| ID | Item | Ruling |
+|---|---|---|
+| D37 | Engineering Batch 03 | Accepted: PASS WITH FINDINGS. Codex's two verdicts stay on record as FAIL. Accepted because every reported defect was fixed or its rejection was agreed, the fixes passed the implementer's tests, and no page writes yet, so the open question of B03-01 cannot reach data before Batch 04 |
+| D38 | Batch 03 closeout | Evidence closeout and one local commit |
+| D39 | Fixes that Codex has not seen (B03-01 second step, B03-06, B03-13) | Verified and reviewed with Batch 04, B03-01 also against the real server |
+| D40 | `tests/frontend/` of the old page | Removed; conditions that still apply are kept or carried over |
+| D41 | Engineering Batch 04 — Frontend Workspaces | Authorized in full: all seven workspaces, cover images, shared write safety, needed tests and documents, synthetic data. Not authorized: staging or committing Batch 04, push, merge, rebase, changes of `main` or `origin/main`, real data or photos, a migration on a production database, deleting volumes or backups, changes of API, schema or product contracts, features that are not approved, the restore test of D34, Batch 05 acceptance, release |
+
+The acceptance authorizes neither real data nor release. S3, the Pillow advisory, the restore above 2 GiB and the other open findings stay open.

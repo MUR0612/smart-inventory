@@ -19,9 +19,19 @@ RUN pip install --require-hashes --no-deps --only-binary :all: -r /tmp/dev.lock.
 USER 10001
 CMD ["python", "-m", "pytest"]
 
-# Default target: only the runtime dependencies and the application package.
+# Compiles the frontend. Nothing of Node.js reaches the application image, only the files in dist/.
+FROM node:24.24.0-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS frontend
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json ./
+# No package of the lockfile may run a script of its own.
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# Default target: the runtime dependencies, the application package and the compiled frontend.
 FROM base AS runtime
 COPY backend/app ./app
+COPY --from=frontend /build/dist ./static
 COPY db/migrations ./migrations
 USER 10001
 EXPOSE 8000
