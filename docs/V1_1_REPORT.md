@@ -1,7 +1,7 @@
 # DCMS V1.1 — Smart Catalog & Assisted Entry: integration report
 
 Batch DCMS-V1.1-01, 2026-12-25. Baseline `48bd1ba`, branch `dcms/v1.1-smart-catalog`.
-狀態：Owner 已於 2026-12-25 驗收並授權 commit 與更新正式版（D49）。缺少可用授權的 Logo 留空，之後找到授權再補。以下皆為實作方自己的檢查；Codex 參與了後端實作，它的審查不是完整的獨立審查。
+狀態：Owner 已於 2026-12-25 驗收並授權 commit 與更新正式版（D49）。缺少可用授權的 Logo 留空，之後找到授權再補。正式版已於同日升級為 V1.1（schema 4）；下方「候選版本／正式版尚未升級」等敘述為升級前的紀錄。以下皆為實作方自己的檢查；Codex 參與了後端實作，它的審查不是完整的獨立審查。
 契約：[contracts/V1_1_SMART_CATALOG.md](contracts/V1_1_SMART_CATALOG.md)。Logo 署名：[V1_1_LOGO_CREDITS.md](V1_1_LOGO_CREDITS.md)。
 
 ## 驗收回饋批次 DCMS-V1.1-03（2026-12-25）
