@@ -289,8 +289,8 @@ disposable project and volume.
 
 ### DOC-01 Documentation
 README, [LEGACY_ARCHITECTURE.md](LEGACY_ARCHITECTURE.md) (Mermaid source, Compose and Kubernetes/GKE, shared DB
-coupling), [SECURITY.md](SECURITY.md), [k8s/README.md](../k8s/README.md), this file,
-[resume-notes.md](resume-notes.md). The original `Architecture Design.png` and DOCX are not in the
+coupling), [SECURITY.md](SECURITY.md), [k8s/README.md](../k8s/README.md), this file.
+The original `Architecture Design.png` and DOCX are not in the
 repository and were not modified.
 
 ## Open items needing the owner
@@ -300,4 +300,3 @@ repository and were not modified.
 3. GKE (only with budget approval): Artifact Registry repo, cluster, static IP, DNS, then
    `deploy.sh validate/build/push/apply gke --yes`; record HTTPS, backend health, HPA and rollout
    results here.
-4. Fill in personal contribution in resume-notes.md; add the AI-use statement your course requires.
