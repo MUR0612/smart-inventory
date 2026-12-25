@@ -5,11 +5,11 @@ import { type MessageKey, useI18n } from "../../i18n/i18n.ts";
 
 type Fact = [MessageKey, ReactNode];
 
-function Facts({ facts }: { facts: Fact[] }) {
+function Facts({ facts, hide }: { facts: Fact[]; hide?: ReadonlySet<MessageKey> | undefined }) {
   const { t } = useI18n();
   return (
     <dl className="facts">
-      {facts.map(([key, value]) => (
+      {facts.filter(([key]) => !hide?.has(key)).map(([key, value]) => (
         <div key={key}>
           <dt>{t(key)}</dt>
           <dd>{value}</dd>
@@ -68,11 +68,56 @@ export function SummaryFacts({ item }: { item: Item }) {
   );
 }
 
-export function VehicleFacts({ item }: { item: Item }) {
+/** The fields of an item that have no stored value, by their label. */
+export function emptyFields(item: Item): ReadonlySet<MessageKey> {
+  const stored: [MessageKey, unknown][] = [
+    ["field.generation", item.generation], ["field.vehicle_variant", item.vehicle_variant], ["field.vehicle_year", item.vehicle_year],
+    ["field.market", item.market_country], ["field.category", item.vehicle_category], ["field.series", item.product_series],
+    ["field.scale", item.scale_denominator], ["field.edition", item.edition], ["field.release_year", item.release_year],
+    ["field.color", item.color], ["field.livery", item.livery], ["field.race_number", item.race_number], ["field.tuner", item.tuner],
+    ["field.customization_notes", item.customization_notes], ["field.notes", item.collection.notes], ["field.tags", item.tags.length || null],
+  ];
+  return new Set(stored.filter(([, value]) => value === null || value === "").map(([key]) => key));
+}
+
+/** The three figures that the page of an item shows first. */
+export function Figures({ item }: { item: Item }) {
+  const { t, number } = useI18n();
+  const { collection } = item;
+  return (
+    <dl className="figures" aria-label={t("item.state")}>
+      {([
+        ["field.owned", number(collection.owned_quantity)],
+        ["field.preorder", number(collection.preorder_quantity)],
+        ["field.wishlist", t(collection.is_wishlist ? "yes" : "no")],
+      ] as const).map(([key, value]) => (
+        <div key={key}>
+          <dt>{t(key)}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function TagsAndNotes({ item, hide }: { item: Item; hide?: ReadonlySet<MessageKey> | undefined }) {
+  return (
+    <Facts
+      hide={hide}
+      facts={[
+        ["field.tags", item.tags.length === 0 ? MISSING : <Tags key="tags" item={item} />],
+        ["field.notes", orMissing(item.collection.notes)],
+      ]}
+    />
+  );
+}
+
+export function VehicleFacts({ item, hide }: { item: Item; hide?: ReadonlySet<MessageKey> | undefined }) {
   const { t, country } = useI18n();
   const origin = item.car_brand.origin_country;
   return (
     <Facts
+      hide={hide}
       facts={[
         ["field.brand", item.car_brand.name],
         ["field.origin", origin ? country(origin) : t("unknown")],
@@ -88,10 +133,11 @@ export function VehicleFacts({ item }: { item: Item }) {
 }
 
 /** The product code is only edited in the detailed form of Batch 04 and stays out of daily views (Design Brief). */
-export function ModelFacts({ item }: { item: Item }) {
-  const { t, date } = useI18n();
+export function ModelFacts({ item, hide }: { item: Item; hide?: ReadonlySet<MessageKey> | undefined }) {
+  const { t } = useI18n();
   return (
     <Facts
+      hide={hide}
       facts={[
         ["field.maker", item.model_manufacturer.name],
         ["field.series", orMissing(item.product_series)],
@@ -104,8 +150,6 @@ export function ModelFacts({ item }: { item: Item }) {
         ["field.customized", t(item.is_customized ? "yes" : "no")],
         ["field.tuner", orMissing(item.tuner)],
         ["field.customization_notes", orMissing(item.customization_notes)],
-        ["field.created", date(item.created_at)],
-        ["field.updated", date(item.updated_at)],
       ]}
     />
   );

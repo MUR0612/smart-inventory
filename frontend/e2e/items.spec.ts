@@ -96,6 +96,7 @@ test.describe("collection @core", () => {
     await expect(page.getByRole("heading", { level: 1, name: `Toyota ${second} 改`, exact: true })).toBeVisible();
     expect((await named(page, second))[0]).toMatchObject({ product_code: "0042", model_name: `${second} 改` });
 
+    await actions(page).getByText("更多").click();
     await button(actions(page), "刪除品項").click();
     const question = page.getByRole("dialog", { name: "刪除品項" });
     await expect(button(question, "永久刪除")).toBeDisabled();
@@ -176,6 +177,46 @@ test.describe("collection @core", () => {
     await page.reload();
     await expect(page.getByRole("columnheader", { name: "顏色" })).toBeVisible();
   });
+});
+
+test.describe("the page of an item @core", () => {
+  for (const [theme, density] of [["night", "standard"], ["factory", "compact"]] as const) {
+    test(`shows the figures first, hides empty fields and keeps other actions behind more (${theme})`, async ({ page }) => {
+      const item = await make(page, unique("詳情"), 2, 1);
+      await look(page, { theme, density });
+      await page.goto(`/models/${item.id}`);
+      await expect(page.locator(".figures dd")).toHaveText(["2", "1", "否"]);
+      await expect(page.getByText("改裝品牌", { exact: true })).toHaveCount(0);
+      const toggle = page.getByRole("button", { name: /個空欄位/ });
+      await toggle.click();
+      await expect(page.getByText("改裝品牌", { exact: true })).toBeVisible();
+      await button(page, "隱藏空欄位").click();
+      await expect(page.getByText("改裝品牌", { exact: true })).toHaveCount(0);
+
+      await expect(button(actions(page), "刪除品項")).toBeHidden();
+      const more = actions(page).locator("summary");
+      await more.focus();
+      await page.keyboard.press("Enter");
+      await expect(button(actions(page), "刪除品項")).toBeVisible();
+      await accessible(page);
+      await shoot(page, `item-page-more-${theme}-${density}`);
+      await page.keyboard.press("Escape");
+      await expect(button(actions(page), "刪除品項")).toBeHidden();
+      await expect(more).toBeFocused();
+      await more.click();
+      await button(actions(page), "修正數量").click();
+      await page.keyboard.press("Escape");
+      await expect(more).toBeFocused();
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        await fits(page);
+        await more.click();
+        await expect(button(actions(page), "刪除品項")).toBeVisible();
+        await fits(page); // also with the list open
+        await more.click();
+      }
+    });
+  }
 });
 
 test.describe("duplicates", () => {

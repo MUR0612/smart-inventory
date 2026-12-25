@@ -37,7 +37,7 @@ Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DES
 | Phase 3 Development Plan | [DOCUMENTED](PHASE_3_DEVELOPMENT_PLAN.md) |
 | Frontend Engineering | Batch 03 ACCEPTED (D37); Batch 04 ACCEPTED (D42), committed locally (D43) |
 | Backend Extensions | EXT-01, EXT-02, EXT-03 IMPLEMENTED on the server |
-| Integration & Acceptance | IN PROGRESS (Batch 05, D44) |
+| Integration & Acceptance | Batch 05 run (D44): **not accepted**, one class A item open (A1 remainder); [report](TEST_EVIDENCE_P3_BATCH05.md) |
 
 **Batch 01 — core query (2026-12-23, P3-10).** Baseline `ae5750d` with the uncommitted CA-02-B documents. `GET /overview` with
 `include_distributions`, the `tuner` filter of `GET /models` and `GET /exports`, and `GET /tuners`. No table, migration, index, cache or
@@ -67,6 +67,16 @@ yet, and Pre-orders, Wishlist and Import / Export say so. What ran, and what did
 items with their form and duplicates, quantities, arrivals, wishes, merge, customization, covers, catalog, import and export, settings. Codex wrote Catalog, Settings, Import and Export. Its
 review, re-review and a third review of the last four fixes all ended with FAIL. Batch 04-C then repaired B04-01, B04-05 and B04-13; the corrections after its cross-review (FAIL on the import part) have not been reviewed again. B03-01 is tested against the real server with damaged answers. What
 ran, and what did not: [TEST_EVIDENCE_P3_BATCH04.md](TEST_EVIDENCE_P3_BATCH04.md). Open for Batch 05: owner's visual gate, Firefox and WebKit, screen reader, licensed logos and fonts, and everything that D34 moved there.
+
+**Batch 05 — integration and acceptance (2026-12-24 and 25, P3-16).** Baseline `1dccb38`, uncommitted. Final run: 916 backend,
+370 frontend, 123 browser tests passed; the full verification fails on the accepted Pillow advisory only. Codex: FAIL; A1 (a page left
+open across a restore) is fixed for items in the package and OPEN for an ID that is given out again. Write latency and frontend
+coverage not measured. Waiting for the owner: [TEST_EVIDENCE_P3_BATCH05.md](TEST_EVIDENCE_P3_BATCH05.md).
+
+**Batch 05-CLOSEOUT (2026-12-25, D45, P3-17): FAIL.** `switch` now carries the ID counters over in both directions; the
+stale writes that reached another item before are refused. Codex found two class A gaps after an interruption (R1, R2). The final
+full verification was not run (owner's choice). Write latency met. **Afterwards (D46)** R1 and R2 were fixed and the restore drills passed; that fix
+has no independent review, and the full verification is on hold. **Now: the owner's manual acceptance with synthetic data.** Last section of the same report.
 
 **CA-01 contract alignment (2026-12-23).** Baseline `9388faf`. Contracts: [API_SPEC.md](API_SPEC.md) AMD-07 (distributions) and
 AMD-08 (tuning brand filter), D18–D22 in [DECISIONS.md](DECISIONS.md), supplementary cases in [TEST_PLAN.md](TEST_PLAN.md),

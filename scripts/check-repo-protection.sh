@@ -19,7 +19,7 @@ ignored=(list.xls list.XLSX list.XlSx list.csv LIST.CSV list.Tsv a/b/list.ods ци
   backup.sql DUMP.SQL dump.sql.gz x.Dump x.BAK x.backup x.db x.SQLite3 volume.TAR.GZ x.7z x.Zip app.LOG
   .dcms-maintenance/owner.env.restore-0a1b2c3d sub/.dcms-maintenance/settings.txt.before-0a1b2c3d
   .env .ENV .env.local prod.Env .env.credentials key.PEM secrets/token.txt .secrets/token
-  backups/a.json Imports/a.json exports/a.json data/a.json private/a.json private-data/a.json runtime/a.json
+  dcms-export-20260101-000000.json backups/a.json Imports/a.json exports/a.json data/a.json private/a.json private-data/a.json runtime/a.json
   frontend/data/a.json db/dump.sql db/migrations/dump.sql tests/fixtures/real.csv tests/dump.sql
   backend/app/list.csv backend/app/data/a.json backend/app/exports/list.xlsx backend/app/.env backend/app/notes.txt
   backend/app/core/__pycache__/x.pyc backend/app/__pycache__/x.py frontend/src/data/models.json

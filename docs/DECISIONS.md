@@ -464,6 +464,9 @@ The acceptance authorizes neither real data nor release. S3, the Pillow advisory
 | D42 | Engineering Batch 04 and 04-C | Accepted: PASS WITH FINDINGS. All of Codex's verdicts stay on record as FAIL. The fixes of the five class A findings rest on the implementer's tests; the corrections after the cross-review of Batch 04-C were not reviewed again, and the remaining class C test gap (a row that was not selected) stays open. Passing tests are not a passed independent review |
 | D43 | Batch 04 closeout | Evidence closeout and one local commit. No push |
 | D44 | Engineering Batch 05 — Final Integration & Acceptance | Authorized: 05-A to 05-F within 120 minutes, 2 full verification starts, 1 independent cross-review, 1 joint diagnosis, 1 fix round, 1 targeted check. Synthetic data only. Not authorized: the final commit of Batch 05 (needs the owner's acceptance first), push, merge, tag, release, real data, photos or backups, unapproved work on existing Docker volumes, global prune, new product features |
+| D45 | Engineering Batch 05-CLOSEOUT | Authorized on 2026-12-25: A1 stays class A; one more fix of A1, targeted regression tests, one write latency run, one large restore run, one targeted Codex review and one full verification within 60 minutes. The FAIL of Batch 05 stays on record. Not authorized: commit, push, merge, tag, release, real data, a change of API or schema |
+| D46 | After the closeout report | On 2026-12-25: fix R1 and R2; the final full verification is put on hold; DCMS is a personal program on one computer and is not to be verified without end; problems found in use are fixed then. Every FAIL, open check and remaining risk stays on record. An interrupted Codex call is recorded as BLOCKED, neither a product defect nor a passed review. The owner starts the manual acceptance with synthetic data. Still not authorized: real data, commit, push, merge, tag, release |
+| D47 | B1, B4, B5 of Batch 05; Git | Accepted on 2026-12-25 as known remaining risks: B1 catalog IDs of a package from another installation; B4 no live drill of customize after a restore; B5 frontend coverage not measured. One local commit of Batch 05 with its closeout, and its push, are authorized. This is not the final acceptance (FA-10), and not a merge, tag, release or use of real data |
 
 ### P3-15 Batch 04 — implementer decisions (2026-12-24, D41; not accepted yet)
 
@@ -517,3 +520,47 @@ Codex repaired the answer checks, Claude the check of an import; each reviewed t
 | B04-13c Gaps in the tests | C | Added: catalog IDs, replaced item, late commit, failing last reading. Not added: a row that was not selected |
 
 Claude's review of Codex's part found nothing to correct.
+
+### P3-16 Batch 05 — implementer decisions (2026-12-24, D44; not accepted yet)
+
+- **Pages left open across a restore** (Phase 2 risk, Codex A1 of Batch 05): `restore` raises the revision of every item of
+  the new volume by a random step. No change of API, schema or backend. It covers the items that the package holds, not an
+  item ID or a catalog ID that is given out again. Proposed for the items, not implemented: move the item ID counter of the new
+  volume forward by a random step as well. A revision near the column limit (only possible by altering data) makes the
+  restore fail with the data unchanged (C).
+- **Page of an item:** the detail-page layout that the owner chose for Batch 05 on 2026-12-24: the three figures first, empty
+  fields behind a button, editing and buying first, the rest behind "more". The preview is unchanged; the collection page is unchanged.
+- **Default JSON export names** are ignored by Git (`dcms-export-*.json`).
+
+| Codex cross-review of Batch 05 (one, read-only): **FAIL** | Severity | Disposition |
+|---|---|---|
+| A1 A form left open across `switch` can overwrite or delete | A | **OPEN** after the targeted check: fixed for items that the package holds; an ID given out again for an item created after the backup is not covered. Not fixed further: the one fix round is used |
+| A2 The two new browser tests open a route that does not exist | A | FIXED |
+| A3 The evidence did not yet close the Batch 05 gates | A | Answered by TEST_EVIDENCE_P3_BATCH05.md, with what stays open |
+| B1 Reused tag and catalog IDs can change what a stale selection means | B | OPEN, owner's ruling |
+| B2 The default JSON export name is not ignored by Git | B | FIXED |
+| B3 The "more" list can leave a narrow window | B | FIXED |
+| B4 The Batch 02 supplement says "tested against real restores" also for customize; the live drill confirms merges only | B | Corrected here: customize after a restore is covered by integration tests with a simulated change, not by a live drill. OPEN |
+| C1 A stored "—" counts as an empty field | C | FIXED |
+
+### P3-17 Batch 05-CLOSEOUT — implementer decisions (2026-12-25, D45; not accepted yet)
+
+- **Root cause of the A1 remainder:** each volume counted its IDs on its own. That concerned a restored volume and also the
+  original one after switching back, so a change in `restore` alone, as proposed in P3-16, would not have been enough.
+- **Fix:** `switch`, in both directions, carries the ID counters of the closed current volume over to the other one before the
+  settings name it, so that an ID is given out once in an installation. No change of API, schema, package format or backend; no
+  new stored state. The same step covers B1 for volumes of one installation (tag, brand and manufacturer IDs).
+  Two gaps after an interruption, R1 and R2, were fixed afterwards (D46).
+- **The number that MySQL shows is not always the next ID:** after a restart it is the last one, and `information_schema`
+  can be a day old. The program asks for a fresh number and adds one. `AUTO_INCREMENT` can also be set lower; the
+  program only raises it.
+- **Cost:** a `switch` starts the other database once more (about ten seconds). A volume whose database does not start is
+  refused before the settings change.
+- **Limits:** [BATCH3_CONTRACT §5](contracts/BATCH3_CONTRACT.md#5-backup-and-restore). The random revision step of P3-16 is unchanged; with it,
+  two restores give the same revisions with a probability of 1 in 2^31.
+
+| Codex review of the closeout (2026-12-25, read-only): **FAIL, A1 OPEN** | Severity | Disposition |
+|---|---|---|
+| First call | - | **BLOCKED**, no verdict: stopped by a content filter of the provider. The owner authorized one more, short review and chose to stop after it |
+| R1 A killed `switch` can leave a Docker command running; a retry to a **different** volume can then raise the counters of the wrong one, because the volume of the helper database is not checked | A | FIXED after the review (D46), not reviewed again: a helper project for each volume |
+| R2 The settings file is replaced in one step but the replacement is not forced to the disk; after a power loss the old volume can be named again without the newer counters | A | FIXED after the review (D46), not reviewed again: the replacement is written through to the disk. A real power loss was not tested |

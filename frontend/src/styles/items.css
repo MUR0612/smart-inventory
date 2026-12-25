@@ -243,3 +243,80 @@ textarea.input {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* The page of one item: less used actions behind "more", the three figures first */
+.more {
+  position: relative;
+}
+.more > summary {
+  list-style: none;
+}
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+.more-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 220px;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.more-list hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+/* On a narrow window the list takes its own place instead of covering what is beside it */
+@media (max-width: 600px) {
+  .more[open] {
+    flex-basis: 100%;
+  }
+  .more-list {
+    position: static;
+    min-width: 0;
+    margin-top: 4px;
+  }
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 2px solid var(--text);
+  background: var(--panel);
+}
+.figures > div {
+  padding: var(--space-3, 12px) var(--space-4);
+  border-right: 1px solid var(--line);
+}
+.figures > div:first-child {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.figures dt {
+  color: var(--muted);
+}
+.figures dd {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.detail-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.detail-columns .facts {
+  grid-template-columns: minmax(96px, 140px) minmax(0, 1fr);
+}
+.detail-foot {
+  align-items: center;
+  color: var(--muted);
+}

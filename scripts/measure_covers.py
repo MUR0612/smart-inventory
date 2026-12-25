@@ -152,7 +152,7 @@ def main() -> int:
         result["switch"] = measured(stack, "switch", restored, "--confirm")
         assert root_sql(stack, DIGESTS) == digests and stored(stack) == items, "the restored data differs"
         session = Session(stack.port)
-        item = session.ok("GET", "/models")["items"][0]
+        item = session.ok("GET", f"/models/{digests.split(maxsplit=1)[0]}")  # not every item has a cover
         address = f"/models/{item['id']}/cover?v={item['cover']['digest']}"
         assert hashlib.sha256(session.send("GET", address)[2]).hexdigest() == item["cover"]["digest"]
         result["database_after_switch"] = usage(stack)["db"]

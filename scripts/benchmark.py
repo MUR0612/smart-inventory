@@ -264,6 +264,7 @@ def covers(stack: Stack, items: list[dict]) -> dict[str, dict]:
     found["one cover"] = {**summary(seconds), "errors": errors}
     seconds, errors = [], 0
     data = picture(1, side=3464)
+    session = Session(stack.port)  # drawing it takes longer than the server keeps an idle connection
     for item in items[:12]:
         path = f"/models/{item['id']}/cover?expected_revision={item['revision']}"
         elapsed, status, _ = session.send("PUT", path, data, "image/png")
@@ -465,6 +466,7 @@ def main() -> int:
             item for page in (1, 2, 3) for item in session.ok("GET", f"/models?page_size=100&page={page}")["items"]
         ]
         result["covers"] = covers(stack, items[-200:])
+        session = Session(stack.port)  # idle for all of that
         result["writes"] = {name: measure(session, name, 500, make) for name, make in writes(session, items)}
         result["usage_at_the_end"] = usage(stack)
         result["statements"] = [

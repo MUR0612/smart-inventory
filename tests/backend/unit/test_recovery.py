@@ -6,6 +6,7 @@ scripts/run_tests.py does that.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 import dcms_backup
 
 SOURCE, RESTORED = "dcms_mysql_data", "dcms_mysql_restore_0a1b2c3d"
+HELPER = {"dcms-switch-db-1"}
 
 
 class Killed(BaseException):
@@ -29,6 +31,8 @@ class World:
         self.current = None
         self.others = {}
         self.free = 10**12
+        self.last_id = {SOURCE: 5}  # of each volume; the package was made when it was 3
+        self.given = []
 
     def effect(self, name, action):
         """Step numbers 2n (before) and 2n+1 (after) are the two places to cut off effect n."""
@@ -91,6 +95,7 @@ class World:
     def fill(self, volume, manifest, dump):
         self.effect("create", lambda: self.kept.update({volume: {"closed": False, "data": "partial"}}))
         self.effect("load", lambda: self.kept[volume].update(data="restored"))
+        self.last_id[volume] = 3
         self.effect("finish", lambda: self.kept[volume].update(closed=True))
 
     def remove_volume(self, volume):
@@ -100,6 +105,26 @@ class World:
         """What a user could do now. A volume that takes a write is remembered."""
         if self.app_up and self.database_up and not self.kept[self.mount]["closed"]:
             self.kept[self.mount]["data"] += "+written"
+            self.last_id[self.mount] += 1
+            self.given.append(self.last_id[self.mount])
+
+    def counters(self, database):
+        assert self.database_up and self.kept[self.mount]["closed"], "an ID could be given out after this"
+        return {"items": self.last_id[self.mount]}
+
+    def remove_helper(self, volume):
+        if self.others.get(volume) == HELPER:
+            del self.others[volume]
+
+    def carry_counters(self, volume, database, issued):
+        assert self.kept[volume]["closed"] and volume != self.mount and not self.app_up
+
+        def raise_them():
+            self.last_id[volume] = max(self.last_id[volume], issued["items"])
+
+        self.effect("start_helper", lambda: self.others.update({volume: HELPER}))
+        self.effect("raise", raise_them)
+        self.effect("stop_helper", lambda: self.remove_helper(volume))
 
 
 @pytest.fixture
@@ -140,6 +165,9 @@ def check(tool, world):
     if not world.kept[configured]["closed"]:
         assert world.kept[configured]["data"] != "partial", "an unfinished volume is in use"
     assert "DCMS_DB_ROOT_PASSWORD=kept" in tool.env_file.read_text(encoding="utf-8")
+    assert not [number for number in world.given if number <= 5] and len(set(world.given)) == len(world.given), (
+        f"an ID was given out twice: {world.given}"
+    )
 
 
 def interruptions(make, action, **options):
@@ -207,6 +235,80 @@ def test_going_back_cut_off_anywhere_keeps_what_was_written_since(make):
         check(tool, world)
         assert world.kept[RESTORED] == {"closed": True, "data": written}
         assert world.kept[SOURCE] == {"closed": False, "data": "current"}
+
+
+@pytest.mark.tc("TC-BAK-013", "TC-BAK-014", "TC-BAK-016")
+def test_no_id_is_given_out_twice_however_often_and_wherever_a_switch_is_cut_off(make):
+    """A page that was left open names an entry by its ID. No volume may give that ID to another entry."""
+
+    def back_and_forth(tool):
+        for target in (RESTORED, SOURCE, RESTORED, SOURCE):
+            tool.switch(target, True)
+            tool.world.write()
+            tool.world.write()
+
+    for tool, world in interruptions(make, back_and_forth, restored=True):
+        tool.resume()
+        world.write()
+        for _ in range(2):
+            tool.switch(RESTORED if tool.configured() == SOURCE else SOURCE, True)
+            world.write()
+            check(tool, world)
+
+
+@pytest.mark.tc("TC-BAK-012", "TC-BAK-014")
+def test_a_switch_that_cannot_carry_the_ids_over_changes_nothing(make):
+    for step in ("start_helper", "raise"):
+        tool, world = make(restored=True)
+        world.fail = step
+        with pytest.raises(dcms_backup.Failure, match=f"still name {SOURCE}. Go on with it: resume"):
+            tool.switch(RESTORED, True)
+        check(tool, world)
+        assert tool.configured() == SOURCE and world.kept[RESTORED] == {"closed": True, "data": "restored"}
+        tool.resume()
+        assert world.app_up
+
+
+@pytest.mark.tc("TC-BAK-014", "TC-BAK-016")
+def test_the_helper_of_one_volume_is_never_that_of_another(tmp_path):
+    installation = dcms_backup.Installation("dcms", tmp_path / "x.env", [])
+    helpers = [installation._helper([], volume) for volume in (SOURCE, RESTORED, SOURCE)]
+    assert helpers[0].project == helpers[2].project != helpers[1].project
+    assert [helper.environment["DCMS_DB_VOLUME"] for helper in helpers] == [SOURCE, RESTORED, SOURCE]
+
+
+class Counters:
+    """The two statements of raise_counters, answered as MySQL does: a lower number is accepted too."""
+
+    def __init__(self, **shown):
+        self.shown, self.changes = shown, []
+
+    def sql(self, statements):
+        if statements.startswith("SET SESSION information_schema_stats_expiry = 0;"):
+            return "".join(f"{name}\t{number}\n" for name, number in self.shown.items())
+        for name, number in re.findall(r"ALTER TABLE `dcms`\.`(\w+)` AUTO_INCREMENT = (\d+);", statements):
+            self.shown[name] = int(number)
+            self.changes.append(name)
+        return ""
+
+
+@pytest.mark.tc("TC-BAK-013")
+def test_counters_only_go_up_and_end_above_every_id_that_was_given_out():
+    last_int = 2**32 - 1
+    target = Counters(items=7, tags=40, brands=1, makers=last_int)
+    dcms_backup.raise_counters(target, "dcms", {"items": 7, "tags": 12, "brands": 1, "makers": last_int})
+    # 7 can be the last ID as well as the next one, so 8 is the first that is certainly free. A used-up column stays so.
+    assert target.shown == {"items": 8, "tags": 40, "brands": 2, "makers": last_int + 1}
+    assert "tags" not in target.changes
+
+    deaf = Counters(items=1)
+    deaf.changes = None
+    deaf.sql = lambda statements, ask=deaf.sql: ask(statements) if statements.startswith("SET") else ""
+    with pytest.raises(dcms_backup.Failure, match="did not accept"):
+        dcms_backup.raise_counters(deaf, "dcms", {"items": 9})
+    for issued in ({}, {"items": 1, "unknown": 1}):
+        with pytest.raises(dcms_backup.Failure, match="same tables"):
+            dcms_backup.raise_counters(Counters(items=1), "dcms", issued)
 
 
 @pytest.mark.tc("TC-BAK-014")

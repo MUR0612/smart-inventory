@@ -500,14 +500,8 @@ class Installation:
             port = probe.getsockname()[1]
         place = {"DCMS_DB_VOLUME": volume, "DCMS_HOST_PORT": str(port)}
         with tempfile.TemporaryDirectory(prefix="load-", dir=dump.parent, ignore_cleanup_errors=True) as work:
-            override = Path(work, "restore.yaml")
-            label = f'labels: {{ dcms.restore_id: "{restore_id}" }}'
-            override.write_text(
-                f'services:\n  app: {{ restart: "no", {label} }}\n  db: {{ restart: "no", {label} }}\n'
-                f"networks:\n  edge: {{ {label} }}\n  data: {{ {label} }}\n",
-                encoding="utf-8",
-            )
-            project, files = f"{self.project}-restore-{restore_id}", [*self.files, override]
+            project = f"{self.project}-restore-{restore_id}"
+            files = [*self.files, labelled(restore_id, Path(work))]
             # Loaded under fresh passwords, which exist in memory only.
             fresh = {name: secrets.token_urlsafe(32) for name in _PASSWORDS}
             loading = Compose(project, self.current.env_file, files, place | fresh)
@@ -528,6 +522,7 @@ class Installation:
                 final.run("run", "--rm", "migrate")
                 check_constraints(final, database)
                 print(final.run("run", "--rm", "--no-deps", "app", "python", "-m", "app.verify_data").stdout.decode())
+                renumber(final, database)
                 # This application has a local port. A write that it accepted would be lost if the restore failed now.
                 final.pause_writes()
                 final.run("up", "-d", "--wait", "--wait-timeout", "120", "app")
@@ -541,6 +536,81 @@ class Installation:
 
     def remove_volume(self, volume: str) -> None:
         docker("volume", "rm", volume)
+
+    def counters(self, database: str) -> dict[str, int]:
+        return id_counters(self.current, database)
+
+    def _helper(self, files: list[Path], volume: str) -> Compose:
+        """The database of ``volume`` alone, in a Compose project that only a switch to this volume uses: a Docker
+        command that outlives a killed switch cannot reach the helper of another volume."""
+        name = f"{self.project}-switch-{hashlib.sha256(volume.encode()).hexdigest()[:8]}"
+        return Compose(name, self.current.env_file, files, {"DCMS_DB_VOLUME": volume})
+
+    def remove_helper(self, volume: str) -> None:
+        """What a killed switch to this volume left running. With the lock held, no other switch is using it."""
+        self._helper(self.files, volume).run("down", "--timeout", "60")  # never with --volumes
+
+    def carry_counters(self, volume: str, database: str, issued: dict[str, int]) -> None:
+        """Raise the ID counters of a volume that is not in use. It stays closed."""
+        with tempfile.TemporaryDirectory(prefix="dcms-switch-", ignore_cleanup_errors=True) as work:
+            helper = self._helper([*self.files, labelled("switch", Path(work))], volume)
+            try:
+                helper.run("up", "-d", "--wait", "--wait-timeout", "120", "db")
+                raise_counters(helper, database, issued)
+                helper.run("down", "--timeout", "60")
+            except BaseException:
+                helper.run("down", "--timeout", "60", check=False)
+                raise
+
+
+def labelled(restore_id: str, folder: Path) -> Path:
+    """The Compose file that marks what a project of this program starts, and keeps it from starting again by itself."""
+    label = f'labels: {{ dcms.restore_id: "{restore_id}" }}'
+    override = folder / "restore.yaml"
+    override.write_text(
+        f'services:\n  app: {{ restart: "no", {label} }}\n  db: {{ restart: "no", {label} }}\n'
+        f"networks:\n  edge: {{ {label} }}\n  data: {{ {label} }}\n",
+        encoding="utf-8",
+    )
+    return override
+
+
+def id_counters(target: Compose, database: str) -> dict[str, int]:
+    """For every table that gives out IDs, a number that is not below any ID given out so far. MySQL keeps it when rows
+    are deleted; the highest ID in the table would miss those. It is the next ID, but after a restart of the server and
+    until the next new row it is the last one (seen with 8.4.13)."""
+    lines = target.sql(
+        "SET SESSION information_schema_stats_expiry = 0;\n"  # noqa: S608 - otherwise the answer can be a day old
+        "SELECT TABLE_NAME, COALESCE(AUTO_INCREMENT, 1) FROM information_schema.TABLES "
+        f"WHERE TABLE_SCHEMA = '{database}' AND TABLE_NAME IN (SELECT TABLE_NAME FROM information_schema.COLUMNS "
+        f"WHERE TABLE_SCHEMA = '{database}' AND EXTRA LIKE '%auto_increment%');\n"
+    ).splitlines()
+    return {name: int(number) for name, number in (line.split("\t") for line in lines)}
+
+
+def raise_counters(target: Compose, database: str, issued: dict[str, int]) -> None:
+    """The next ID of each table becomes higher than ``issued``. Never lower than it was: MySQL would accept that and
+    give out IDs again."""
+    own = id_counters(target, database)
+    if not issued or not issued.keys() <= own.keys():
+        raise Failure("the two databases do not have the same tables")
+    wanted = {name: number + 1 for name, number in issued.items() if own[name] <= number}
+    if wanted:
+        target.sql("".join(f"ALTER TABLE `{database}`.`{t}` AUTO_INCREMENT = {n};\n" for t, n in wanted.items()))
+    now = id_counters(target, database)
+    if any(now[name] < wanted.get(name, number) for name, number in own.items()):
+        raise Failure("the database did not accept the ID counters")
+
+
+def renumber(target: Compose, database: str) -> None:
+    """Give every item of a restored volume a revision that no page from before the restore holds.
+
+    A write names the revision that its page read. The package brings the old numbers back, so without this such a
+    page could change or delete an item that it has never seen. The step is random, so two restores differ too.
+    """
+    step = (1 + secrets.randbelow(2**31)) << 20
+    table = f"`{database}`.`diecast_models`"  # the name is a plain identifier, checked before
+    target.sql(f"UPDATE {table} SET revision = revision + {step}, updated_at = updated_at;\n")  # noqa: S608
 
 
 def check_constraints(target: Compose, database: str) -> None:
@@ -573,6 +643,9 @@ class Tool:
       an unfinished one never can.
     - A volume is removed only by the restore call that created it, before anything could use it.
     - If the settings, the database container and Docker do not agree on the volume, nothing is started.
+    - An ID is given out once in an installation, whichever volume was in use. The ID counters of the volume in use are
+      above every ID given out so far; a switch carries them over while nothing can be written, before the settings
+      name the other volume. So a page from before the switch never names an entry that was made after it.
     """
 
     def __init__(self, project: str, env_file: Path, world: Installation, home: Path | None = None):
@@ -682,7 +755,7 @@ class Tool:
         write_new(partial, "\n".join([*kept, f"DCMS_DB_VOLUME={volume}"]) + "\n")
         with partial.open("rb+") as handle:
             os.fsync(handle.fileno())
-        os.replace(partial, self.env_file)
+        replace_durably(partial, self.env_file)
 
     def start(self, volume: str) -> None:
         self.world.start_database()
@@ -773,12 +846,19 @@ class Tool:
             raise Failure(f"there is no volume {target} of this installation")
         if not self.world.closed(target):
             raise Failure(f"{target} was not finished by a restore, or not left by a switch; it is not used")
+        self.world.remove_helper(target)
         self.require_free(target)
         if not confirmed:
             print(f"switch makes the application use {target} instead of {current}. What was entered in {current}\n"
                   "stays in that volume and is not carried over. Add --confirm to do it.")  # fmt: skip
             raise SystemExit(3)
+        database = self.database()
         self.close()
+        try:
+            self.start(current)  # closed before, it can be stopped
+            self.world.carry_counters(target, database, self.world.counters(database))
+        except Failure as error:
+            raise Failure(f"{error}\nThe settings still name {current}. Go on with it: resume") from None
         self.world.remove_containers()
         self.point_to(target)
         back = f"python scripts/dcms_backup.py switch {current} --confirm"
@@ -858,6 +938,25 @@ def _make_backup(source: Compose, database: str, folder: Path, work: Path) -> Pa
             raise Failure(f"{target} already exists")
         os.replace(package, target)
     return target
+
+
+def replace_durably(source: Path, target: Path) -> None:
+    """os.replace that returns when the disk has it. Otherwise a power loss could bring the old settings back after the
+    volume that the new ones name has given out IDs."""
+    if os.name == "nt":
+        import ctypes
+
+        move = ctypes.WinDLL("kernel32", use_last_error=True).MoveFileExW
+        move.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+        if not move(str(source), str(target), 0x1 | 0x8):  # REPLACE_EXISTING, WRITE_THROUGH
+            raise ctypes.WinError(ctypes.get_last_error())
+        return
+    os.replace(source, target)
+    folder = os.open(target.parent, os.O_RDONLY)
+    try:
+        os.fsync(folder)
+    finally:
+        os.close(folder)
 
 
 def lock_file(handle: IO[bytes]) -> None:

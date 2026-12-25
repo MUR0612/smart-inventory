@@ -111,6 +111,19 @@ writable by the user who runs it.
   volume in a separate Compose project under fresh passwords that exist in memory only; dump it again and compare. Then
   give it the passwords of the settings file and, using them, run the migration, the foreign key checks and
   `python -m app.verify_data`, and start the application there once, with writes refused. The current volume is never written.
+- **Pages left open across a restore** (Batch 05): after the comparison, every item of the new volume gets its revision
+  raised by one random step, with `updated_at` unchanged. A write from a page that read such an item before the restore
+  is then refused as stale (409 `STALE_DATA_VERSION`), also when the package holds the same revision. Item data is as in the
+  package. Reloading every page after a `switch` stays required.
+- **An ID is given out once in an installation** (Batch 05 closeout), for items, brands, manufacturers and tags, also when
+  the entry was deleted and whichever volume was in use. `switch`, there or back, closes the current volume, reads its ID
+  counters and raises those of the other volume above them, never down, before the settings name that volume. For this
+  the other volume's database runs for a moment in a Compose project of its own, `<project>-switch-<hash of the volume>`; the volume stays closed. If
+  that fails, the settings do not change, and `resume` goes on with the current volume. So a page from before a `switch`
+  names an entry that is gone (404) or that it really showed. The changed settings are
+  on the disk before the other volume is opened. **Not covered:** a volume put into the settings by hand
+  instead of with `switch`; volumes between which an older version of this program switched already; brands,
+  manufacturers and tags of a package from another installation (their stale check compares the time of the last change).
 - **Write exclusion**: a closed volume refuses every account but root, also after a restart. If the application is
   started by hand meanwhile, it can show the data; writes get 503.
 - **Going back** needs no special command: changes made since a switch stay in the volume that was left, and it can be

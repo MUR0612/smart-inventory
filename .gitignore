@@ -28,6 +28,8 @@
 *.[gG][zZ]
 *.7[zZ]
 *.[zZ][iI][pP]
+# The default name of a JSON export
+dcms-export-*.[jJ][sS][oO][nN]
 *.[rR][aA][rR]
 *.[lL][oO][gG]
 *.[pP][eE][mM]

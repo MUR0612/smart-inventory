@@ -23,6 +23,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import urllib.parse
@@ -765,10 +766,11 @@ def check_restore_killed_while_loading(stack: Stack) -> str:
     return "unfinished or still used volume refused, resume gives the unchanged data back"
 
 
-def merge_drill(stack: Stack, tags: list[str]) -> tuple[str, dict]:
-    """A previewed merge of two items that were there at the backup: the path and the body that commits it."""
+def merge_drill(stack: Stack, tags: list[str], names: tuple[str, str] = ("drill 1", "drill 2")) -> tuple[str, dict]:
+    """A previewed merge of two items, by default two that were there at the backup: the path and the body that commits
+    it."""
     items = {item["model_name"]: item for item in json.loads(api(stack, "GET", "/models")[1])["items"]}
-    source, target = items["drill 1"], items["drill 2"]
+    source, target = (items[name] for name in names)
     chosen = {
         "target_id": target["id"],
         "collection": {"owned_quantity": 3, "preorder_quantity": 0, "is_wishlist": False, "notes": None},
@@ -782,19 +784,25 @@ def merge_drill(stack: Stack, tags: list[str]) -> tuple[str, dict]:
 
 
 def check_restore_switch_and_back(stack: Stack) -> str:
-    # Two confirmations from before the restore. The first names a tag whose ID the restored database gives again.
+    # Two confirmations from before the restore. The first names a tag that the restored database does not have.
     (kept_tag,) = [tag["id"] for tag in json.loads(api(stack, "GET", "/tags")[1])["items"]]
     late_tag = add(stack, "/tags", name="added after the backup")["id"]
     old_merges = [merge_drill(stack, [kept_tag, late_tag]), merge_drill(stack, [kept_tag])]
+    # An item that the package holds and nothing changes afterwards: a page that shows it now is still open later.
+    status, answer = api(stack, "GET", f"/models/{old_merges[0][1]['target_id']}")
+    assert status == 200, answer
+    open_page = json.loads(answer)
 
     def old_merges_are_refused() -> None:
         before = stored(stack), pictures(stack)
         for path, body in old_merges:
             status, answer = api(stack, "POST", path, body)
-            assert (status, json.loads(answer)["error"]["code"]) == (409, "CONFIRMATION_MISMATCH"), answer
+            # A restored volume has other revisions, which are compared before the confirmation.
+            code = json.loads(answer)["error"]["code"]
+            assert status == 409 and code in ("CONFIRMATION_MISMATCH", "STALE_DATA_VERSION"), answer
         assert (stored(stack), pictures(stack)) == before
 
-    # The next item of the restored database gets the ID of this one, which has a cover.
+    # No item of the restored database gets the ID of this one, which has a cover.
     (item,) = json.loads(api(stack, "GET", "/models?q=added+after")[1])["items"]
     path = f"/models/{item['id']}/cover"
     late_cover = raw(stack, "PUT", f"{path}?expected_revision={item['revision']}", picture(77), "image/png")
@@ -826,6 +834,13 @@ def check_restore_switch_and_back(stack: Stack) -> str:
         expected = [line for line in settings.splitlines() if not line.startswith("DCMS_DB_VOLUME=")]
         assert stack.env_file.read_text(encoding="utf-8").splitlines() == [*expected, f"DCMS_DB_VOLUME={volume}"]
 
+    # Killed while the ID counters are carried over, by the second database that this needs. The original goes on.
+    tool(stack, "switch", restored, "--confirm", kill_after="Compose.run:2:up:db")
+    tool(stack, "resume")
+    uses_before = {mount.get("Name") for mount in stack.inspect("db")["Mounts"]}
+    assert original in uses_before and stack.env_file.read_text(encoding="utf-8") == settings
+    later_tag = add(stack, "/tags", name="added after the killed switch")["id"]
+
     # Killed with the containers gone, then with the settings changed; each time the same command goes on.
     tool(stack, "switch", restored, "--confirm", kill_after="Installation.remove_containers:1")
     assert stack.env_file.read_text(encoding="utf-8") == settings and not stack.container("db")
@@ -842,20 +857,27 @@ def check_restore_switch_and_back(stack: Stack) -> str:
     uses(restored)
     assert stored(stack) == stack.at_backup and numbers(stack) == stack.numbers_at_backup
     assert pictures(stack) == stack.pictures_at_backup and api(stack, "GET", late_cover)[0] == 404
+    # The open page holds the revision that the package holds too. Its write must not reach the restored data.
+    change = {"expected_revision": open_page["revision"], "model_name": "from a page that was left open"}
+    status, answer = api(stack, "PATCH", f"/models/{open_page['id']}", change)
+    assert (status, json.loads(answer)["error"]["code"]) == (409, "STALE_DATA_VERSION"), answer
+    assert stored(stack) == stack.at_backup
     names = json.loads(api(stack, "GET", "/car-brands")[1]), json.loads(api(stack, "GET", "/manufacturers")[1])
     fields = dict(
         zip(("car_brand_id", "model_manufacturer_id"), (found["items"][0]["id"] for found in names), strict=True)
     )
-    assert add(stack, "/models", model_name="another item", **fields)["id"] == item["id"]
+    assert int(add(stack, "/models", model_name="another item", **fields)["id"]) > int(item["id"])
     assert api(stack, "GET", late_cover)[0] == 404
-    assert add(stack, "/tags", name="written on the restored database")["id"] == late_tag  # the case to refuse
+    new_tag = add(stack, "/tags", name="written on the restored database")["id"]
+    assert new_tag > later_tag > late_tag, "a tag ID was given out twice"
     old_merges_are_refused()
     old_merges.append(merge_drill(stack, [kept_tag]))
-    path, body = merge_drill(stack, [kept_tag, late_tag])
+    path, body = merge_drill(stack, [kept_tag, new_tag])
     assert api(stack, "POST", path, body)[0] == 200
 
-    # Back, killed with the original database started but still closed. The first start is for closing the other one.
-    tool(stack, "switch", original, "--confirm", kill_after="Installation.start_database:2")
+    # Back, killed with the original database started but still closed. Two starts before are for closing the other one
+    # and for reading its ID counters.
+    tool(stack, "switch", original, "--confirm", kill_after="Installation.start_database:3")
     tool(stack, "resume")
     uses(original)
     assert stored(stack) == later and pictures(stack) == later_pictures
@@ -881,6 +903,150 @@ def check_restore_switch_and_back(stack: Stack) -> str:
     assert "kept, can be switched to" in tool(stack, "status")
     assert not list(stack.private.glob(".env.partial*"))
     return "switched and back through three kills and a failed start; both volumes keep their own data"
+
+
+def check_open_pages_reach_no_other_item(stack: Stack) -> str:
+    """Pages stay open across restores and switches, there and back. What they send may not reach an item, a tag or a
+    merge that they did not show, also when the new item has the same name and the same revision."""
+    folder, original = stack.private / "backups", f"{stack.project}_mysql_data"
+    fields = {
+        "car_brand_id": json.loads(api(stack, "GET", "/car-brands")[1])["items"][0]["id"],
+        "model_manufacturer_id": json.loads(api(stack, "GET", "/manufacturers")[1])["items"][0]["id"],
+    }
+    given: dict[str, list[int]] = {"/models": [], "/tags": []}
+    refused, pages, merges = 0, [], []
+
+    def everything() -> tuple:
+        tags = json.loads(api(stack, "GET", "/tags")[1])["items"]
+        items = json.loads(api(stack, "GET", "/models?page_size=100")[1])["items"]
+        return stored(stack), numbers(stack), pictures(stack), tags, items
+
+    def new(path: str, **body: object) -> dict:
+        entry = add(stack, path, **body)
+        assert int(entry["id"]) not in given[path], f"{path}: the ID {entry['id']} was given out twice"
+        given[path].append(int(entry["id"]))
+        return entry
+
+    def new_item(name: str) -> dict:
+        return new("/models", model_name=name, collection={"owned_quantity": 5}, **fields)
+
+    def page(name: str) -> dict:
+        found = json.loads(api(stack, "GET", "/models?page_size=100")[1])["items"]
+        (entry,) = [item for item in found if item["model_name"] == name]
+        return json.loads(api(stack, "GET", f"/models/{entry['id']}")[1])
+
+    def delete(item: dict) -> int:
+        return api(stack, "DELETE", f"/models/{item['id']}?expected_revision={item['revision']}&confirm=true")[0]
+
+    def open_pages_are_refused() -> None:
+        nonlocal refused
+        before = everything()
+        for item in pages:
+            path, seen = f"/models/{item['id']}", {"expected_revision": item["revision"]}
+            answers = [
+                api(stack, "PATCH", path, {**seen, "model_name": "from an open page"}),
+                api(stack, "PATCH", f"{path}/quantities", {**seen, "owned_quantity": 99}),
+                api(stack, "POST", f"{path}/purchase", {**seen, "quantity": 1}),
+                raw(stack, "PUT", f"{path}/cover?expected_revision={item['revision']}", picture(3), "image/png"),
+                (delete(item), b""),
+            ]
+            assert {status for status, _ in answers} <= {404, 409}, (item["model_name"], answers)
+            refused += len(answers)
+        for path, body in merges:
+            status, answer = api(stack, "POST", path, body)
+            assert status in (404, 409), answer
+            refused += 1
+        assert everything() == before, "an open page changed something"
+
+    def restored_volume() -> str:
+        known = set(restore_volumes(stack))
+        tool(stack, "restore", "--input", str(stack.package), "--output", str(folder))
+        (volume,) = set(restore_volumes(stack)) - known
+        return volume
+
+    # After the backup: one item stays, one with the highest ID is deleted again. Only the counter knows that one.
+    new_item("late")
+    new_item("late and deleted")
+    late_tag = new("/tags", name="late")
+    pages += [page(name) for name in ("drill 0", "drill 1", "late", "late and deleted")]
+    merges += [merge_drill(stack, [], names) for names in (("late", "drill 2"), ("drill 1", "late"))]
+    assert delete(pages[-1]) == 204
+    later, still_open = everything(), pages[0]
+
+    first = restored_volume()
+    stack.compose("restart", "db")  # MySQL then shows the last ID instead of the next one
+    tool(stack, "switch", first, "--confirm")
+    assert (stored(stack), pictures(stack)) == (stack.at_backup, stack.pictures_at_backup)
+    new_item("late")
+    new_item("late and deleted")
+    tag = new("/tags", name="another tag")
+    age = urllib.parse.quote(late_tag["updated_at"])
+    old_tag = f"/tags/{late_tag['id']}?expected_updated_at={age}&expected_model_count=0&confirm=true"
+    assert api(stack, "DELETE", old_tag)[0] == 404
+    assert api(stack, "GET", f"/tags/{tag['id']}")[0] == 200
+    open_pages_are_refused()
+
+    # Ordinary work on the restored data. Its pages stay open too.
+    item = page("late and deleted")
+    change = {"expected_revision": item["revision"], "color": "red"}
+    status, answer = api(stack, "PATCH", f"/models/{item['id']}", change)
+    assert status == 200 and json.loads(answer)["color"] == "red", answer
+    assert delete(item) == 409 and delete(json.loads(answer)) == 204
+    of_the_first = [page("late"), page("drill 0"), page("drill 1"), json.loads(answer)]
+    of_the_first_merges = [merge_drill(stack, [], ("late", "drill 2"))]
+
+    # Back to the original: its own data, and none of the IDs that the restored one gave out.
+    tool(stack, "switch", original, "--confirm")
+    assert everything() == later
+    for number in range(3):
+        new_item(f"on the original {number}")
+    pages, merges, of_the_original = of_the_first, of_the_first_merges, (pages, merges)
+    open_pages_are_refused()
+    # The original did not change for this page, so it is not stale here.
+    change = {"expected_revision": still_open["revision"], "color": "blue"}
+    assert api(stack, "PATCH", f"/models/{still_open['id']}", change)[0] == 200
+
+    # A second restore, and someone who keeps adding tags until and after the application goes away.
+    second, done, answers = restored_volume(), threading.Event(), []
+
+    def keep_adding() -> None:
+        while not done.is_set():
+            with contextlib.suppress(OSError, http.client.HTTPException):
+                status, answer = api(stack, "POST", "/tags", {"name": f"busy {len(answers)} {secrets.token_hex(4)}"})
+                if status == 201:
+                    answers.append(json.loads(answer)["id"])
+            time.sleep(0.01)
+
+    tool(stack, "resume")
+    writer = threading.Thread(target=keep_adding)
+    writer.start()
+    try:
+        time.sleep(1)
+        assert answers, "nothing was written before the switch"
+        tool(stack, "switch", second, "--confirm")
+        time.sleep(1)
+    finally:
+        done.set()
+        writer.join()
+    given["/tags"] += answers
+    assert len(set(given["/tags"])) == len(given["/tags"]), "a tag ID was given out twice"
+    in_second = {tag["id"] for tag in json.loads(api(stack, "GET", "/tags")[1])["items"]} & set(answers)
+    assert 0 < len(in_second) < len(answers), "the writer did not reach both databases"
+    assert stored(stack) == stack.at_backup
+    new_item("late")
+    pages, merges = [*pages, *of_the_original[0]], [*merges, *of_the_original[1]]
+    open_pages_are_refused()
+
+    # The last possible ID of a table. After it nothing is added, here and after a switch, and nothing is replaced.
+    last = 2**32 - 1
+    command = f'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot dcms -e "ALTER TABLE tags AUTO_INCREMENT={last};"'
+    stack.compose("exec", "-T", "db", "sh", "-c", command)
+    assert new("/tags", name="the last one")["id"] == last
+    tool(stack, "switch", original, "--confirm")
+    before = everything()
+    assert api(stack, "POST", "/tags", {"name": "one too many"})[0] >= 400 and everything() == before
+    new_item("items have their own counter")
+    return f"{refused} requests of open pages refused in three databases, {len(answers)} tags added during a switch"
 
 
 def check_database_outage(stack: Stack) -> str:
@@ -957,6 +1123,7 @@ SEPARATE = [
     [
         ("TC-BAK-001", check_backup),
         ("TC-BAK-014 TC-BAK-016", check_restore_killed_while_loading),
+        ("TC-BAK-013 TC-BAK-015 AC-03-16", check_open_pages_reach_no_other_item),
     ],
     [
         ("TC-BAK-001", check_backup),
