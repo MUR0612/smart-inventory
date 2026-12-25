@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Unit tests for both services, run inside the same Python image the services use
-# (no local Python setup needed). The frontend has its own tests: README.md, "Working on the frontend".
+# (no local Python setup needed). The frontend has its own tests: docs/OPERATIONS.md, "Working on the frontend".
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

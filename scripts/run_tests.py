@@ -704,7 +704,7 @@ def check_package_from_before_the_covers(stack: Stack) -> str:
     path = f"/models/{item['id']}/cover?expected_revision={item['revision']}"
     assert raw(stack, "PUT", path, picture(9), "image/png")[0] == 200 and len(pictures(stack)) == 1
 
-    # The steps of README.md for the old volume: switch says that the application does not start; migrate; resume.
+    # The steps of docs/OPERATIONS.md for the old volume: switch says that the application does not start; migrate; resume.
     assert "with resume" in tool(stack, "switch", original, "--confirm", expect=1)
     output = stack.compose("run", "--rm", "migrate").stdout
     assert json.loads(output.strip().splitlines()[-1])["applied"] == 2, output

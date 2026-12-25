@@ -1,172 +1,100 @@
-# DCMS — Diecast Collection Management System
+# DCMS — 模型車收藏管理系統
 
-A local web application for a private diecast model collection. In development: the specification is frozen
-([progress and open risks](docs/PROGRESS.md)). The backend (Phase 2) is accepted and closed; the seven workspaces of the frontend are implemented (Phase 3 Batch 04) and accepted. Use synthetic data only; the Chinese operating guide is [below](#使用與維護繁體中文).
+管理私人模型車收藏的本機 Web 應用程式：持有、預購、願望清單，支援 Excel 匯入匯出、備份還原，介面有繁體中文、日文、英文。
 
-```bash
-python scripts/init_env.py                    # creates .env with random secrets, never overwrites one
-docker compose build app
-docker compose stop app                       # before an upgrade: a schema change waits for open transactions
-docker compose run --rm migrate               # creates or upgrades the database; repeat after every update
-docker compose up -d --wait                   # then open http://127.0.0.1:8080/
-python scripts/run_tests.py                   # all tests, in a disposable stack with its own MySQL
-python scripts/run_frontend_tests.py          # the page in Chrome and Edge, against a disposable stack
-bash scripts/check-repo-protection.sh         # ignore rules and build context
-bash scripts/secret-scan.sh                   # Gitleaks
-python scripts/verify_batch.py                # all of the above plus audit, bound to a tree fingerprint
-python scripts/benchmark.py                   # response times with 10,000 synthetic items; run it on its own
-```
+> **English:** A self-hosted web app for managing a diecast model car collection (FastAPI · React · TypeScript · MySQL 8.4 ·
+> Docker Compose). Assisted data entry with a built-in car catalog, Excel import with preview, verified backup/restore,
+> and three UI languages.
 
-Daily use: `docker compose stop` ends it and `docker compose up -d --wait` starts it again; the collection stays in the
-database volume. If something is wrong:
+![收藏總覽](docs/images/overview.png)
 
-| What you see | What to do |
+| 車庫檢視 | 快速輸入：查詢車款資料 |
 |---|---|
-| The API answers 503 | `docker compose ps`; if `db` is healthy, the migration is missing: `docker compose run --rm migrate` |
-| `app` stops at once with exit code 78 | A setting is missing or still a placeholder: `docker compose logs app` names it |
-| The port is taken | Change `DCMS_HOST_PORT` in `.env`, then `docker compose up -d --wait` |
-| Writes answer 503, reads work | A restore closed the database: `python scripts/dcms_backup.py status`, then `resume` or `switch` |
-| A write answers 403 | The `Origin` header does not match the address, see below |
+| ![車庫檢視](docs/images/garage.png) | ![快速輸入](docs/images/quick-entry.png) |
 
-Until the migration has run, the API answers 503. If a migration fails, it says how to continue; MySQL cannot roll back
-schema changes, so take a backup before an upgrade once there is real data.
+淺色主題與日文介面：
 
-Two containers run: `app` (FastAPI, published on 127.0.0.1 only) and `db` (MySQL 8.4, not published).
+![表格檢視（日文、淺色主題）](docs/images/table-ja.png)
 
-- **There is no login.** Host and Origin checks keep other web sites out, but any program on this computer can use
-  the API. A command-line client must send a matching origin with every write, for example
-  `curl -X POST -H "Origin: http://127.0.0.1:8080" -H "Content-Type: application/json" …`
-- **The database connection is encrypted but the server is not authenticated** (self-signed certificate, not
-  verified). It is protected by the internal Compose network, not against an active man in the middle.
-- Changing a password in `.env` does not change it in an existing database volume.
-- A new migration is `db/migrations/NNN_name.sql` plus two edits: its own `!db/migrations/NNN_name.sql` line in
-  `.dockerignore` and `EXPECTED_SCHEMA_VERSION` in `backend/app/db/schema_version.py`. No other SQL file reaches the
-  image; `check-repo-protection.sh` and the unit tests refuse a missing line.
+<sub>畫面中的收藏是合成資料，封面是為本專案程式繪製的示意插圖。車廠名稱與標誌屬各權利人所有，僅用於辨識
+（[標誌來源與授權](docs/V1_1_LOGO_CREDITS.md)）。</sub>
 
-### Working on the frontend
+## 功能
 
-Needs Node.js 24. The application must run as above; the development server passes `/api` on to it.
+- **收藏管理**：持有、預購（可分批到貨）、願望清單；搜尋、多條件篩選、表格與車庫兩種檢視。
+- **減少手動輸入**：內建車廠、模型製造商與改裝品牌清單；內建 240 個車款（25 個車廠）的世代資料，輸入車款名稱即可帶出生產期間；依車廠自動帶入市場國。
+- **資料交換**：Excel／CSV 匯入（欄位對應 → 名稱對照 → 預覽核對 → 提交），匯出 XLSX／CSV／JSON。
+- **防止重複**：完全相同的品項不能重複建立；相似的要比較確認；重複的兩筆可預覽後合併。
+- **封面照片**：上傳後自動縮放、重新壓縮，不保存原始檔。
+- **備份與還原**：還原到新的資料庫磁碟區，檢查過後才切換，原資料保留。
+- **線上查詢（預設關閉）**：開啟後只把車廠與車款名稱送到 Wikidata／Wikimedia，不傳收藏內容。
 
-```bash
-cd frontend
-npm ci --ignore-scripts
-npm run dev                                   # http://127.0.0.1:5173/ (use this address, not localhost)
-npm run lint && npm run typecheck && npm test
-npm run build                                 # as in the image; the result is in frontend/dist
-npm run api:generate                          # after a change of tests/backend/openapi.json
+## 架構
+
+```mermaid
+flowchart LR
+    B["瀏覽器<br/>React 19 + TypeScript"] -->|"127.0.0.1:8080<br/>REST /api/v1"| A["app 容器<br/>FastAPI（同時提供前端靜態檔）"]
+    A -->|內部網路| D[("db 容器<br/>MySQL 8.4")]
+    A -.->|"預設關閉"| W["Wikidata／Wikimedia"]
 ```
 
-If `DCMS_HOST_PORT` is not 8080, set `DCMS_BACKEND_PORT` to the same number before `npm run dev`. `http://127.0.0.1:5173/dev/states` shows the
-shared states with simulated results; it exists only on the development server. After a change, `docker compose build app` and `docker compose up -d --wait` bring it into the application.
+單一後端（模組化單體）加一個資料庫，兩個容器，沒有多餘的中介服務。前端在映像建置時編譯，執行時不需要 Node.js。
 
-### Backup and restore
+| 層 | 技術 |
+|---|---|
+| 前端 | React 19、TypeScript、Vite、React Router、手寫 CSS；API 型別由 OpenAPI 自動產生 |
+| 後端 | Python 3.12、FastAPI、Pydantic、Pillow、openpyxl |
+| 資料庫 | MySQL 8.4，以編號的 SQL 檔做版本遷移 |
+| 部署 | Docker Compose，多階段建置，映像以 digest 固定版本 |
+| 測試 | pytest、Vitest、Testing Library、Playwright、axe-core |
 
-Use synthetic data only. Real data needs Frank's separate authorization and the fixes listed in
-[PROGRESS.md](docs/PROGRESS.md) under "Phase 2 — closed".
+## 工程上的處理
+
+- **交易與併發**：每次寫入是一個資料庫交易，依固定順序鎖列；以版本號擋下過期的覆寫。
+- **匯入安全**：先預覽再提交；有錯誤的列不寫入；預覽後資料若被改過，要求重新預覽。
+- **資料庫遷移**：每個遷移檔記錄 SHA-256，內容被改過或版本不認得就中止，服務不會就緒。
+- **復原**：備份包建立後會驗證；升級與退回舊版的流程以合成資料演練過。
+- **本機安全**：只綁定 `127.0.0.1`、檢查 Host 與 Origin、CSP；資料庫不開對外連接埠，應用程式與遷移使用不同帳號；
+  app 容器唯讀並移除 Linux capabilities。
+- **外部資料**：只連固定的 Wikimedia 主機、限 HTTPS；沒有確認授權的素材不放進專案。
+
+## 測試
+
+V1.1 的結果（2026-12-25）：後端單元測試 680 項、整合測試 325 項（使用一次性環境裡的真實 MySQL）、前端測試 411 項通過。
 
 ```bash
-python scripts/dcms_backup.py backup --output ../dcms-backups      # a folder outside this project
-python scripts/dcms_backup.py restore --input ../dcms-backups/<package>.zip --output ../dcms-backups
-python scripts/dcms_backup.py switch <volume> --confirm            # only now does the application use it
+python scripts/run_tests.py             # 後端全部測試，使用拋棄式 MySQL
+cd frontend && npm ci --ignore-scripts && npm test
 ```
 
-On Linux use `python3`. A restore loads into a new database volume, keeps the current one, and leaves the application
-stopped until `switch` or `resume`. After a `switch`, reload every open DCMS page before you change anything. A package is **not encrypted**: keep it as safe as the collection, and restore only
-your own. Never run `docker compose down -v` on an installation with data. All commands and the procedure:
-[docs/contracts/BATCH3_CONTRACT.md](docs/contracts/BATCH3_CONTRACT.md) §5.
+## 快速開始
 
-**Upgrade from a version without cover images (schema 2).** Make a backup first; it also contains the cover images from now on.
-
-```bash
-docker compose stop app                                            # the old version must not run on the new schema
-docker compose build
-python scripts/dcms_backup.py backup --output ../dcms-backups
-docker compose run --rm migrate
-docker compose up -d --wait
-```
-
-An older package is restored as usual and brought to the new schema on the way. An older volume, kept by an earlier
-`switch`, needs one more step: `switch` to it reports that the application does not start. Then run
-`docker compose run --rm migrate` and `python scripts/dcms_backup.py resume`.
-
-A backup needs free space for the uncompressed dump and the package, a restore about three times the dump. The dump may
-have up to 12 GiB. Everything is unpacked in a folder `dcms-work-…` inside `--output`.
-If the program is killed, that folder stays until the next command, such as `resume`, removes it.
-
-## 使用與維護（繁體中文）
-
-目前仍是開發版本：**只放合成資料**。真實收藏資料、照片與價格要等 Owner 另行授權。
-
-### 系統需求
-
-- Windows 上的 Docker Desktop（Linux containers）與 Python 3.14（本機驗證版本）。日常使用不需要 Node.js；跑前端開發與測試才需要 Node.js 24、Chrome、Edge。
-- 瀏覽器：Chrome（主要）或 Edge（核心流程）。Firefox、Safari 未驗證。
-
-### 初次安裝（需要網路，下載映像與套件）
-
-在專案資料夾執行：
+需要 Docker（在 Windows 的 Docker Desktop 上驗證）與 Python 3。
 
 ```bash
 python scripts/init_env.py              # 建立 .env（隨機密碼，不會覆蓋既有檔案）
 docker compose build app
 docker compose run --rm migrate         # 建立資料庫結構
-docker compose up -d --wait             # 指令結束代表服務已就緒
+docker compose up -d --wait             # 完成後開 http://127.0.0.1:8080/
 ```
 
-瀏覽器開 <http://127.0.0.1:8080/>（用這個位址，不要用 `localhost` 以外的主機名或區網位址）。要換連接埠，改 `.env` 的 `DCMS_HOST_PORT` 後再執行一次 `up`。安裝完成後不需要對外網路。
+在「系統設定」按「加入內建車廠與模型製造商」即可開始使用。停止用 `docker compose stop`；
+**不要執行 `docker compose down -v`**，那會刪除收藏。升級、備份還原與疑難排解見 [操作與維護手冊](docs/OPERATIONS.md)。
 
-### 日常啟動與關閉
+## 開發方式
 
-```bash
-docker compose up -d --wait   # 啟動（先啟動 Docker Desktop）
-docker compose ps             # app 與 db 都是 healthy 代表正常；「系統設定」頁也會顯示狀態
-docker compose stop           # 關閉；資料留在資料庫 volume
-```
+這個專案由我主導、AI 代理協作完成：我決定需求與取捨、實際操作驗收；Claude Code 負責主要實作，Codex 做唯讀的獨立審查。
+流程上要求每批工作有授權範圍、時間上限與可查的測試證據（[工作流程](docs/AI_COLLABORATIVE_ENGINEERING_WORKFLOW_V3.0.md)、
+[決策紀錄](docs/DECISIONS.md)、[經驗教訓](docs/ENGINEERING_LESSONS_LEARNED_V3.0.md)）。
 
-**不要執行 `docker compose down -v`、`docker volume rm` 或 `docker volume prune`，那會刪除收藏。**
+## 已知限制
 
-### 七個工作區
+- 沒有登入機制，設計給單人在自己的電腦上使用，不可對外開放。
+- 備份檔沒有加密。
+- 只在 Chrome（主要）與 Edge 驗證；Firefox、Safari、手機與螢幕閱讀器未驗證。
+- 部分車廠沒有可用授權的標誌，以文字代替。
 
-| 工作區 | 做什麼 |
-|---|---|
-| 收藏總覽 | 持有、預購、願望的數量與分布 |
-| 我的收藏 | 搜尋、篩選、排序、表格／車庫檢視、新增品項；點一列開側邊預覽 |
-| 預購管理 | 到貨（可分批）、取消預購 |
-| 願望清單 | 購買並加入收藏（可選擇是否保留願望）、建立預購 |
-| 基礎資料 | 真車品牌、模型製造商、標籤的新增、修改、刪除（使用中不可刪） |
-| 匯入與匯出 | Excel／CSV 匯入、匯出 XLSX／CSV／JSON |
-| 系統設定 | 主題、語言、密度與系統狀態 |
+## 文件
 
-- 改裝品牌不是另一份清單：它是品項的「改裝品牌」欄位。
-- 品項詳情頁先顯示持有、預購、願望三個數字；主要動作是「編輯」與「購買並加入收藏」，其他（建立預購、修正數量、願望、合併、改裝轉移、刪除）在「更多」。沒有內容的欄位按「顯示 N 個空欄位」展開。
-- 完全相同的品項不能重複新增；相似的品項要先比較、確認。重複的兩筆用「合併品項」，先預覽再確認。
-- **匯入**：選檔 → 欄位對應 → 名稱對照 → 預覽核對（可略過單列）→ 提交。範本在匯入頁下載。有錯誤的列不會寫入；提交前資料被改過會要求重新預覽。提交後若看不到結果，不要重新匯入，照畫面先核對。
-- **匯出**：可匯出全部，或套用目前列表的篩選條件。
-- **封面照片**：每個品項一張，JPEG／PNG／WebP，在詳情頁新增、更換、移除。
-- 畫面顯示「結果未知」時，先重新讀取確認，再決定是否重做。
-
-### 備份、還原與注意事項
-
-指令見下方 [Backup and restore](#backup-and-restore)。重點：
-
-- 備份**沒有加密**，放在專案資料夾外，視同收藏本身保管；只還原自己做的備份。
-- `restore` 會載入到新的 volume，**看過結果、執行 `switch --confirm` 之後**才會使用。
-- 還原或 `switch` 之後，**先重新載入所有開著的 DCMS 分頁**，再做任何修改。
-- 舊的 volume 會保留並占用磁碟。確認新資料正確、也另有備份之後，才執行 `python scripts/dcms_backup.py status` 列出本安裝的 volume；只移除不是 `settings:` 那一行指到、而且你確定不再需要的那一個，逐一 `docker volume rm <名稱>`。
-
-### 常見問題
-
-上方 *Daily use* 表格列出 503、結束代碼 78、連接埠被占用、寫入 403 的處理方式。另外：Docker Desktop 沒啟動時所有指令都會失敗，先啟動它。
-
-### 已知限制
-
-- 沒有登入：同一台電腦上的任何程式都能使用 API。
-- 備份未加密；備份與還原需要額外磁碟空間（dump 上限 12 GiB）。
-- 資料庫連線有加密但未驗證伺服器憑證。
-- 未驗證：Firefox、WebKit、螢幕閱讀器、手機。品牌標誌與字型使用文字代替與系統字型。
-- 映像檔仍有已知弱點，見 [PROGRESS.md](docs/PROGRESS.md)；目前只適合本機使用，不可對外開放。
-
-[Current API contract](docs/API_SPEC.md) · [Data exchange and recovery specification](docs/DATA_EXCHANGE.md).
-Test evidence: [docs/TEST_EVIDENCE.md](docs/TEST_EVIDENCE.md).
-
-[Archived Smart Inventory project guide](docs/archive/SMART_INVENTORY_README.md).
+[架構](docs/ARCHITECTURE.md) · [資料模型](docs/DATA_MODEL.md) · [API 契約](docs/API_SPEC.md) ·
+[資料交換與復原](docs/DATA_EXCHANGE.md) · [V1.1 報告](docs/V1_1_REPORT.md) · [進度紀錄](docs/PROGRESS.md)
