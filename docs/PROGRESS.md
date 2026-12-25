@@ -37,7 +37,7 @@ Product design is closed; **Phase 3 as a whole is not complete**. Baseline: [DES
 | Phase 3 Development Plan | [DOCUMENTED](PHASE_3_DEVELOPMENT_PLAN.md) |
 | Frontend Engineering | Batch 03 ACCEPTED (D37); Batch 04 ACCEPTED (D42), committed locally (D43) |
 | Backend Extensions | EXT-01, EXT-02, EXT-03 IMPLEMENTED on the server |
-| Integration & Acceptance | Batch 05 run (D44): **not accepted**, one class A item open (A1 remainder); [report](TEST_EVIDENCE_P3_BATCH05.md) |
+| Integration & Acceptance | Batch 05: engineering verdict FAIL on record; **accepted by the owner** with the known limits (D48); [report](TEST_EVIDENCE_P3_BATCH05.md) |
 
 **Batch 01 — core query (2026-12-23, P3-10).** Baseline `ae5750d` with the uncommitted CA-02-B documents. `GET /overview` with
 `include_distributions`, the `tuner` filter of `GET /models` and `GET /exports`, and `GET /tuners`. No table, migration, index, cache or
@@ -76,7 +76,8 @@ coverage not measured. Waiting for the owner: [TEST_EVIDENCE_P3_BATCH05.md](TEST
 **Batch 05-CLOSEOUT (2026-12-25, D45, P3-17): FAIL.** `switch` now carries the ID counters over in both directions; the
 stale writes that reached another item before are refused. Codex found two class A gaps after an interruption (R1, R2). The final
 full verification was not run (owner's choice). Write latency met. **Afterwards (D46)** R1 and R2 were fixed and the restore drills passed; that fix
-has no independent review, and the full verification is on hold. **Now: the owner's manual acceptance with synthetic data.** Last section of the same report.
+has no independent review, and the full verification is on hold. **The owner accepted DCMS on 2026-12-25 (D48)**; it was merged into `main`.
+His installation is the default project `dcms` on port 8080. Problems found in use are fixed then. Last section of the same report.
 
 **CA-01 contract alignment (2026-12-23).** Baseline `9388faf`. Contracts: [API_SPEC.md](API_SPEC.md) AMD-07 (distributions) and
 AMD-08 (tuning brand filter), D18–D22 in [DECISIONS.md](DECISIONS.md), supplementary cases in [TEST_PLAN.md](TEST_PLAN.md),

@@ -410,4 +410,4 @@ Backend, frontend, migrations and lock files are still those of `verify-c568cb6e
 **Acceptance environment:** project `dcms-accept`, <http://127.0.0.1:8090/>, files in `D:\dcms-accept`, volume of its own; 60 invented items, 45 with a drawn cover. It replaces the start commands of section H;
 the steps of section H and CJ apply, but the collection is not empty at first. `sample-import.csv` has five new rows and one that exists already; `test-cover.png` is for the photo step.
 
-**FA-10: PENDING OWNER ACCEPTANCE.** FA-03 stays FAIL until the owner rules on A1 as it is now.
+**FA-10: ACCEPTED by the owner on 2026-12-25 (D48)** after his own test. FA-03 was FAIL in the engineering report; the owner accepted A1 as it is now, fixed but not independently confirmed.
