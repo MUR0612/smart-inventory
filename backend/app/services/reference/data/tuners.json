@@ -1,0 +1,1223 @@
+[
+ {
+  "name": "Top Secret",
+  "aliases": [
+   "TOPSECRET",
+   "トップシークレット"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q11321259",
+  "source": "wikidata"
+ },
+ {
+  "name": "RE Amemiya",
+  "aliases": [
+   "RE雨宮",
+   "REアメミヤ",
+   "雨宮",
+   "RE-Amemiya"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q543789",
+  "source": "wikidata"
+ },
+ {
+  "name": "Mine's",
+  "aliases": [
+   "Mines",
+   "マインズ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q2747273",
+  "source": "wikidata"
+ },
+ {
+  "name": "HKS",
+  "aliases": [
+   "エッチ・ケー・エス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q2979687",
+  "source": "wikidata"
+ },
+ {
+  "name": "Nismo",
+  "aliases": [
+   "NISMO",
+   "ニスモ",
+   "Nissan Motorsport"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q1543585",
+  "source": "wikidata"
+ },
+ {
+  "name": "TRD",
+  "aliases": [
+   "Toyota Racing Development"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q7830865",
+  "source": "wikidata"
+ },
+ {
+  "name": "Mugen",
+  "aliases": [
+   "無限",
+   "无限",
+   "ムゲン",
+   "M-TEC"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q173274",
+  "source": "wikidata"
+ },
+ {
+  "name": "Spoon",
+  "aliases": [
+   "Spoon Sports",
+   "スプーン"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q2748011",
+  "source": "wikidata"
+ },
+ {
+  "name": "Blitz",
+  "aliases": [
+   "BLITZ",
+   "ブリッツ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "TOM'S",
+  "aliases": [
+   "TOMS",
+   "TOM`S",
+   "トムス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q1773593",
+  "source": "wikidata"
+ },
+ {
+  "name": "Liberty Walk",
+  "aliases": [
+   "LBWK",
+   "LB Works",
+   "LB-Works",
+   "LB★Works",
+   "LB Performance",
+   "リバティーウォーク"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Rocket Bunny",
+  "aliases": [
+   "Rocket Bunny Racing",
+   "TRA Kyoto",
+   "ロケットバニー"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Pandem",
+  "aliases": [
+   "パンデム"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "RWB",
+  "aliases": [
+   "RAUH-Welt Begriff",
+   "RAUH-Welt",
+   "Rauh Welt",
+   "ラウヴェルト"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "RUF",
+  "aliases": [
+   "Ruf Automobile",
+   "ルーフ"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q559608",
+  "source": "wikidata"
+ },
+ {
+  "name": "ABT",
+  "aliases": [
+   "ABT Sportsline",
+   "アプト"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q202468",
+  "source": "wikidata"
+ },
+ {
+  "name": "BRABUS",
+  "aliases": [
+   "ブラバス",
+   "巴博斯"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q321785",
+  "source": "wikidata"
+ },
+ {
+  "name": "AC Schnitzer",
+  "aliases": [
+   "ACシュニッツァー"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q202523",
+  "source": "wikidata"
+ },
+ {
+  "name": "TECHART",
+  "aliases": [
+   "Tech Art",
+   "テックアート"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q7692111",
+  "source": "wikidata"
+ },
+ {
+  "name": "Novitec",
+  "aliases": [
+   "Novitec Rosso",
+   "ノビテック"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q4490739",
+  "source": "wikidata"
+ },
+ {
+  "name": "Walkinshaw Performance",
+  "aliases": [
+   "Walkinshaw"
+  ],
+  "category": "tuner",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Mazdaspeed",
+  "aliases": [
+   "MAZDASPEED",
+   "マツダスピード"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q1077688",
+  "source": "wikidata"
+ },
+ {
+  "name": "Ralliart",
+  "aliases": [
+   "RALLIART",
+   "ラリーアート"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q1122373",
+  "source": "wikidata"
+ },
+ {
+  "name": "STI",
+  "aliases": [
+   "Subaru Tecnica International",
+   "スバルテクニカインターナショナル"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q967326",
+  "source": "wikidata"
+ },
+ {
+  "name": "Autech",
+  "aliases": [
+   "オーテック",
+   "Autech Japan"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q784450",
+  "source": "wikidata"
+ },
+ {
+  "name": "Modellista",
+  "aliases": [
+   "TRD Modellista",
+   "モデリスタ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "GReddy",
+  "aliases": [
+   "Trust",
+   "TRUST",
+   "トラスト"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q5514514",
+  "source": "wikidata"
+ },
+ {
+  "name": "APEXi",
+  "aliases": [
+   "A'PEXi",
+   "Apex'i",
+   "アペックス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "VeilSide",
+  "aliases": [
+   "Veil Side",
+   "ヴェイルサイド"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": "Q246058",
+  "source": "wikidata"
+ },
+ {
+  "name": "C-West",
+  "aliases": [
+   "シーウエスト"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Varis",
+  "aliases": [
+   "VARIS",
+   "バリス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Voltex",
+  "aliases": [
+   "ボルテックス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "J's Racing",
+  "aliases": [
+   "Js Racing",
+   "ジェイズレーシング"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "TEIN",
+  "aliases": [
+   "テイン"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Cusco",
+  "aliases": [
+   "CUSCO",
+   "クスコ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Tomei",
+  "aliases": [
+   "Tomei Powered",
+   "東名パワード"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "JUN",
+  "aliases": [
+   "JUN Auto Mechanic",
+   "ジュンオートメカニック"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Amuse",
+  "aliases": [
+   "アミューズ",
+   "Power House Amuse"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "WALD",
+  "aliases": [
+   "Wald International",
+   "ヴァルド"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Alpina",
+  "aliases": [
+   "BMW Alpina",
+   "アルピナ"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q203550",
+  "source": "wikidata"
+ },
+ {
+  "name": "Hamann",
+  "aliases": [
+   "Hamann Motorsport",
+   "ハーマン"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q553582",
+  "source": "wikidata"
+ },
+ {
+  "name": "Mansory",
+  "aliases": [
+   "マンソリー"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q446043",
+  "source": "wikidata"
+ },
+ {
+  "name": "Gemballa",
+  "aliases": [
+   "ゲンバラ"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q692402",
+  "source": "wikidata"
+ },
+ {
+  "name": "Lorinser",
+  "aliases": [
+   "Sportservice Lorinser",
+   "ロリンザー"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q835497",
+  "source": "wikidata"
+ },
+ {
+  "name": "Carlsson",
+  "aliases": [
+   "カールソン"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Irmscher",
+  "aliases": [
+   "イルムシャー"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q571225",
+  "source": "wikidata"
+ },
+ {
+  "name": "Manthey Racing",
+  "aliases": [
+   "Manthey",
+   "マンタイ"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": "Q251831",
+  "source": "wikidata"
+ },
+ {
+  "name": "Prior Design",
+  "aliases": [
+   "Prior-Design"
+  ],
+  "category": "tuner",
+  "country_code": "DE",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Shelby",
+  "aliases": [
+   "Shelby American",
+   "シェルビー",
+   "謝爾比"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q1045210",
+  "source": "wikidata"
+ },
+ {
+  "name": "Roush",
+  "aliases": [
+   "Roush Performance",
+   "ラウシュ"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q7371332",
+  "source": "wikidata"
+ },
+ {
+  "name": "Saleen",
+  "aliases": [
+   "サリーン"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q1361906",
+  "source": "wikidata"
+ },
+ {
+  "name": "Hennessey",
+  "aliases": [
+   "Hennessey Performance",
+   "Hennessey Performance Engineering"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q13635788",
+  "source": "wikidata"
+ },
+ {
+  "name": "Lingenfelter",
+  "aliases": [
+   "Lingenfelter Performance Engineering"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q6553832",
+  "source": "wikidata"
+ },
+ {
+  "name": "Callaway",
+  "aliases": [
+   "Callaway Cars"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q930808",
+  "source": "wikidata"
+ },
+ {
+  "name": "Singer",
+  "aliases": [
+   "Singer Vehicle Design",
+   "シンガー"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q55633247",
+  "source": "wikidata"
+ },
+ {
+  "name": "STILLEN",
+  "aliases": [
+   "Stillen"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Mopar",
+  "aliases": [
+   "モパー"
+  ],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": "Q304444",
+  "source": "wikidata"
+ },
+ {
+  "name": "Vorsteiner",
+  "aliases": [],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Hoonigan",
+  "aliases": [],
+  "category": "tuner",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "HSV",
+  "aliases": [
+   "Holden Special Vehicles"
+  ],
+  "category": "tuner",
+  "country_code": "AU",
+  "wikidata_id": "Q1624372",
+  "source": "wikidata"
+ },
+ {
+  "name": "FPV",
+  "aliases": [
+   "Ford Performance Vehicles"
+  ],
+  "category": "tuner",
+  "country_code": "AU",
+  "wikidata_id": "Q1436952",
+  "source": "wikidata"
+ },
+ {
+  "name": "Tickford",
+  "aliases": [],
+  "category": "tuner",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Prodrive",
+  "aliases": [
+   "プロドライブ"
+  ],
+  "category": "tuner",
+  "country_code": "GB",
+  "wikidata_id": "Q4377472",
+  "source": "wikidata"
+ },
+ {
+  "name": "Cosworth",
+  "aliases": [
+   "コスワース"
+  ],
+  "category": "tuner",
+  "country_code": "GB",
+  "wikidata_id": "Q172740",
+  "source": "wikidata"
+ },
+ {
+  "name": "Kahn Design",
+  "aliases": [
+   "Project Kahn"
+  ],
+  "category": "tuner",
+  "country_code": "GB",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Overfinch",
+  "aliases": [],
+  "category": "tuner",
+  "country_code": "GB",
+  "wikidata_id": "Q7113645",
+  "source": "wikidata"
+ },
+ {
+  "name": "Abarth",
+  "aliases": [
+   "アバルト"
+  ],
+  "category": "tuner",
+  "country_code": "IT",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "BBS",
+  "aliases": [
+   "BBS Japan"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "RAYS",
+  "aliases": [
+   "Volk Racing",
+   "レイズ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "WORK",
+  "aliases": [
+   "Work Wheels",
+   "ワーク"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "ADVAN",
+  "aliases": [
+   "Yokohama ADVAN",
+   "アドバン"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "WedsSport",
+  "aliases": [
+   "Weds",
+   "ウェッズ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "SSR",
+  "aliases": [
+   "SSR Wheels"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "ENKEI",
+  "aliases": [
+   "エンケイ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "5ZIGEN",
+  "aliases": [
+   "ゴジゲン"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Do-Luck",
+  "aliases": [
+   "ドゥーラック"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Toda Racing",
+  "aliases": [
+   "戸田レーシング"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Feel's",
+  "aliases": [
+   "Feels",
+   "フィールズ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Seeker",
+  "aliases": [
+   "シーカー"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "ASM",
+  "aliases": [
+   "Autobacs Sports Car Research",
+   "オートバックス・スポーツカー総研"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "ARTA",
+  "aliases": [
+   "Autobacs Racing Team Aguri"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Aimgain",
+  "aliases": [
+   "エイムゲイン"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Kuhl Racing",
+  "aliases": [
+   "KUHL",
+   "クールレーシング"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "ROWEN",
+  "aliases": [
+   "ロウェン"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Artisan Spirits",
+  "aliases": [
+   "アーティシャンスピリッツ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Origin Labo",
+  "aliases": [
+   "Origin Lab",
+   "オリジンラボ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "URAS",
+  "aliases": [
+   "ユーラス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "BN Sports",
+  "aliases": [
+   "BNスポーツ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Vertex",
+  "aliases": [
+   "Car Make T&E",
+   "ヴェルテックス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "D-MAX",
+  "aliases": [
+   "Dマックス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "GP Sports",
+  "aliases": [
+   "GPスポーツ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Chargespeed",
+  "aliases": [
+   "Charge Speed",
+   "チャージスピード"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "BOMEX",
+  "aliases": [
+   "ボメックス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "INGS",
+  "aliases": [
+   "イングス",
+   "ings+1"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Abflug",
+  "aliases": [
+   "アブフラッグ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Esprit",
+  "aliases": [
+   "エスプリ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Sunline Racing",
+  "aliases": [
+   "サンラインレーシング"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Kansai Service",
+  "aliases": [
+   "関西サービス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Endless",
+  "aliases": [
+   "エンドレス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Fujitsubo",
+  "aliases": [
+   "藤壺技研",
+   "フジツボ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Ganador",
+  "aliases": [
+   "ガナドール"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Revolution",
+  "aliases": [
+   "レボリューション"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Knight Sports",
+  "aliases": [
+   "ナイトスポーツ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Scoot",
+  "aliases": [
+   "スクート"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "FEED",
+  "aliases": [
+   "Fujita Engineering",
+   "藤田エンジニアリング"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Yashio Factory",
+  "aliases": [
+   "ヤシオファクトリー"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Prova",
+  "aliases": [
+   "プローバ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "SYMS",
+  "aliases": [
+   "シムス"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Zero Sports",
+  "aliases": [
+   "ゼロスポーツ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "M's",
+  "aliases": [
+   "エムズ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Border Racing",
+  "aliases": [
+   "ボーダーレーシング"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Garage Defend",
+  "aliases": [
+   "ガレージディフェンド"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Car Shop Glow",
+  "aliases": [
+   "カーショップグロウ"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Auto Select",
+  "aliases": [
+   "オートセレクト"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "Phoenix's Power",
+  "aliases": [
+   "フェニックスパワー"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ },
+ {
+  "name": "MCR",
+  "aliases": [
+   "Matching Corporation Racing",
+   "松田商会"
+  ],
+  "category": "tuner",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated"
+ }
+]

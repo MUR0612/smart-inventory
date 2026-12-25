@@ -95,6 +95,23 @@ export async function read<P extends ReadPath>(path: P, options: ReadOptions<P>)
   return answer as Answer<P, "get">;
 }
 
+/**
+ * The reference routes of V1.1 touch only lookups and a rebuildable cache, never
+ * the collection, so a failure leaves nothing in doubt. Undefined for an answer without content.
+ */
+export async function reference(method: "GET" | "POST" | "PUT", path: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
+  const response = await send({
+    method,
+    url: `/api/v1/reference${path}`,
+    accept: "application/json",
+    signal,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const answer = await content(response, signal);
+  if (response.status !== 204 && !isRecord(answer)) throw new ApiError(INVALID_RESPONSE, response.status, "not_committed");
+  return answer;
+}
+
 /** There is no signal on purpose: a write that was sent can only be waited for. */
 export async function write<M extends WriteVerb, P extends WritePath<M>>(
   method: M,

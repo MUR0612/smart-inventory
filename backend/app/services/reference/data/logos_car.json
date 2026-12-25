@@ -1,0 +1,1370 @@
+[
+ {
+  "name": "Abarth",
+  "slug": "abarth",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Acura",
+  "slug": "acura",
+  "file": "acura.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Acura_logo.svg",
+  "author": "Basavarajtalwar",
+  "license": "Public domain"
+ },
+ {
+  "name": "Alfa Romeo",
+  "slug": "alfa-romeo",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Alpine",
+  "slug": "alpine",
+  "file": "alpine.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Alpine_logo.png",
+  "author": "Alpine-Renault",
+  "license": "Public domain"
+ },
+ {
+  "name": "AMC",
+  "slug": "amc",
+  "file": "amc.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:American-motors.svg",
+  "author": "American Motors Corporation",
+  "license": "Public domain"
+ },
+ {
+  "name": "Ariel",
+  "slug": "ariel",
+  "file": "ariel.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Ariel-Logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Aston Martin",
+  "slug": "aston-martin",
+  "file": "aston-martin.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Aston_Martin_wordmark.svg",
+  "author": "Aston Martin",
+  "license": "Public domain"
+ },
+ {
+  "name": "Audi",
+  "slug": "audi",
+  "file": "audi.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Audi-Logo_2016.svg",
+  "author": "Strichpunkt / KMS Team",
+  "license": "Public domain"
+ },
+ {
+  "name": "Austin",
+  "slug": "austin",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Austin-Healey",
+  "slug": "austin-healey",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Autobianchi",
+  "slug": "autobianchi",
+  "file": "autobianchi.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Autobianchi-Logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Bentley",
+  "slug": "bentley",
+  "file": "bentley.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Bentley_(Logo_1919).png",
+  "author": "F. Gordon Crosby (1885-1943)",
+  "license": "Public domain"
+ },
+ {
+  "name": "BMW",
+  "slug": "bmw",
+  "file": "bmw.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:BMW.svg",
+  "author": "BMW",
+  "license": "Public domain"
+ },
+ {
+  "name": "Borgward",
+  "slug": "borgward",
+  "file": "borgward.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Borgward-logo.png",
+  "author": "Borgward Company",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "Bugatti",
+  "slug": "bugatti",
+  "file": "bugatti.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Bugatti_Logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Buick",
+  "slug": "buick",
+  "file": "buick.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Buick_logo_1980.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "BYD",
+  "slug": "byd",
+  "file": "byd.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:BYD_Auto_2022_logo.svg",
+  "author": "BYD",
+  "license": "Public domain"
+ },
+ {
+  "name": "Cadillac",
+  "slug": "cadillac",
+  "file": "cadillac.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Cadillac_Logo_2021.svg",
+  "author": "Cadillac",
+  "license": "Public domain"
+ },
+ {
+  "name": "Caterham",
+  "slug": "caterham",
+  "file": "caterham.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Logo_of_Caterham_Cars.png",
+  "author": "Caterham Cars",
+  "license": "Public domain"
+ },
+ {
+  "name": "Changan",
+  "slug": "changan",
+  "file": "changan.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Changan_icon.svg",
+  "author": "292Jacob",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "Chery",
+  "slug": "chery",
+  "file": "chery.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Chery_logo.svg",
+  "author": "Chery",
+  "license": "Public domain"
+ },
+ {
+  "name": "Chevrolet",
+  "slug": "chevrolet",
+  "file": "chevrolet.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Chevrolet_simple_logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Chrysler",
+  "slug": "chrysler",
+  "file": "chrysler.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Chrysler_brand_logo_2026.svg",
+  "author": "Stellantis",
+  "license": "Public domain"
+ },
+ {
+  "name": "Citroën",
+  "slug": "citroen",
+  "file": "citroen.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Citroen_2022.svg",
+  "author": "Citroën",
+  "license": "Public domain"
+ },
+ {
+  "name": "Cizeta",
+  "slug": "cizeta",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Cupra",
+  "slug": "cupra",
+  "file": "cupra.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Cupra.svg",
+  "author": "Seat",
+  "license": "Public domain"
+ },
+ {
+  "name": "Dacia",
+  "slug": "dacia",
+  "file": "dacia.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Dacia_2021_logo_green.svg",
+  "author": "Dacia / Reproduction : Kilyann Le Hen",
+  "license": "Public domain"
+ },
+ {
+  "name": "DAF",
+  "slug": "daf",
+  "file": "daf.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:DAF_logo.svg",
+  "author": "DAF Trucks",
+  "license": "Public domain"
+ },
+ {
+  "name": "Daihatsu",
+  "slug": "daihatsu",
+  "file": "daihatsu.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Daihatsu_logo_1998.svg",
+  "author": "Daihatsu",
+  "license": "Public domain"
+ },
+ {
+  "name": "Dallara",
+  "slug": "dallara",
+  "file": "dallara.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Dallara_logo.svg",
+  "author": "™/®Dallara Automobili S.p.A.",
+  "license": "Public domain"
+ },
+ {
+  "name": "Datsun",
+  "slug": "datsun",
+  "file": "datsun.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Datsun_1976_logo.svg",
+  "author": "Nissan Motor Co. Ltd",
+  "license": "Public domain"
+ },
+ {
+  "name": "De Tomaso",
+  "slug": "de-tomaso",
+  "file": "de-tomaso.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:De_Tomaso_Logo.png",
+  "author": "De Tomaso Automobili S.p.A.",
+  "license": "Public domain"
+ },
+ {
+  "name": "DeLorean",
+  "slug": "delorean",
+  "file": "delorean.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:DeLorean_Motor_Company_logo.svg",
+  "author": "Bovineone at en.wikipedia",
+  "license": "Public domain"
+ },
+ {
+  "name": "DKW",
+  "slug": "dkw",
+  "file": "dkw.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:DKW_AutoUnion_Logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Dodge",
+  "slug": "dodge",
+  "file": "dodge.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Dodge_2022_logo.svg",
+  "author": "Stellantis N.V.",
+  "license": "Public domain"
+ },
+ {
+  "name": "Dome",
+  "slug": "dome",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "DS",
+  "slug": "ds",
+  "file": "ds.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:DS_Automobiles_2009_logo.svg",
+  "author": "Automobiles Citroën S.A.",
+  "license": "Public domain"
+ },
+ {
+  "name": "Duesenberg",
+  "slug": "duesenberg",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Edsel",
+  "slug": "edsel",
+  "file": "edsel.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:EdsellogoE.svg",
+  "author": "Ford Motor Company",
+  "license": "Public domain"
+ },
+ {
+  "name": "Ferrari",
+  "slug": "ferrari",
+  "file": "ferrari.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Ferrari_wordmark.svg",
+  "author": "Ferrari",
+  "license": "Public domain"
+ },
+ {
+  "name": "Fiat",
+  "slug": "fiat",
+  "file": "fiat.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:FIAT_logo_coloured.svg",
+  "author": "FIAT",
+  "license": "Public domain"
+ },
+ {
+  "name": "Ford",
+  "slug": "ford",
+  "file": "ford.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg",
+  "author": "Ford Motor Company",
+  "license": "Public domain"
+ },
+ {
+  "name": "FPV",
+  "slug": "fpv",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "GAZ",
+  "slug": "gaz",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Geely",
+  "slug": "geely",
+  "file": "geely.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Geely_Auto_2023.svg",
+  "author": "Geely Auto",
+  "license": "Public domain"
+ },
+ {
+  "name": "Genesis",
+  "slug": "genesis",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "GMC",
+  "slug": "gmc",
+  "file": "gmc.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Gmc_brand_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Great Wall",
+  "slug": "great-wall",
+  "file": "great-wall.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:GWM_2025_logo.svg",
+  "author": "Great Wall Motor Company Limited",
+  "license": "Public domain"
+ },
+ {
+  "name": "Gumpert",
+  "slug": "gumpert",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Haval",
+  "slug": "haval",
+  "file": "haval.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Haval_2023_logo.svg",
+  "author": "Great Wall Motors",
+  "license": "Public domain"
+ },
+ {
+  "name": "Hennessey",
+  "slug": "hennessey",
+  "file": "hennessey.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Hennessey_logo.png",
+  "author": "hennesseyperformance",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "Hino",
+  "slug": "hino",
+  "file": "hino.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Hino_Motors_logo.svg",
+  "author": "Hino Motors, Ltd.",
+  "license": "Public domain"
+ },
+ {
+  "name": "Holden",
+  "slug": "holden",
+  "file": "holden.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Holden_text_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Honda",
+  "slug": "honda",
+  "file": "honda.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Honda_logo.svg",
+  "author": "TTTNIS",
+  "license": "Public domain"
+ },
+ {
+  "name": "Hongqi",
+  "slug": "hongqi",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "HSV",
+  "slug": "hsv",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Hudson",
+  "slug": "hudson",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Hummer",
+  "slug": "hummer",
+  "file": "hummer.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:New_Hummer_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Hyundai",
+  "slug": "hyundai",
+  "file": "hyundai.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Hyundai_Motor_Company_logo.svg",
+  "author": "Hyundai Motor Company",
+  "license": "Public domain"
+ },
+ {
+  "name": "Infiniti",
+  "slug": "infiniti",
+  "file": "infiniti.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Infiniti_logo_2023.svg",
+  "author": "Infiniti Worldwide",
+  "license": "Public domain"
+ },
+ {
+  "name": "Iso",
+  "slug": "iso",
+  "file": "iso.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Emblem_Iso_Rivolta_noBG.png",
+  "author": "Quelle: \tBrian Snelson from Hockley, Essex, England       /   Freisteller, Bildbearbeitung &amp; Retusche von Auge=mit",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "Isuzu",
+  "slug": "isuzu",
+  "file": "isuzu.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Isuzu.svg",
+  "author": "Isuzu",
+  "license": "Public domain"
+ },
+ {
+  "name": "Jaguar",
+  "slug": "jaguar",
+  "file": "jaguar.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Jaguar_2024.svg",
+  "author": "Jaguar Cars",
+  "license": "Public domain"
+ },
+ {
+  "name": "Jeep",
+  "slug": "jeep",
+  "file": "jeep.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Jeep_wordmark.svg",
+  "author": "Jeep",
+  "license": "Public domain"
+ },
+ {
+  "name": "Jensen",
+  "slug": "jensen",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Kia",
+  "slug": "kia",
+  "file": "kia.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:KIA_logo3.svg",
+  "author": "Kia Corporation",
+  "license": "Public domain"
+ },
+ {
+  "name": "Koenigsegg",
+  "slug": "koenigsegg",
+  "file": "koenigsegg.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Koenigsegg_logo.svg",
+  "author": "™/® Koenigsegg Automotive AB",
+  "license": "Public domain"
+ },
+ {
+  "name": "KTM",
+  "slug": "ktm",
+  "file": "ktm.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:KTM-Logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Lada",
+  "slug": "lada",
+  "file": "lada.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Lada_company_logo_image.png",
+  "author": "AvtoVAZ",
+  "license": "Public domain"
+ },
+ {
+  "name": "Lamborghini",
+  "slug": "lamborghini",
+  "file": "lamborghini.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Lamborghini_-_logo_wordmark%2Bpayoff_(Italy,_1963-).svg",
+  "author": "Self made",
+  "license": "Public domain"
+ },
+ {
+  "name": "Lancia",
+  "slug": "lancia",
+  "file": "lancia.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Lancia_Logo_2023.svg",
+  "author": "Gruppo Stellantis N.V. - upload: Giov.c",
+  "license": "Public domain"
+ },
+ {
+  "name": "Land Rover",
+  "slug": "land-rover",
+  "file": "land-rover.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Land_Rover_2023.svg",
+  "author": "Jaguar Land Rover Automotive PLC",
+  "license": "Public domain"
+ },
+ {
+  "name": "Lexus",
+  "slug": "lexus",
+  "file": "lexus.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Lexus.svg",
+  "author": "Gaspard",
+  "license": "Public domain"
+ },
+ {
+  "name": "Li Auto",
+  "slug": "li-auto",
+  "file": "li-auto.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Li_Auto_English_logo.svg",
+  "author": "Li Auto Inc.",
+  "license": "Public domain"
+ },
+ {
+  "name": "Ligier",
+  "slug": "ligier",
+  "file": "ligier.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Ligier2017.png",
+  "author": "ROMAINDDBG85",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "Lincoln",
+  "slug": "lincoln",
+  "file": "lincoln.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Logo_Lincoln.svg",
+  "author": "Lincoln Motor Company; Ford Motor Company",
+  "license": "Public domain"
+ },
+ {
+  "name": "Lotus",
+  "slug": "lotus",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Lucid",
+  "slug": "lucid",
+  "file": "lucid.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Lucid_Motors_logo.svg",
+  "author": "Lucid Motors",
+  "license": "Public domain"
+ },
+ {
+  "name": "Luxgen",
+  "slug": "luxgen",
+  "file": "luxgen.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:LUXGEN_logo_(2022).svg",
+  "author": "納智捷汽車, Luxgen Motor",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mahindra",
+  "slug": "mahindra",
+  "file": "mahindra.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mahindra_logo.svg",
+  "author": "Mahindra &amp; Mahindra Limited",
+  "license": "Public domain"
+ },
+ {
+  "name": "Maserati",
+  "slug": "maserati",
+  "file": "maserati.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Maserati_logo_2.svg",
+  "author": "Maserati",
+  "license": "Public domain"
+ },
+ {
+  "name": "Matra",
+  "slug": "matra",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Maybach",
+  "slug": "maybach",
+  "file": "maybach.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Maybach_logo.png",
+  "author": "Maybach",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mazda",
+  "slug": "mazda",
+  "file": "mazda.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mazda_logo_2024_(vertical).svg",
+  "author": "Mazda",
+  "license": "Public domain"
+ },
+ {
+  "name": "McLaren",
+  "slug": "mclaren",
+  "file": "mclaren.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:McLaren_logo_(2026).svg",
+  "author": "McLaren",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mercedes-AMG",
+  "slug": "mercedes-amg",
+  "file": "mercedes-amg.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:AMG_logo.svg",
+  "author": "Mercedes-AMG",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mercedes-Benz",
+  "slug": "mercedes-benz",
+  "file": "mercedes-benz.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Logo_2010.svg",
+  "author": "Mercedes-Benz",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mercury",
+  "slug": "mercury",
+  "file": "mercury.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mercury_Logo_(automobile_company).svg",
+  "author": "Ford Motor Company",
+  "license": "Public domain"
+ },
+ {
+  "name": "MG",
+  "slug": "mg",
+  "file": "mg.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mg_logo.svg",
+  "author": "SAIC Motor, MG (chinesische Automarke)",
+  "license": "Public domain"
+ },
+ {
+  "name": "MINI",
+  "slug": "mini",
+  "file": "mini.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:MINI_logo.svg",
+  "author": "BMW\n\nSVG by CMetalCore This W3C-unspecified vector image was created with Inkscape .",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mitsubishi",
+  "slug": "mitsubishi",
+  "file": "mitsubishi.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mitsubishi_motors_new_logo.svg",
+  "author": "Mitsubishi Motors Corporation",
+  "license": "Public domain"
+ },
+ {
+  "name": "Mitsuoka",
+  "slug": "mitsuoka",
+  "file": "mitsuoka.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mitsuoka_Motor_string_logo.svg",
+  "author": "Mitsuoka Motor Co., Ltd.",
+  "license": "Public domain"
+ },
+ {
+  "name": "Morgan",
+  "slug": "morgan",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Morris",
+  "slug": "morris",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "NIO",
+  "slug": "nio",
+  "file": "nio.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:NIO_logo.svg",
+  "author": "Original:  NIO (car company)\n\nVectorization:  UnknownUnknown",
+  "license": "Public domain"
+ },
+ {
+  "name": "Nissan",
+  "slug": "nissan",
+  "file": "nissan.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Nissan_brand_wordmark.svg",
+  "author": "Nissan",
+  "license": "Public domain"
+ },
+ {
+  "name": "Noble",
+  "slug": "noble",
+  "file": "noble.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Noble_wordmark.png",
+  "author": "Noble",
+  "license": "Public domain"
+ },
+ {
+  "name": "NSU",
+  "slug": "nsu",
+  "file": "nsu.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:NSU_1960_Logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Oldsmobile",
+  "slug": "oldsmobile",
+  "file": "oldsmobile.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Oldsmobile_logo_used_from_1981_until_1997.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Opel",
+  "slug": "opel",
+  "file": "opel.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Opel_logo_2023.svg",
+  "author": "Opel",
+  "license": "Public domain"
+ },
+ {
+  "name": "Packard",
+  "slug": "packard",
+  "file": "packard.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Packard_automobile_textlogo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Pagani",
+  "slug": "pagani",
+  "file": "pagani.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:IMGPAGANI25.png",
+  "author": "Gabriele0921",
+  "license": "CC BY 4.0"
+ },
+ {
+  "name": "Panoz",
+  "slug": "panoz",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Perodua",
+  "slug": "perodua",
+  "file": "perodua.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Perodua_Logo_(2008_-_Present).svg",
+  "author": "Ayzkao",
+  "license": "Public domain"
+ },
+ {
+  "name": "Peugeot",
+  "slug": "peugeot",
+  "file": "peugeot.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Peugeot_logo.svg",
+  "author": "Peugeot",
+  "license": "Public domain"
+ },
+ {
+  "name": "Pininfarina",
+  "slug": "pininfarina",
+  "file": "pininfarina.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Pininfarina_wordmark_blue.svg",
+  "author": "Pininfarina / Reproduction : Kilyann Le Hen",
+  "license": "Public domain"
+ },
+ {
+  "name": "Plymouth",
+  "slug": "plymouth",
+  "file": "plymouth.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Plymouth_brand_logo_1964.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Polestar",
+  "slug": "polestar",
+  "file": "polestar.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Polestar_logo_2020.svg",
+  "author": "Unknown artistUnknown artist",
+  "license": "Public domain"
+ },
+ {
+  "name": "Pontiac",
+  "slug": "pontiac",
+  "file": "pontiac.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Pontiac_logo_and_wordmark_1981.svg",
+  "author": "General Motors Company",
+  "license": "Public domain"
+ },
+ {
+  "name": "Porsche",
+  "slug": "porsche",
+  "file": "porsche.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Porsche_Wortmarke.svg",
+  "author": "Franz Xaver ReimspießDr. Ing. h.c. F. Porsche AG",
+  "license": "Public domain"
+ },
+ {
+  "name": "Prince",
+  "slug": "prince",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Proton",
+  "slug": "proton",
+  "file": "proton.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:PROTON_Holdings.png",
+  "author": "Aiman Zaharuddin",
+  "license": "CC0"
+ },
+ {
+  "name": "Radical",
+  "slug": "radical",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Ram",
+  "slug": "ram",
+  "file": "ram.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Ram_Trucks_2009_wordmark.svg",
+  "author": "FCA US LLC",
+  "license": "Public domain"
+ },
+ {
+  "name": "Reliant",
+  "slug": "reliant",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Renault",
+  "slug": "renault",
+  "file": "renault.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Renault_2021.svg",
+  "author": "Renault",
+  "license": "Public domain"
+ },
+ {
+  "name": "Rimac",
+  "slug": "rimac",
+  "file": "rimac.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Rimac_Automobili_logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Rivian",
+  "slug": "rivian",
+  "file": "rivian.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Rivian_logo_and_wordmark.svg",
+  "author": "Rivian, LLC",
+  "license": "Public domain"
+ },
+ {
+  "name": "Rolls-Royce",
+  "slug": "rolls-royce",
+  "file": "rolls-royce.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Rolls-Royce_Motor_Cars_logo.svg",
+  "author": null,
+  "license": "Public domain"
+ },
+ {
+  "name": "Rover",
+  "slug": "rover",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Saab",
+  "slug": "saab",
+  "file": "saab.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Saab_wordmark_grey.svg",
+  "author": "Saab",
+  "license": "Public domain"
+ },
+ {
+  "name": "Saleen",
+  "slug": "saleen",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Saturn",
+  "slug": "saturn",
+  "file": "saturn.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Saturn_corporation_logo.png",
+  "author": "Unknown",
+  "license": "Public domain"
+ },
+ {
+  "name": "SEAT",
+  "slug": "seat",
+  "file": "seat.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:SEAT_S.A._logo.svg",
+  "author": "Interbrand Studio, per source (1), source (2)",
+  "license": "Public domain"
+ },
+ {
+  "name": "Shelby",
+  "slug": "shelby",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Simca",
+  "slug": "simca",
+  "file": "simca.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Simca_logo_1970.svg",
+  "author": "WXDS",
+  "license": "CC0"
+ },
+ {
+  "name": "Škoda",
+  "slug": "skoda",
+  "file": "skoda.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:%C5%A0koda_nieuw.png",
+  "author": "Skoda Auto",
+  "license": "Public domain"
+ },
+ {
+  "name": "Smart",
+  "slug": "smart",
+  "file": "smart.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Smart_2022.svg",
+  "author": "Smart Automobile",
+  "license": "Public domain"
+ },
+ {
+  "name": "Spyker",
+  "slug": "spyker",
+  "file": "spyker.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Logo_Spyker.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "SsangYong",
+  "slug": "ssangyong",
+  "file": "ssangyong.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Ssangyong_logo.svg",
+  "author": "Ssangyong Group",
+  "license": "Public domain"
+ },
+ {
+  "name": "SSC",
+  "slug": "ssc",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Studebaker",
+  "slug": "studebaker",
+  "file": "studebaker.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Studebaker.svg",
+  "author": "Андрей Перцев",
+  "license": "Public domain"
+ },
+ {
+  "name": "Subaru",
+  "slug": "subaru",
+  "file": "subaru.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Subaru_logo_(transparent).svg",
+  "author": "Subaru Corporation",
+  "license": "Public domain"
+ },
+ {
+  "name": "Sunbeam",
+  "slug": "sunbeam",
+  "file": "sunbeam.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Sunbeam_lion_badge.png",
+  "author": "Greg Gjerdingen",
+  "license": "CC BY 2.0"
+ },
+ {
+  "name": "Suzuki",
+  "slug": "suzuki",
+  "file": "suzuki.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Suzuki_logo_2025.svg",
+  "author": "Suzuki Motor Corporation",
+  "license": "Public domain"
+ },
+ {
+  "name": "Tata",
+  "slug": "tata",
+  "file": "tata.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Tata_Motors_Logo.svg",
+  "author": "Tata Motors",
+  "license": "Public domain"
+ },
+ {
+  "name": "Tatra",
+  "slug": "tatra",
+  "file": "tatra.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Tatra_(Automobil)_logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Tesla",
+  "slug": "tesla",
+  "file": "tesla.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg",
+  "author": "Tesla",
+  "license": "Public domain"
+ },
+ {
+  "name": "Toyota",
+  "slug": "toyota",
+  "file": "toyota.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Toyota.svg",
+  "author": "Toyota Motor Corporation",
+  "license": "Public domain"
+ },
+ {
+  "name": "Triumph",
+  "slug": "triumph",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Tucker",
+  "slug": "tucker",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "TVR",
+  "slug": "tvr",
+  "file": "tvr.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:TVR_Logo.svg",
+  "author": "unbekanntTVR",
+  "license": "Public domain"
+ },
+ {
+  "name": "Vauxhall",
+  "slug": "vauxhall",
+  "file": "vauxhall.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Vauxhall_logo_2026.svg",
+  "author": "Vauxhall",
+  "license": "Public domain"
+ },
+ {
+  "name": "Venturi",
+  "slug": "venturi",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "VinFast",
+  "slug": "vinfast",
+  "file": "vinfast.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:VinFast_logo_(simple_variant).svg",
+  "author": "Vingroup/VinFast",
+  "license": "Public domain"
+ },
+ {
+  "name": "Volkswagen",
+  "slug": "volkswagen",
+  "file": "volkswagen.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg",
+  "author": "Volkswagen",
+  "license": "Public domain"
+ },
+ {
+  "name": "Volvo",
+  "slug": "volvo",
+  "file": "volvo.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Volvo-Iron-Mark-Black.svg",
+  "author": "Volvo Group",
+  "license": "Public domain"
+ },
+ {
+  "name": "Wiesmann",
+  "slug": "wiesmann",
+  "file": "wiesmann.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Wiesmann_Auto-Sport_logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Wuling",
+  "slug": "wuling",
+  "file": "wuling.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Wuling_Motor_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "XPeng",
+  "slug": "xpeng",
+  "file": "xpeng.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:XPeng_logo.svg",
+  "author": "XPeng Motor",
+  "license": "Public domain"
+ },
+ {
+  "name": "Zastava",
+  "slug": "zastava",
+  "file": "zastava.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Zastava_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Zeekr",
+  "slug": "zeekr",
+  "file": "zeekr.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Zeekr_logo.svg",
+  "author": "Zeekr",
+  "license": "Public domain"
+ }
+]

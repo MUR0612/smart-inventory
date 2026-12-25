@@ -1,0 +1,704 @@
+[
+ {
+  "name": "Kyosho",
+  "aliases": [
+   "京商",
+   "きょうしょう",
+   "Kyosho Original",
+   "Kyosho Samurai"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": "Q118999",
+  "source": "https://www.wikidata.org/wiki/Q118999"
+ },
+ {
+  "name": "Tomica",
+  "aliases": [
+   "トミカ",
+   "多美卡",
+   "多美小汽車",
+   "多美小汽车",
+   "Takara Tomy",
+   "タカラトミー",
+   "Tomica Premium",
+   "トミカプレミアム",
+   "Tomica Limited Vintage",
+   "Tomica Limited Vintage NEO",
+   "トミカリミテッドヴィンテージ",
+   "TLV",
+   "TLV-NEO"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": "Q935432",
+  "source": "https://www.wikidata.org/wiki/Q935432"
+ },
+ {
+  "name": "POP RACE",
+  "aliases": [
+   "PopRace",
+   "Pop Race Limited"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "HK",
+  "wikidata_id": null,
+  "source": "https://lamleygroup.com/2020/05/12/meet-the-impressive-toyota-altezza-and-ae86-from-pop-race/"
+ },
+ {
+  "name": "MINI GT",
+  "aliases": [
+   "MiniGT",
+   "Mini-GT"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "https://brandwiki.lazada.com.ph/mini-gt/"
+ },
+ {
+  "name": "INNO64",
+  "aliases": [
+   "INNO",
+   "Inno Models",
+   "INNO Models",
+   "Inno18"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "MO",
+  "wikidata_id": null,
+  "source": "https://lamleygroup.com/2020/01/12/the-new-jewels-from-macau-inno64/"
+ },
+ {
+  "name": "Tarmac Works",
+  "aliases": [
+   "Tarmac",
+   "TarmacWorks"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "HK",
+  "wikidata_id": null,
+  "source": "https://www.hobbydb.com/subjects/tarmac-works-brand"
+ },
+ {
+  "name": "Hobby Japan",
+  "aliases": [
+   "ホビージャパン",
+   "HobbyJAPAN",
+   "HJ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": "Q3138899",
+  "source": "https://www.wikidata.org/wiki/Q3138899"
+ },
+ {
+  "name": "ignition model",
+  "aliases": [
+   "Ignition",
+   "イグニッションモデル",
+   "IG Model",
+   "IG"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Hot Wheels",
+  "aliases": [
+   "HotWheels",
+   "風火輪",
+   "风火轮",
+   "風火輪小汽車",
+   "ホットウィール"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": "Q585537",
+  "source": "https://www.wikidata.org/wiki/Q585537"
+ },
+ {
+  "name": "Matchbox",
+  "aliases": [
+   "火柴盒",
+   "火柴盒小汽車",
+   "マッチボックス"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "GB",
+  "wikidata_id": "Q1050690",
+  "source": "https://www.wikidata.org/wiki/Q1050690"
+ },
+ {
+  "name": "Majorette",
+  "aliases": [
+   "マジョレット"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "FR",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "GreenLight",
+  "aliases": [
+   "GreenLight Collectibles",
+   "Greenlight Toys",
+   "グリーンライト",
+   "绿光",
+   "綠光"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "DMH",
+  "aliases": [
+   "DMH Classic Racing"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "owner-required list; not confirmed online"
+ },
+ {
+  "name": "BBR",
+  "aliases": [
+   "BBR Models",
+   "BBR Model"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "IT",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "AUTOart",
+  "aliases": [
+   "Auto Art",
+   "オートアート"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "HK",
+  "wikidata_id": null,
+  "source": "https://en.wikipedia.org/wiki/AUTOart"
+ },
+ {
+  "name": "Spark",
+  "aliases": [
+   "Spark Model",
+   "Spark Models",
+   "スパーク"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Minichamps",
+  "aliases": [
+   "ミニチャンプス",
+   "PMA",
+   "Paul's Model Art"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": "Q571352",
+  "source": "https://www.wikidata.org/wiki/Q571352"
+ },
+ {
+  "name": "Biante",
+  "aliases": [
+   "Biante Model Cars"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "https://www.downies.com/themes/cars"
+ },
+ {
+  "name": "Classic Carlectables",
+  "aliases": [
+   "Carlectables",
+   "Classics"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "https://www.hobbyco.com.au/pages/diecast-cars"
+ },
+ {
+  "name": "Apex Replicas",
+  "aliases": [
+   "Apex"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "https://www.hobbydb.com/marketplaces/hobbydb/subjects/apex-replicas-brand"
+ },
+ {
+  "name": "OZ Wheels",
+  "aliases": [
+   "OzWheels",
+   "Oz Wheels FSD"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "https://www.hobbyco.com.au/products/1-64-australia-series-fsd-oz-wheels-1pc"
+ },
+ {
+  "name": "DDA Collectibles",
+  "aliases": [
+   "DDA"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "https://www.hobbyco.com.au/pages/diecast-cars"
+ },
+ {
+  "name": "Trax",
+  "aliases": [
+   "Trax Models"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "AU",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "TSM Model",
+  "aliases": [
+   "TrueScale Miniatures",
+   "True Scale Miniatures",
+   "TSM",
+   "TopSpeed",
+   "Top Speed"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "https://brandwiki.lazada.com.ph/mini-gt/"
+ },
+ {
+  "name": "BM Creations",
+  "aliases": [
+   "BM Creations Junior"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "https://lamleygroup.com/2020/05/12/meet-the-impressive-toyota-altezza-and-ae86-from-pop-race/"
+ },
+ {
+  "name": "Ebbro",
+  "aliases": [
+   "エブロ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Make Up",
+  "aliases": [
+   "メイクアップ",
+   "MakeUp",
+   "Eidolon",
+   "アイドロン"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Wit's",
+  "aliases": [
+   "ウィッツ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Hi-Story",
+  "aliases": [
+   "ハイストーリー",
+   "HiStory"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Mark43",
+  "aliases": [
+   "マーク43"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Aoshima",
+  "aliases": [
+   "アオシマ",
+   "青島",
+   "青島文化教材社",
+   "青岛"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": "Q4778781",
+  "source": "https://www.wikidata.org/wiki/Q4778781"
+ },
+ {
+  "name": "Tamiya",
+  "aliases": [
+   "タミヤ",
+   "田宮",
+   "田宫"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": "Q1545421",
+  "source": "https://www.wikidata.org/wiki/Q1545421"
+ },
+ {
+  "name": "Fujimi",
+  "aliases": [
+   "Fujimi Mokei",
+   "フジミ模型",
+   "フジミ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "JP",
+  "wikidata_id": "Q11333285",
+  "source": "https://www.wikidata.org/wiki/Q11333285"
+ },
+ {
+  "name": "Norev",
+  "aliases": [
+   "ノレブ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "FR",
+  "wikidata_id": "Q2658523",
+  "source": "https://www.wikidata.org/wiki/Q2658523"
+ },
+ {
+  "name": "Solido",
+  "aliases": [
+   "ソリド"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "FR",
+  "wikidata_id": "Q729665",
+  "source": "https://www.wikidata.org/wiki/Q729665"
+ },
+ {
+  "name": "OttOmobile",
+  "aliases": [
+   "Otto Mobile",
+   "Otto",
+   "OTTO Models"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "FR",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "GT Spirit",
+  "aliases": [
+   "GTSpirit"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "FR",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "DNA Collectibles",
+  "aliases": [
+   "DNA"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "FR",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "IXO",
+  "aliases": [
+   "IXO Models",
+   "Ixo Museum"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Altaya",
+  "aliases": [],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Schuco",
+  "aliases": [
+   "舒克"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": "Q464789",
+  "source": "https://www.wikidata.org/wiki/Q464789"
+ },
+ {
+  "name": "Herpa",
+  "aliases": [
+   "ヘルパ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": "Q644941",
+  "source": "https://www.wikidata.org/wiki/Q644941"
+ },
+ {
+  "name": "Wiking",
+  "aliases": [],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Siku",
+  "aliases": [
+   "ジク",
+   "仕高"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": "Q532081",
+  "source": "https://www.wikidata.org/wiki/Q532081"
+ },
+ {
+  "name": "CMC",
+  "aliases": [
+   "CMC Classic Model Cars"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "KK-Scale",
+  "aliases": [
+   "KK Scale"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "DE",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Bburago",
+  "aliases": [
+   "Burago",
+   "ブラーゴ"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "IT",
+  "wikidata_id": "Q812785",
+  "source": "https://www.wikidata.org/wiki/Q812785"
+ },
+ {
+  "name": "Brumm",
+  "aliases": [],
+  "category": "model_manufacturer",
+  "country_code": "IT",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Looksmart",
+  "aliases": [
+   "Looksmart Models"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "IT",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "MR Collection",
+  "aliases": [
+   "MR Collection Models",
+   "MR Models"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "IT",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Corgi",
+  "aliases": [
+   "Corgi Toys",
+   "コーギー"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "GB",
+  "wikidata_id": "Q1132697",
+  "source": "https://www.wikidata.org/wiki/Q1132697"
+ },
+ {
+  "name": "Dinky Toys",
+  "aliases": [
+   "Dinky",
+   "ディンキー"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "GB",
+  "wikidata_id": "Q1226566",
+  "source": "https://www.wikidata.org/wiki/Q1226566"
+ },
+ {
+  "name": "Oxford Diecast",
+  "aliases": [
+   "Oxford"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "GB",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Amalgam Collection",
+  "aliases": [
+   "Amalgam"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "GB",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Neo Scale Models",
+  "aliases": [
+   "NEO",
+   "Neo Models"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "NL",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Cult Scale Models",
+  "aliases": [
+   "Cult Models",
+   "Cult"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "NL",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Maisto",
+  "aliases": [
+   "マイスト",
+   "美馳圖",
+   "美驰图"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": "Q1823349",
+  "source": "https://www.wikidata.org/wiki/Q1823349"
+ },
+ {
+  "name": "Welly",
+  "aliases": [
+   "威利"
+  ],
+  "category": "model_manufacturer",
+  "country_code": null,
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Jada Toys",
+  "aliases": [
+   "Jada"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": "Q2390670",
+  "source": "https://www.wikidata.org/wiki/Q2390670"
+ },
+ {
+  "name": "Johnny Lightning",
+  "aliases": [],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": "Q4568300",
+  "source": "https://www.wikidata.org/wiki/Q4568300"
+ },
+ {
+  "name": "M2 Machines",
+  "aliases": [
+   "M2"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Auto World",
+  "aliases": [
+   "AutoWorld"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "ACME",
+  "aliases": [
+   "ACME Trading",
+   "GMP"
+  ],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ },
+ {
+  "name": "Exoto",
+  "aliases": [],
+  "category": "model_manufacturer",
+  "country_code": "US",
+  "wikidata_id": null,
+  "source": "curated, not verified online"
+ }
+]

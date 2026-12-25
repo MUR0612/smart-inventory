@@ -13,9 +13,11 @@
 !backend/requirements/runtime.lock.txt
 !backend/requirements/dev.lock.txt
 !backend/app/**/*.py
+!backend/app/services/reference/data/*.json
 !db/migrations/001_schema.sql
 !db/migrations/002_seed_countries.sql
 !db/migrations/003_model_covers.sql
+!db/migrations/004_vehicle_year_end.sql
 
 # Frontend: what "npm ci" and "npm run build" need, by type. Tests, configuration of tools and data files stay out.
 !frontend/package.json
@@ -29,6 +31,7 @@
 !frontend/src/**/*.tsx
 !frontend/src/**/*.css
 !frontend/src/assets/**/*.svg
+!frontend/src/assets/logos/**/*.png
 !frontend/src/i18n/en.json
 !frontend/src/i18n/ja.json
 !frontend/src/i18n/zh-TW.json

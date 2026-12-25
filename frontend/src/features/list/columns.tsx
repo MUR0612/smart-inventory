@@ -7,6 +7,7 @@ import type { ColumnKey } from "../../preferences/storage.ts";
 import { scaleText } from "../items/facts.tsx";
 import type { ListSort } from "./listState.ts";
 import type { RowTools } from "./ListWorkspace.tsx";
+import { periodText } from "../item-form/form.ts";
 
 /** Every column of the item tables. Each workspace picks its own. */
 export function useItemColumns(): (tools: RowTools) => Record<ColumnKey | "name", Column<Item, ListSort>> {
@@ -31,7 +32,7 @@ export function useItemColumns(): (tools: RowTools) => Record<ColumnKey | "name"
     livery: { key: "livery", label: t("field.livery"), cell: (item) => orMissing(item.livery) },
     color: { key: "color", label: t("field.color"), cell: (item) => orMissing(item.color) },
     tuner: { key: "tuner", label: t("field.tuner"), cell: (item) => orMissing(item.tuner) },
-    vehicle_year: { key: "vehicle_year", label: t("field.vehicle_year"), width: 9, sort: "vehicle_year", cell: (item) => orMissing(item.vehicle_year) },
+    vehicle_year: { key: "vehicle_year", label: t("field.vehicle_year"), width: 12, sort: "vehicle_year", cell: (item) => orMissing(periodText(item.vehicle_year, item.vehicle_year_end) || null) },
     owned: {
       key: "owned",
       label: t("field.owned"),

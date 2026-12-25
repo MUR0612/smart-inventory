@@ -57,10 +57,12 @@ echo "approved: $(wc -l <<<"$approved")"
 # Exactly what the image may be built from.
 expected="$(
   {
-    worktree_files 'backend/app/*.py' backend/requirements/runtime.lock.txt backend/requirements/dev.lock.txt | tr '\0' '\n'
+    worktree_files 'backend/app/*.py' 'backend/app/services/reference/data/*.json' backend/requirements/runtime.lock.txt \
+      backend/requirements/dev.lock.txt | tr '\0' '\n'
     worktree_files frontend/package.json frontend/package-lock.json frontend/index.html frontend/tsconfig.json \
       frontend/tsconfig.app.json frontend/vite.config.ts frontend/public/favicon.svg 'frontend/src/*.ts' 'frontend/src/*.tsx' \
-      'frontend/src/*.css' 'frontend/src/assets/*.svg' 'frontend/src/i18n/*.json' \
+      'frontend/src/*.css' 'frontend/src/assets/*.svg' 'frontend/src/assets/logos/*.png' \
+      'frontend/src/i18n/*.json' \
       | tr '\0' '\n' | grep -vE '\.test\.tsx?$|^frontend/src/test/'
     printf '%s\n' "$approved"
   } | sort

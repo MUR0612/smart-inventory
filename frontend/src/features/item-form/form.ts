@@ -135,6 +135,41 @@ export const LAYERS: readonly (readonly (ItemField | StartField)[])[] = [
   ["vehicle_category", "market_country_id", "tag_ids", "notes", "is_wishlist"],
 ];
 
+/** A production period as it is shown and typed: "1984", "1984-1989", or "2025-" for a car still in production. */
+export function periodText(start: number | null | undefined, end: number | null | undefined): string {
+  if (typeof start !== "number") return "";
+  if (end === 0) return `${start}-`;
+  return typeof end === "number" && end !== start ? `${start}-${end}` : String(start);
+}
+
+export interface Period {
+  vehicle_year: number | null;
+  /** 0: still in production. null: one year. */
+  vehicle_year_end: number | null;
+}
+
+/** null: the text is not a period. The same start and end means one year. */
+export function parsePeriod(text: string): Period | null {
+  const plain = text.normalize("NFKC").trim();
+  if (plain === "") return { vehicle_year: null, vehicle_year_end: null };
+  const found = /^(\d{4})(\s*[-–~〜]\s*(\d{4})?)?$/.exec(plain);
+  if (!found) return null;
+  const [, first, separator, last] = found;
+  const start = Number(first);
+  if (start < 1000) return null;
+  if (separator !== undefined && last === undefined) return { vehicle_year: start, vehicle_year_end: 0 };
+  const end = last === undefined ? start : Number(last);
+  if (end < start) return null;
+  return { vehicle_year: start, vehicle_year_end: end === start ? null : end };
+}
+
+/** The period of the values of an import row, which may give numbers or the text of the cell. */
+export function periodOf(values: Readonly<Record<string, unknown>>): Period {
+  const { vehicle_year: start, vehicle_year_end: end } = values;
+  if (typeof start === "string") return parsePeriod(start) ?? { vehicle_year: null, vehicle_year_end: null };
+  return { vehicle_year: typeof start === "number" ? start : null, vehicle_year_end: typeof end === "number" ? end : null };
+}
+
 export function valuesOf(item: Item): ItemValues {
   const text = (value: string | number | null) => (value === null ? "" : String(value));
   return {
@@ -144,7 +179,7 @@ export function valuesOf(item: Item): ItemValues {
     scale_denominator: text(item.scale_denominator),
     generation: text(item.generation),
     vehicle_variant: text(item.vehicle_variant),
-    vehicle_year: text(item.vehicle_year),
+    vehicle_year: periodText(item.vehicle_year, item.vehicle_year_end),
     edition: text(item.edition),
     color: text(item.color),
     livery: text(item.livery),
@@ -185,12 +220,12 @@ export function problemsOf(values: ItemValues, start: StartValues | null): Parti
   const problems: Partial<Record<ItemField | StartField, MessageKey>> = {};
   for (const field of ["car_brand_id", "model_name", "model_manufacturer_id"] as const)
     if (values[field].trim() === "") problems[field] = "form.required";
-  const number = (field: "scale_denominator" | "vehicle_year" | "release_year", least: number, most: number, message: MessageKey) => {
+  const number = (field: "scale_denominator" | "release_year", least: number, most: number, message: MessageKey) => {
     const text = values[field].trim();
     if (text !== "" && !(isWhole(text) && Number(text) >= least && Number(text) <= most)) problems[field] = message;
   };
   number("scale_denominator", 1, 65_535, "form.scaleRule");
-  number("vehicle_year", 1000, 9999, "form.yearRule");
+  if (parsePeriod(values.vehicle_year) === null) problems.vehicle_year = "form.periodRule";
   number("release_year", 1000, 9999, "form.yearRule");
   if (values.tag_ids.length > MAX_TAGS) problems.tag_ids = "form.tagRule";
   if (start)
@@ -199,7 +234,7 @@ export function problemsOf(values: ItemValues, start: StartValues | null): Parti
   return problems;
 }
 
-const NUMBERS: readonly ItemField[] = ["car_brand_id", "model_manufacturer_id", "scale_denominator", "vehicle_year", "release_year", "market_country_id"];
+const NUMBERS: readonly ItemField[] = ["car_brand_id", "model_manufacturer_id", "scale_denominator", "release_year", "market_country_id"];
 
 function sent(field: ItemField, values: ItemValues): unknown {
   const value = values[field];
@@ -208,15 +243,22 @@ function sent(field: ItemField, values: ItemValues): unknown {
   return NUMBERS.includes(field) ? Number(value) : value;
 }
 
+/** What one control stands for: the vehicle year is sent as its start and its end, always both. */
+function sentPairs(field: ItemField, values: ItemValues): [string, unknown][] {
+  if (field !== "vehicle_year") return [[field, sent(field, values)]];
+  // A text that is no period is stopped by problemsOf before anything is sent.
+  return Object.entries(parsePeriod(values.vehicle_year) ?? { vehicle_year: null, vehicle_year_end: null });
+}
+
 type Shared = Omit<ItemCreate, "collection" | "confirmed_duplicate_ids">;
 
 /** Everything of a new item except where it goes: used for creating and for the target of a customization. */
 export function describe(values: ItemValues): Shared {
   const fields = (Object.keys(values) as ItemField[]).filter((field) => field !== "notes");
-  return Object.fromEntries(fields.map((field) => [field, sent(field, values)]).filter(([, value]) => value !== null)) as Shared;
+  return Object.fromEntries(fields.flatMap((field) => sentPairs(field, values)).filter(([, value]) => value !== null)) as Shared;
 }
 
-const NOT_IDENTITY: readonly string[] = ["tag_ids", "market_country_id", "vehicle_category", "release_year", "customization_notes"];
+const NOT_IDENTITY: readonly string[] = ["vehicle_year_end", "tag_ids", "market_country_id", "vehicle_category", "release_year", "customization_notes"];
 
 /** The fields that decide whether two items are the same (Identity v1), for the duplicate check of the server. */
 export function identityOf(values: ItemValues): DuplicateCheck {
@@ -240,7 +282,7 @@ export function patchBody(before: ItemValues, values: ItemValues, revision: stri
   const fields = changedFields(before, values);
   return {
     expected_revision: revision,
-    ...Object.fromEntries(fields.filter((field) => field !== "notes").map((field) => [field, sent(field, values)])),
+    ...Object.fromEntries(fields.filter((field) => field !== "notes").flatMap((field) => sentPairs(field, values))),
     ...(fields.includes("notes") ? { collection: { notes: values.notes.trim() === "" ? null : values.notes } } : {}),
     ...(confirmed.length === 0 ? {} : { confirmed_duplicate_ids: [...confirmed] }),
   };
@@ -249,6 +291,8 @@ export function patchBody(before: ItemValues, values: ItemValues, revision: stri
 /** The fields that a VALIDATION_ERROR or REFERENCE_NOT_FOUND of the server names. */
 export function fieldsOf(error: ApiError): (ItemField | StartField)[] {
   const { fields, field } = error.details as { fields?: unknown; field?: unknown };
-  const names = [field, ...(Array.isArray(fields) ? (fields as { loc?: unknown }[]).flatMap(({ loc }) => (Array.isArray(loc) ? (loc as unknown[]) : [])) : [])];
+  const named = [field, ...(Array.isArray(fields) ? (fields as { loc?: unknown }[]).flatMap(({ loc }) => (Array.isArray(loc) ? (loc as unknown[]) : [])) : [])];
+  // The end of the period has no control of its own.
+  const names = named.map((name) => (name === "vehicle_year_end" ? "vehicle_year" : name));
   return [...new Set(names.filter((name): name is ItemField | StartField => typeof name === "string" && Object.hasOwn(LABELS, name)))];
 }

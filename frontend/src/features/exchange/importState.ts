@@ -4,10 +4,17 @@ import { type I18n, isMessageKey, type MessageKey } from "../../i18n/i18n.ts";
 
 type Schemas = components["schemas"];
 export type Session = Schemas["ImportSession"];
-export type Request = Schemas["PreviewRequest"];
+/** What completes empty fields of a row (contract V1.1). */
+export interface Fill {
+  generation?: string;
+  vehicle_variant?: string;
+  /** The text of a cell: "1984", "1984-1989" or "2025-". */
+  vehicle_year?: string;
+}
+export type Request = Omit<Schemas["PreviewRequest"], "rows"> & { rows?: RowChoice[] };
 export type Preview = Schemas["Preview"];
 export type Row = Schemas["PreviewRow"];
-export type RowChoice = Schemas["RowChoice"];
+export type RowChoice = Schemas["RowChoice"] & { fill?: Fill };
 export type NameChoice = Schemas["BrandChoice"];
 export type Result = Schemas["CommitResult"];
 export type Strategy = Request["strategy"];
@@ -56,6 +63,7 @@ export const fields = {
 export function fieldName(t: I18n["t"], field: string): string {
   const aliases: Record<string, MessageKey> = {
     ...fields,
+    vehicle_year_end: "field.vehicle_year_end",
     car_brand_id: "field.brand",
     model_manufacturer_id: "field.maker",
     market_country_id: "field.market",

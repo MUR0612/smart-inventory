@@ -134,6 +134,8 @@ def template_bytes(countries: Sequence[tuple[str, str]], categories: Sequence[st
         [f"Required columns: {', '.join(columns.REQUIRED)}. An empty cell keeps the current value."],
         ["Format product_code and race_number as text, or leading zeros are lost."],
         ["scale_denominator: 64 or 1:64. is_customized and is_wishlist: true or false. Years: four digits."],
+        ["vehicle_year: one year, or the production period: 1984-1989, or 2025- while still made."],
+        ["release_year is the release year of the model, not of the car."],
         ['tags: separate with ";". Write "\\;" for a semicolon inside a tag.'],
         ["Formulas are not accepted."],
     ]

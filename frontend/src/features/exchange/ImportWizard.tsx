@@ -12,6 +12,7 @@ import {
   carryMapping, codeText, COMMIT, initialRequest, isEnded, moveSource, type Preview, PREVIEW, type Request, type Result,
   type RowChoice, sampleHeaders, selectable, SESSION, type Session, statuses, valueText,
 } from "./importState.ts";
+import { ImportCompletion } from "./ImportCompletion.tsx";
 import { NamesStep } from "./NamesStep.tsx";
 import { ImportResult, PagedTable, PreviewRows, PreviewSummary, StrategyOptions } from "./PreviewRows.tsx";
 import { Reconcile } from "./Reconcile.tsx";
@@ -189,7 +190,12 @@ export function ImportWizard() {
   function change(next: Partial<Request>, clear = false) {
     invalidate();
     setProblem(null);
-    setRequest((current) => ({ ...current, ...next }));
+    setRequest((current) => {
+      const merged = { ...current, ...next };
+      // A filled value was looked up under the brand mapping of that moment: another mapping takes it back.
+      if (next.brands && merged.rows) merged.rows = merged.rows.map((choice) => Object.fromEntries(Object.entries(choice).filter(([key]) => key !== "fill")) as typeof choice);
+      return merged;
+    });
     if (clear) {
       setShown(null);
       setServerHeaders(null);
@@ -348,6 +354,7 @@ export function ImportWizard() {
         {step === 2 && preview && <NamesStep preview={preview} request={request} change={change} />}
         {step === 3 && <>
           <StrategyOptions value={request.strategy} change={(strategy) => change({ strategy })} />
+          {preview && <ImportCompletion preview={preview} rows={request.rows ?? []} change={setRow} />}
           {preview && <PreviewRows preview={preview} strategy={request.strategy} rows={request.rows ?? []} change={setRow} />}
         </>}
         {preview && step >= 1 && step <= 3 && preview.warnings.map((code, index) =>

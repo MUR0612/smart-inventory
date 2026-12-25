@@ -12,6 +12,7 @@ from typing import Any
 from ..identity import normalize_text
 from ..text import InvalidText, clean_line, clean_notes
 from ..transitions import MAX_QUANTITY, MAX_TAGS
+from ..vehicle_years import IN_PRODUCTION
 from . import columns
 from .readers import Cell
 
@@ -36,14 +37,21 @@ TEXT_LENGTHS = {
 NOTE_FIELDS = ("customization_notes", "notes")
 # A number cell may have lost leading zeros that these fields keep as text.
 CODE_FIELDS = ("product_code", "race_number")
+# What the user may supply for a row whose own cell is empty.
+FILLABLE = ("generation", "vehicle_variant", "vehicle_year")
 _BOOLEANS = {"true": True, "yes": True, "1": True, "false": False, "no": False, "0": False}
 _WHOLE = re.compile(r"[0-9]{1,10}")
 _SCALE = re.compile(r"(?:1\s*:\s*)?([0-9]{1,5})")
+# One year (1984), a period (1984-1989), or a car still in production (2025-). Also with a dash or a wave dash.
+_PERIOD = re.compile(r"([0-9]{1,10})(?:\s*([-\u2013~\u301c])\s*([0-9]{1,10})?)?")
 
 
 @dataclass
 class Parsed:
-    """``values`` holds only the fields that the row really gives."""
+    """``values`` holds only the fields that the row really gives.
+
+    A cell with a period gives ``vehicle_year`` and ``vehicle_year_end``; a cell with one year only the first.
+    """
 
     values: dict[str, Any] = field(default_factory=dict)
     errors: list[dict[str, str]] = field(default_factory=list)
@@ -56,10 +64,15 @@ class _Invalid(ValueError):
         self.code = code
 
 
-def parse_row(cells: Mapping[str, Cell | None], exported: bool, overrides: Mapping[str, str]) -> Parsed:
+def parse_row(
+    cells: Mapping[str, Cell | None],
+    exported: bool,
+    overrides: Mapping[str, str],
+    fill: Mapping[str, str] | None = None,
+) -> Parsed:
     """``exported``: the file is a recognized DCMS CSV export, so its apostrophes are removed.
 
-    ``overrides`` are corrections that the user typed for single cells.
+    ``overrides`` are corrections that the user typed for single cells. ``fill`` only supplies missing details.
     """
     parsed = Parsed()
     for name in columns.FIELDS:
@@ -69,16 +82,20 @@ def parse_row(cells: Mapping[str, Cell | None], exported: bool, overrides: Mappi
         elif cell is not None and exported and cell.kind == "text":
             text = columns.unescape_cell(cell.value)
             cell = Cell(text) if text.strip() else None
-        if cell is None:
-            continue
         try:
-            value = _value(name, cell)
+            value = _value(name, cell) if cell is not None else None
+            if value is None and name in FILLABLE and fill and name in fill:
+                value = _value(name, Cell(fill[name]))
         except _Invalid as error:
             parsed.errors.append({"field": name, "code": error.code})
             continue
         if value is not None:
+            if name == "vehicle_year":
+                value, end = value
+                if end is not None:
+                    parsed.values["vehicle_year_end"] = end
             parsed.values[name] = value
-            if name in CODE_FIELDS and cell.kind == "number":
+            if name in CODE_FIELDS and cell is not None and cell.kind == "number":
                 parsed.numeric_codes.append(name)
     failed = {error["field"] for error in parsed.errors}
     for name in columns.REQUIRED:
@@ -101,7 +118,9 @@ def _value(name: str, cell: Cell) -> Any:
         raise _Invalid("INVALID_VALUE")
     if name in ("owned_quantity", "preorder_quantity"):
         return _whole(cell.value, 0, MAX_QUANTITY, "INVALID_QUANTITY")
-    if name in ("vehicle_year", "release_year"):
+    if name == "vehicle_year":
+        return _period(cell.value)
+    if name == "release_year":
         return _whole(cell.value, 1000, 9999, "INVALID_YEAR")
     if name == "scale_denominator":
         match = _SCALE.fullmatch(unicodedata.normalize("NFKC", cell.value).strip())
@@ -133,6 +152,29 @@ def _whole(value: str, lowest: int, highest: int, code: str) -> int:
     if not _WHOLE.fullmatch(text) or not lowest <= int(text) <= highest:
         raise _Invalid(code)
     return int(text)
+
+
+def _period(value: str) -> tuple[int, int | None]:
+    """(first, last) year. Last is None for one year. NFKC: an input method may write full-width characters."""
+    match = _PERIOD.fullmatch(unicodedata.normalize("NFKC", value).strip())
+    if not match:
+        raise _Invalid("INVALID_YEAR")
+    first = _whole(match[1], 1000, 9999, "INVALID_YEAR")
+    if match[2] is None:
+        return first, None
+    if match[3] is None:
+        return first, IN_PRODUCTION
+    last = _whole(match[3], first, 9999, "INVALID_YEAR")
+    return first, None if last == first else last
+
+
+def is_vehicle_year(value: str) -> bool:
+    """Whether the text would be accepted in a cell of the column vehicle_year."""
+    try:
+        _period(value)
+    except _Invalid:
+        return False
+    return True
 
 
 def _clean(value: str, clean, limit: int) -> str | None:

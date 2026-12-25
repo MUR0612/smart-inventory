@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Item } from "../../api/types.ts";
 import { Badge, categoryName, MISSING, orMissing } from "../../components/feedback.tsx";
 import { type MessageKey, useI18n } from "../../i18n/i18n.ts";
+import { periodText } from "../item-form/form.ts";
 
 type Fact = [MessageKey, ReactNode];
 
@@ -124,7 +125,7 @@ export function VehicleFacts({ item, hide }: { item: Item; hide?: ReadonlySet<Me
         ["field.model_name", item.model_name],
         ["field.generation", orMissing(item.generation)],
         ["field.vehicle_variant", orMissing(item.vehicle_variant)],
-        ["field.vehicle_year", orMissing(item.vehicle_year)],
+        ["field.vehicle_year", orMissing(periodText(item.vehicle_year, item.vehicle_year_end) || null)],
         ["field.market", item.market_country ? country(item.market_country) : MISSING],
         ["field.category", categoryName(t, item.vehicle_category)],
       ]}

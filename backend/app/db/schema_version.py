@@ -3,4 +3,4 @@
 Raise it together with every new file in db/migrations.
 """
 
-EXPECTED_SCHEMA_VERSION = 3
+EXPECTED_SCHEMA_VERSION = 4

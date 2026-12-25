@@ -1,13 +1,17 @@
 import { useState } from "react";
+import { entryOf, slugOf, useCatalog } from "../api/reference.ts";
+
+export type MarkKind = "car" | "maker" | "tuner";
 
 /**
- * Logos are local files that Frank has cleared for use: src/assets/logos/<name in lower case, spaces as ->.svg
- * There are none yet, so every brand shows the first letters of its name. A logo that cannot be shown does the same.
+ * Logos are local files with a confirmed licence: src/assets/logos/<kind>/<slug>.svg or .png (contract V1.1).
+ * A name without a file shows its first letters, and so does a logo that cannot be shown.
  */
-const LOGOS = import.meta.glob<string>("../assets/logos/*.svg", { eager: true, query: "?url", import: "default" });
+const LOGOS = import.meta.glob<string>("../assets/logos/{car,maker,tuner}/*.{svg,png}", { eager: true, query: "?url", import: "default" });
+const LISTS = { car: "car_brands", maker: "manufacturers", tuner: "tuners" } as const;
 
-function logoOf(name: string): string | undefined {
-  return LOGOS[`../assets/logos/${name.toLowerCase().replaceAll(" ", "-")}.svg`];
+function fileOf(kind: MarkKind, slug: string): string | undefined {
+  return LOGOS[`../assets/logos/${kind}/${slug}.svg`] ?? LOGOS[`../assets/logos/${kind}/${slug}.png`];
 }
 
 /** "Liberty Walk" gives LW, "Nissan" NI, "日産" 日産. */
@@ -19,13 +23,18 @@ export function abbreviation(name: string): string {
 }
 
 /** Decoration next to the name, which is always shown as text. */
-export function BrandMark({ name, logo = logoOf(name) }: { name: string; logo?: string | undefined }) {
+export function BrandMark({ name, kind = "car", logo }: { name: string; kind?: MarkKind; logo?: string | undefined }) {
   const [broken, setBroken] = useState<string | null>(null);
+  const direct = logo ?? fileOf(kind, slugOf(name));
+  // The catalog is only needed for a name that may be an alias.
+  const catalog = useCatalog(!direct && Object.keys(LOGOS).some((path) => path.includes(`/${kind}/`)));
+  const entry = direct ? undefined : entryOf(catalog?.[LISTS[kind]], name);
+  const shown = direct ?? (entry && fileOf(kind, entry.slug));
   const shape = Array.from(name).reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0) % 3;
-  if (logo && broken !== logo) {
+  if (shown && broken !== shown) {
     return (
-      <span className="mark" aria-hidden="true">
-        <img src={logo} alt="" onError={() => setBroken(logo)} />
+      <span className="mark has-logo" aria-hidden="true">
+        <img src={shown} alt="" onError={() => setBroken(shown)} />
       </span>
     );
   }

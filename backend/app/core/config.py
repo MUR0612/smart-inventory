@@ -11,6 +11,7 @@ from pathlib import Path
 
 ENVIRONMENTS = ("local", "test")
 LOG_LEVELS = ("INFO", "WARNING", "ERROR")  # DEBUG would let libraries log payloads
+DEFAULT_REFERENCE_DIR = Path("/var/lib/dcms-reference")
 _IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,31}")
 _HOSTNAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?")
 _SECRET = re.compile(r"[A-Za-z0-9_-]{32,128}")
@@ -39,6 +40,7 @@ class Settings:
     log_level: str
     database: DatabaseSettings
     static_dir: Path = Path("/srv/static")
+    reference_dir: Path = DEFAULT_REFERENCE_DIR
 
     @property
     def allowed_hosts(self) -> frozenset[str]:
@@ -114,6 +116,7 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
         public_port=reader.port("DCMS_PUBLIC_PORT", 8080, 1024),
         log_level=reader.choice("DCMS_LOG_LEVEL", LOG_LEVELS, "INFO"),
         database=reader.database("APP"),
+        reference_dir=Path(environ.get("DCMS_REFERENCE_DIR") or DEFAULT_REFERENCE_DIR),
     )
     reader.finish()
     return settings

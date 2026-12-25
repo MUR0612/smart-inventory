@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { read } from "../../api/client.ts";
+import { type CatalogEntry, entryOf, matchesName, matchKey, useCatalog } from "../../api/reference.ts";
 import type { Brand, Country, Entry } from "../../api/types.ts";
 import { type ReadState, useRead } from "../../api/useRead.ts";
 import { Button, Checkbox, type Choice, Field, Input, Select, TextArea } from "../../components/controls.tsx";
 import { type FieldProblem, Notice } from "../../components/feedback.tsx";
 import { type I18n, useI18n } from "../../i18n/i18n.ts";
 import { EntryDialog, type EntryKind } from "../catalog/EntryDialog.tsx";
+import { CarLookup } from "../reference/CarLookup.tsx";
 import { CATEGORIES } from "../list/listState.ts";
 import { type ItemField, type ItemValues, LABELS, LAYERS, LENGTHS, type StartField, type StartValues } from "./form.ts";
 
@@ -56,10 +58,80 @@ interface ItemFieldsProps {
   customized?: boolean;
 }
 
+/** A select that can be narrowed by typing a name or an alias of the catalog. Typing never changes the value; Enter takes the best match. */
+function SearchedSelect({ searchLabel, list, choices, onChange, ...control }: Parameters<typeof Select>[0] & { searchLabel: string; list: "car_brands" | "manufacturers" }) {
+  const [typed, setTyped] = useState("");
+  const entries: CatalogEntry[] | undefined = useCatalog(typed !== "")?.[list];
+  const matching = (text: string) => choices.filter(({ value, label }) => value !== "" && matchesName(entries, label, text));
+  const found = typed.trim() === "" ? null : matching(typed);
+  const best = () => found?.find(({ label }) => matchKey(label) === matchKey(typed)) ?? found?.find(({ label }) => label === entryOf(entries, typed)?.name) ?? found?.[0];
+  return (
+    <>
+      <Input
+        type="search"
+        aria-label={searchLabel}
+        placeholder={searchLabel}
+        autoComplete="off"
+        disabled={control.disabled}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          const chosen = best();
+          if (chosen) onChange(chosen.value);
+        }}
+      />
+      <Select {...control} choices={found ? choices.filter((one) => one.value === "" || one.value === control.value || found.includes(one)) : choices} onChange={onChange} />
+    </>
+  );
+}
+
+function TunerNames({ used }: { used: readonly { name: string }[] }) {
+  const catalog = useCatalog();
+  // The other spellings are the label: a browser also finds an option by it, so "LBWK" finds Liberty Walk.
+  const offered = [...(catalog?.tuners ?? []), ...used.map(({ name }) => ({ name, aliases: [] as string[] }))];
+  const names = new Map<string, { name: string; aliases: string[] }>();
+  for (const one of offered) if (!names.has(matchKey(one.name))) names.set(matchKey(one.name), one);
+  return (
+    <datalist id="item-tuners">
+      {[...names.values()].map(({ name, aliases }) => (
+        <option key={name} value={name} {...(aliases.length > 0 ? { label: aliases.join(" / ") } : {})} />
+      ))}
+    </datalist>
+  );
+}
+
 /** The one form for an item, in three layers. A closed layer keeps its values; only its controls are away. */
 export function ItemFields({ values, onChange, start, onStart, problems, choices, open, onOpen, disabled, customized = false }: ItemFieldsProps) {
   const { t, country, locale } = useI18n();
   const [adding, setAdding] = useState<EntryKind | null>(null);
+
+  // The market follows the country of the chosen car brand, as long as nobody chose another market.
+  const originOf = (id: string) => {
+    if (id === "") return "";
+    const found = choices.brands.data?.items.find((one) => String(one.id) === id);
+    return found && String(found.origin_country_id ?? "");
+  };
+  /** A market that the user chose is never replaced, also when it is the country of the brand. */
+  const chosenMarket = useRef(false);
+  // Set by a choice of another brand: the market that the new brand may replace. The next item of a series starts
+  // with its brand and, when the list of brands was not there yet, without a market.
+  const replaceable = useRef<string | null>(start && values.car_brand_id !== "" && values.market_country_id === "" ? "" : null);
+  const change = (next: Partial<ItemValues>) => {
+    if (next.car_brand_id !== undefined && next.car_brand_id !== values.car_brand_id) {
+      replaceable.current = originOf(values.car_brand_id) ?? replaceable.current ?? "";
+    }
+    onChange(next);
+  };
+  const origin = originOf(values.car_brand_id);
+  useEffect(() => {
+    // A brand that was just added is not in the list yet: wait for it.
+    if (replaceable.current === null || origin === undefined) return;
+    const market = values.market_country_id;
+    if (!chosenMarket.current && (market === "" || market === replaceable.current) && market !== origin) onChange({ market_country_id: origin });
+    replaceable.current = null;
+  });
   const field = (name: FormField, more: { required?: boolean; hint?: string } = {}) => ({ id: idOf(name), label: t(LABELS[name]), error: problems[name], ...more });
 
   const text = (name: keyof typeof LENGTHS, more: { required?: boolean; hint?: string } = {}) => (
@@ -67,9 +139,19 @@ export function ItemFields({ values, onChange, start, onStart, problems, choices
       {(control) => <Input {...control} autoComplete="off" maxLength={LENGTHS[name]} disabled={disabled} value={values[name]} onChange={(event) => onChange({ [name]: event.target.value })} />}
     </Field>
   );
+  // The period needs a separator, which a numeric keyboard may not have.
   const year = (name: "vehicle_year" | "release_year") => (
-    <Field {...field(name)}>
-      {(control) => <Input {...control} inputMode="numeric" autoComplete="off" maxLength={4} disabled={disabled} value={values[name]} onChange={(event) => onChange({ [name]: event.target.value })} />}
+    <Field {...field(name, name === "vehicle_year" ? { hint: t("form.periodHint") } : {})}>
+      {(control) => (
+        <Input
+          {...control}
+          {...(name === "release_year" ? { inputMode: "numeric" as const, maxLength: 4 } : {})}
+          autoComplete="off"
+          disabled={disabled}
+          value={values[name]}
+          onChange={(event) => onChange({ [name]: event.target.value })}
+        />
+      )}
     </Field>
   );
   const quantity = (name: "owned_quantity" | "preorder_quantity") =>
@@ -88,7 +170,15 @@ export function ItemFields({ values, onChange, start, onStart, problems, choices
       <div className="stack tight">
         <Field {...field(name, { required: true })}>
           {(control) => (
-            <Select {...control} disabled={disabled} value={chosen} choices={[{ value: "", label: t("form.choose") }, ...lost, ...known]} onChange={(id) => onChange({ [name]: id })} />
+            <SearchedSelect
+              {...control}
+              disabled={disabled}
+              value={chosen}
+              searchLabel={t("form.searchEntry", { name: t(LABELS[name]) })}
+              list={name === "car_brand_id" ? "car_brands" : "manufacturers"}
+              choices={[{ value: "", label: t("form.choose") }, ...lost, ...known]}
+              onChange={(id) => change({ [name]: id })}
+            />
           )}
         </Field>
         <div>
@@ -135,6 +225,17 @@ export function ItemFields({ values, onChange, start, onStart, problems, choices
       </Field>
       {quantity("owned_quantity")}
       {quantity("preorder_quantity")}
+      <div className="whole">
+        <CarLookup
+          brand={choices.brands.data?.items.find(({ id }) => String(id) === values.car_brand_id)?.name ?? ""}
+          values={values}
+          disabled={disabled}
+          onFill={(change) => {
+            onChange(change);
+            if (!open.includes(1)) onOpen([...open, 1]);
+          }}
+        />
+      </div>
     </div>,
     <div key="details" className="fields">
       {text("generation")}
@@ -158,12 +259,8 @@ export function ItemFields({ values, onChange, start, onStart, problems, choices
               value={values.tuner}
               onChange={(event) => onChange({ tuner: event.target.value })}
             />
-            {/* Names in use, as a help only: without them any text can still be typed (D19). */}
-            <datalist id="item-tuners">
-              {(choices.tuners.data?.items ?? []).map(({ name }) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
+            {/* Names in use and of the catalog, as a help only: any text can still be typed (D19). */}
+            <TunerNames used={choices.tuners.data?.items ?? []} />
           </>
         )}
       </Field>
@@ -208,7 +305,10 @@ export function ItemFields({ values, onChange, start, onStart, problems, choices
               ...(values.market_country_id !== "" && countries.length === 0 ? [{ value: values.market_country_id, label: t("state.loading") }] : []),
               ...countries,
             ]}
-            onChange={(market_country_id) => onChange({ market_country_id })}
+            onChange={(market_country_id) => {
+              chosenMarket.current = true;
+              onChange({ market_country_id });
+            }}
           />
         )}
       </Field>
@@ -272,7 +372,7 @@ export function ItemFields({ values, onChange, start, onStart, problems, choices
           kind={adding}
           onClose={() => setAdding(null)}
           onSaved={({ id }) => {
-            if (adding === "car-brands") onChange({ car_brand_id: String(id) });
+            if (adding === "car-brands") change({ car_brand_id: String(id) });
             else if (adding === "manufacturers") onChange({ model_manufacturer_id: String(id) });
             else onChange({ tag_ids: [...values.tag_ids, id] });
           }}

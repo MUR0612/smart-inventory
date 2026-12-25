@@ -242,7 +242,8 @@ function Merge({ id, source }: { id: string; source: Item | undefined }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {seen.differing_fields.map((field) => (
+                    {/* The end of a period is part of the one vehicle year that the table shows. */}
+                    {[...new Set(seen.differing_fields.map((field) => (field === "vehicle_year_end" ? "vehicle_year" : field)))].map((field) => (
                       <tr key={field}>
                         <th scope="row">{Object.hasOwn(LABELS, field) ? t(LABELS[field as ItemField]) : field}</th>
                         <td>{fieldText(seen.source, field)}</td>

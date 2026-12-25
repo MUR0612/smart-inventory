@@ -24,6 +24,8 @@ const count = integer(0);
 const quantity = integer(0, UINT_MAX);
 const catalogId = integer(1, UINT_MAX);
 const year = integer(1000, 9999);
+/** The end of a production period: 0 is a car still in production. */
+const yearEnd: Check = (value) => value === 0 || year(value);
 const digest = pattern(/^[0-9a-f]{64}$/);
 const decimal = pattern(/^[1-9]\d{0,19}$/);
 const bigId: Check = (value) => typeof value === "string" && decimal(value) && (value.length < 20 || value <= "18446744073709551615");
@@ -60,6 +62,7 @@ const item = shape<Schemas["ItemDetail"]>({
   generation: optional(text),
   vehicle_variant: optional(text),
   vehicle_year: optional(year),
+  vehicle_year_end: optional(yearEnd),
   market_country: optional(country),
   vehicle_category: optional(oneOf("road", "tuned", "race", "police", "emergency", "commercial", "concept", "other")),
   tuner: optional(text),
@@ -169,6 +172,11 @@ const mergePreview: Check = (value) => merge(value) &&
 const customizePreview = shape<Schemas["CustomizePreviewResult"]>({ source: item, target: optional(item), duplicate: optional(duplicates), source_owned_after: quantity, target_owned_after: quantity, confirmation: optional(digest) });
 const customized = shape<Schemas["CustomizeResult"]>({ source: item, target: item });
 
+const online = oneOf("off", "not_needed", "used", "failed");
+const vehicleSearch = shape<Schemas["SearchResult"]>({ candidates: list(isRecord, 0, 20), online });
+const photoPreview = shape<Schemas["PhotoPreview"]>({ photo: optional(isRecord), online });
+const completion = shape<Schemas["CompletionResult"]>({ rows: list(isRecord, 0, 200), online });
+
 interface Expected {
   /** The success statuses. */
   ok: readonly number[];
@@ -197,6 +205,11 @@ const NOT_CUSTOMIZABLE = { 422: ["INVALID_MERGE_TARGET", "QUANTITY_OVERFLOW"] };
 /** Every write of the contract. A new one does not compile until it is listed here. */
 export const EXPECTED: Record<Write, Expected> = {
   "post /api/v1/car-brands": added(brand),
+  "post /api/v1/reference/vehicles/search": answers(200, vehicleSearch, {}),
+  "post /api/v1/reference/photos/preview": answers(200, photoPreview, {}),
+  "put /api/v1/reference/photos/confirm": answers(204, null, { 404: ["REFERENCE_NOT_FOUND"], 503: ["REFERENCE_CACHE_UNAVAILABLE"] }),
+  "post /api/v1/reference/photos/unconfirm": answers(204, null, { 503: ["REFERENCE_CACHE_UNAVAILABLE"] }),
+  "post /api/v1/reference/complete": answers(200, completion, {}),
   "patch /api/v1/car-brands/{entry_id}": renamed(brand),
   "delete /api/v1/car-brands/{entry_id}": entryGone("REFERENCE_IN_USE"),
   "post /api/v1/manufacturers": added(entry),
@@ -367,6 +380,7 @@ function refusalDetails(write: string, code: string, message: string, details: F
     case "UNSUPPORTED_FILE_TYPE":
     case "INVALID_FORMAT":
     case "COVER_NOT_FOUND":
+    case "REFERENCE_CACHE_UNAVAILABLE":
     case "IMPORT_SESSION_NOT_FOUND":
     case "IMPORT_SESSION_EXPIRED":
     case "IMPORT_SESSION_CONSUMED":
@@ -404,6 +418,6 @@ export function serverError(status: number, body: unknown, write?: string): Serv
   if (!nonempty(message) || !refusalDetails(write, code, message, details)) return null;
   const said = details.outcome;
   if (code !== "DATABASE_UNAVAILABLE" && said !== undefined && said !== "not_committed") return null;
-  const refused = status < 500 || (code === "DATABASE_UNAVAILABLE" && said === "not_committed");
+  const refused = status < 500 || code === "REFERENCE_CACHE_UNAVAILABLE" || (code === "DATABASE_UNAVAILABLE" && said === "not_committed");
   return { code, details, refused };
 }

@@ -17,6 +17,7 @@ services:
       DCMS_ENV: ${DCMS_ENV:-local}
       DCMS_PUBLIC_PORT: ${DCMS_HOST_PORT:-8080}
       DCMS_LOG_LEVEL: ${DCMS_LOG_LEVEL:-INFO}
+      DCMS_REFERENCE_DIR: /var/lib/dcms-reference
       DCMS_DB_HOST: db
       DCMS_DB_PORT: "3306"
       DCMS_DB_NAME: ${DCMS_DB_NAME:?run scripts/init_env.py}
@@ -29,6 +30,8 @@ services:
       db:
         condition: service_healthy
     read_only: true
+    volumes:
+      - reference_cache:/var/lib/dcms-reference
     tmpfs: ["/tmp:size=256m,mode=1777"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -119,6 +122,7 @@ networks:
     internal: true
 
 volumes:
+  reference_cache:
   # A restore loads into a new volume; switching to it sets DCMS_DB_VOLUME (scripts/dcms_backup.py).
   # The volume it replaces is kept.
   mysql_data:

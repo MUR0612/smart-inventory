@@ -137,7 +137,7 @@ const texts = {
   "exchange.code.FORMULA_NOT_ALLOWED": ["不可使用公式儲存格。","Formula cells are not allowed.","数式セルは使用できません。"],
   "exchange.code.INVALID_VALUE": ["無法讀取儲存格的值。","The cell value is not supported.","セルの値に対応していません。"],
   "exchange.code.INVALID_BOOLEAN": ["無法辨識是或否。","Enter a recognized true or false value.","認識可能な真偽値を入力してください。"],
-  "exchange.code.INVALID_YEAR": ["年份須為四位數。","The year must have four digits.","年は 4 桁で入力してください。"],
+  "exchange.code.INVALID_YEAR": ["年份須為四位數；車輛年份也可寫生產期間，例如 1984-1989，仍在生產寫 2025-。","A year has four digits; the vehicle year may also be a period such as 1984-1989, or 2025- while still in production.","年は 4 桁です。車両の年式は 1984-1989 のような期間、生産中の場合は 2025- でも入力できます。"],
   "exchange.code.INVALID_SCALE": ["無法辨識比例。","The scale is not valid.","縮尺が無効です。"],
   "exchange.code.INVALID_CATEGORY": ["無法辨識車輛類別。","The vehicle category is not valid.","車両カテゴリが無効です。"],
   "exchange.code.UNKNOWN_COUNTRY": ["無法辨識國家代碼。","The country code is not recognized.","国コードを認識できません。"],

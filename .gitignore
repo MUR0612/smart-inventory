@@ -91,6 +91,7 @@ test-evidence/
 /backend/app/**
 !/backend/app/**/
 !/backend/app/**/*.py
+!/backend/app/services/reference/data/*.json
 /backend/app/**/__pycache__/
 /frontend/src/**
 !/frontend/src/**/
@@ -98,5 +99,6 @@ test-evidence/
 !/frontend/src/**/*.tsx
 !/frontend/src/**/*.css
 !/frontend/src/**/*.svg
+!/frontend/src/assets/logos/**/*.png
 !/frontend/src/**/*.woff2
 !/frontend/src/i18n/*.json

@@ -1,4 +1,9 @@
 # DCMS — Progress and handover
+**V1.1 驗收（2026-12-25，D49）：** Owner 驗收通過並授權 commit 與更新正式版；升級與退回已用合成資料演練通過。下方較早的「未提交／等待驗收」記錄以本行為準。
+**V1.1 回饋批次（2026-12-25，DCMS-V1.1-03）：** 市場國隨品牌自動帶入、車廠 Logo 122、改裝品牌 116；候選版 8091 已更新，未提交，等待 Owner 驗收。見 [V1_1_REPORT.md](V1_1_REPORT.md)。
+**V1.1 回饋批次（2026-12-25，DCMS-V1.1-02）：** 車輛年份改為生產期間（schema 4，migration 004），候選版 8091 已更新，未提交，等待 Owner 驗收。正式版仍為 V1.0、schema 3；升級步驟見 [V1_1_REPORT.md](V1_1_REPORT.md) §13。
+**V1.1（2026-12-25，DCMS-V1.1-01）：** 候選版本已整合，未提交，等待 Owner 實際操作驗收。內容、驗證與未完成項目見 [V1_1_REPORT.md](V1_1_REPORT.md)。正式版仍為 V1.0。
+
 Date: 2026-12-22. Specification: **DCMS V1.0 Specification**. Phase 1F.5.4 completed; Phase 1F.5.5 freeze approved and **sealed** by the commit that records this line (commit and push authorized by Frank; no tag). Phase 2 Batch 1 test results: TEST_EVIDENCE.md. Updated 2026-12-23 for the Phase 3 design baseline, the CA-01 and CA-02 contract alignment, and Phase 3 Batch 01 (below); on 2026-12-24 for Batches 02, 03 and 04.
 
 | Phase | State |

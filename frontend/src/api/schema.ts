@@ -547,6 +547,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reference/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reference Catalog */
+        get: operations["reference_catalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Reference Rows */
+        post: operations["complete_reference_rows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Reference Photos */
+        get: operations["list_reference_photos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reference Photo */
+        get: operations["get_reference_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/photos/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Confirm Reference Photo */
+        put: operations["confirm_reference_photo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/photos/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Reference Photo */
+        post: operations["preview_reference_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/photos/unconfirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unconfirm Reference Photo */
+        post: operations["unconfirm_reference_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reference/vehicles/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Reference Vehicles */
+        post: operations["search_reference_vehicles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/health": {
         parameters: {
             query?: never;
@@ -736,6 +872,50 @@ export interface components {
             /** Origin Country Id */
             origin_country_id?: number | null;
         };
+        /** Candidate */
+        Candidate: {
+            /** Brand */
+            brand: string;
+            /** Generation */
+            generation: string | null;
+            /** Model Name */
+            model_name: string;
+            /** Production End */
+            production_end: number | null;
+            /** Production Start */
+            production_start: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "local" | "wikidata";
+            /** Source Url */
+            source_url: string | null;
+            /** Variant */
+            variant: string | null;
+            /** Wikidata Id */
+            wikidata_id: string | null;
+        };
+        /** Catalog */
+        Catalog: {
+            /** Car Brands */
+            car_brands: components["schemas"]["CatalogEntry"][];
+            /** Manufacturers */
+            manufacturers: components["schemas"]["CatalogEntry"][];
+            /** Tuners */
+            tuners: components["schemas"]["CatalogEntry"][];
+        };
+        /** CatalogEntry */
+        CatalogEntry: {
+            /** Aliases */
+            aliases: string[];
+            /** Country Code */
+            country_code: string | null;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** Checks */
         Checks: {
             /** Database */
@@ -803,6 +983,70 @@ export interface components {
             result: "new" | "update" | "unchanged";
             /** Row */
             row: number;
+        };
+        /** CompletedRow */
+        CompletedRow: {
+            /** Candidates */
+            candidates: components["schemas"]["Candidate"][];
+            /** Row */
+            row: number;
+        };
+        /** CompletionRequest */
+        CompletionRequest: {
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
+            /** Rows */
+            rows: components["schemas"]["CompletionRow"][];
+        };
+        /** CompletionResult */
+        CompletionResult: {
+            /**
+             * Online
+             * @enum {string}
+             */
+            online: "off" | "not_needed" | "used" | "failed";
+            /** Rows */
+            rows: components["schemas"]["CompletedRow"][];
+        };
+        /** CompletionRow */
+        CompletionRow: {
+            /** Brand */
+            brand: string;
+            /** Generation */
+            generation?: string | null;
+            /** Model Name */
+            model_name: string;
+            /** Row */
+            row: number;
+        };
+        /** ConfirmedPhoto */
+        ConfirmedPhoto: {
+            /** Brand */
+            brand: string;
+            /** Generation */
+            generation: string | null;
+            /** Model Name */
+            model_name: string;
+            photo: components["schemas"]["Photo"];
+        };
+        /** ConfirmedPhotos */
+        ConfirmedPhotos: {
+            /** Items */
+            items: components["schemas"]["ConfirmedPhoto"][];
+        };
+        /** ConfirmPhoto */
+        ConfirmPhoto: {
+            /** Brand */
+            brand: string;
+            /** Generation */
+            generation?: string | null;
+            /** Model Name */
+            model_name: string;
+            /** Photo Id */
+            photo_id: string;
         };
         /**
          * Conversion
@@ -1133,6 +1377,8 @@ export interface components {
             vehicle_variant?: string | null;
             /** Vehicle Year */
             vehicle_year?: number | null;
+            /** Vehicle Year End */
+            vehicle_year_end?: number | null;
         };
         /** ItemDetail */
         ItemDetail: {
@@ -1197,6 +1443,8 @@ export interface components {
             vehicle_variant: string | null;
             /** Vehicle Year */
             vehicle_year: number | null;
+            /** Vehicle Year End */
+            vehicle_year_end: number | null;
         };
         /** ItemList */
         ItemList: {
@@ -1256,6 +1504,8 @@ export interface components {
             vehicle_variant?: string | null;
             /** Vehicle Year */
             vehicle_year?: number | null;
+            /** Vehicle Year End */
+            vehicle_year_end?: number | null;
         };
         /** Label */
         Label: {
@@ -1446,6 +1696,8 @@ export interface components {
             vehicle_variant?: string | null;
             /** Vehicle Year */
             vehicle_year?: number | null;
+            /** Vehicle Year End */
+            vehicle_year_end?: number | null;
         };
         /**
          * Overview
@@ -1490,6 +1742,49 @@ export interface components {
             total_items: number;
             /** Total Pages */
             total_pages: number;
+        };
+        /** Photo */
+        Photo: {
+            /** Author */
+            author: string;
+            /** Height */
+            height: number;
+            /** License */
+            license: string;
+            /** Photo Id */
+            photo_id: string;
+            /** Source Url */
+            source_url: string;
+            /** Width */
+            width: number;
+        };
+        /** PhotoLookup */
+        PhotoLookup: {
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
+            /** Wikidata Id */
+            wikidata_id: string;
+        };
+        /** PhotoPreview */
+        PhotoPreview: {
+            /**
+             * Online
+             * @enum {string}
+             */
+            online: "off" | "not_needed" | "used" | "failed";
+            photo: components["schemas"]["Photo"] | null;
+        };
+        /** PhotoVehicle */
+        PhotoVehicle: {
+            /** Brand */
+            brand: string;
+            /** Generation */
+            generation?: string | null;
+            /** Model Name */
+            model_name: string;
         };
         /** Preview */
         Preview: {
@@ -1633,6 +1928,7 @@ export interface components {
              * @default false
              */
             create_distinct: boolean;
+            fill?: components["schemas"]["RowFill"];
             /** Match Model Id */
             match_model_id?: string | null;
             /** Product Code */
@@ -1642,12 +1938,31 @@ export interface components {
             /** Row */
             row: number;
         };
+        /** RowFill */
+        RowFill: {
+            /** Generation */
+            generation?: string | null;
+            /** Vehicle Variant */
+            vehicle_variant?: string | null;
+            /** Vehicle Year */
+            vehicle_year?: string | null;
+        };
         /** ScaleUnits */
         ScaleUnits: {
             /** Owned Quantity */
             owned_quantity: number;
             /** Scale Denominator */
             scale_denominator: number | null;
+        };
+        /** SearchResult */
+        SearchResult: {
+            /** Candidates */
+            candidates: components["schemas"]["Candidate"][];
+            /**
+             * Online
+             * @enum {string}
+             */
+            online: "off" | "not_needed" | "used" | "failed";
         };
         /** Sheet */
         Sheet: {
@@ -1688,6 +2003,18 @@ export interface components {
             model_count: number;
             /** Name */
             name: string;
+        };
+        /** VehicleSearch */
+        VehicleSearch: {
+            /** Brand */
+            brand: string;
+            /**
+             * Online
+             * @default false
+             */
+            online: boolean;
+            /** Query */
+            query: string;
         };
         /** Version */
         Version: {
@@ -5052,6 +5379,508 @@ export interface operations {
             };
             /** @description DATABASE_UNAVAILABLE */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reference_catalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    complete_reference_rows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompletionResult"];
+                };
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_reference_photos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmedPhotos"];
+                };
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_reference_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REFERENCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    confirm_reference_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPhoto"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REFERENCE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REFERENCE_CACHE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    preview_reference_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoLookup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoPreview"];
+                };
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    unconfirm_reference_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoVehicle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REFERENCE_CACHE_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    search_reference_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleSearch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResult"];
+                };
+            };
+            /** @description BAD_REQUEST */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description REQUEST_ORIGIN_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description VALIDATION_ERROR */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

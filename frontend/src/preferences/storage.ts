@@ -18,6 +18,8 @@ export interface Preferences {
   quickFilter: boolean;
   /** IDs of car brands. Names of tuning brands are data of the owner and are never stored (D20). */
   brandPins: readonly number[];
+  /** Car data may be looked up on the public sources. Off until the owner says so. */
+  onlineLookup: boolean;
 }
 
 export const MAX_PINS = 8;
@@ -28,6 +30,7 @@ export const DEFAULTS: Preferences = {
   columns: ["brand", "generation", "edition", "maker", "scale", "livery", "owned"],
   quickFilter: true,
   brandPins: [],
+  onlineLookup: false,
 };
 export const STORAGE_KEY = "dcms.preferences";
 
@@ -51,16 +54,18 @@ export function loadPreferences(): Preferences {
     locale: allowed(stored.locale, LOCALES, DEFAULTS.locale),
     columns: Array.isArray(columns) ? COLUMNS.filter((column) => columns.includes(column)) : DEFAULTS.columns,
     quickFilter: stored.quickFilter !== false,
+    onlineLookup: stored.onlineLookup === true,
     brandPins: Array.isArray(brandPins) ? [...new Set(brandPins.filter(isPin))].slice(0, MAX_PINS) : DEFAULTS.brandPins,
   };
 }
 
-export function savePreferences({ theme, density, locale, columns, quickFilter, brandPins }: Preferences): void {
+export function savePreferences({ theme, density, locale, columns, quickFilter, brandPins, onlineLookup }: Preferences): void {
   // What is at its default is left out.
   const more = {
     ...(columns.join() === DEFAULTS.columns.join() ? {} : { columns }),
     ...(quickFilter ? {} : { quickFilter }),
     ...(brandPins.length === 0 ? {} : { brandPins }),
+    ...(onlineLookup ? { onlineLookup } : {}),
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, density, locale, ...more }));

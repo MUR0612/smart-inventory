@@ -567,8 +567,10 @@ def labelled(restore_id: str, folder: Path) -> Path:
     """The Compose file that marks what a project of this program starts, and keeps it from starting again by itself."""
     label = f'labels: {{ dcms.restore_id: "{restore_id}" }}'
     override = folder / "restore.yaml"
+    # The reference cache is rebuildable; in memory here, so that no restore leaves a volume of it behind.
+    cache = "volumes: [{ type: tmpfs, target: /var/lib/dcms-reference }]"
     override.write_text(
-        f'services:\n  app: {{ restart: "no", {label} }}\n  db: {{ restart: "no", {label} }}\n'
+        f'services:\n  app: {{ restart: "no", {label}, {cache} }}\n  db: {{ restart: "no", {label} }}\n'
         f"networks:\n  edge: {{ {label} }}\n  data: {{ {label} }}\n",
         encoding="utf-8",
     )

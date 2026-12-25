@@ -88,7 +88,7 @@ def _read(session: Session, options: Options) -> _Source:
     for number, cells in table.rows:
         decision = options.rows.get(number, Decision())
         named = {name: cells[index] for name, index in mapping.items()}
-        rows.append((number, values.parse_row(named, exported, decision.values), decision))
+        rows.append((number, values.parse_row(named, exported, decision.values, decision.fill), decision))
     return _Source(table.headers, mapping, warnings, rows)
 
 

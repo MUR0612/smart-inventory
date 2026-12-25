@@ -5,6 +5,7 @@ import { DataTable, type Column } from "../../components/DataTable.tsx";
 import { Badge, type Tone } from "../../components/feedback.tsx";
 import { Pagination, type PageSize } from "../../components/Pagination.tsx";
 import { useI18n } from "../../i18n/i18n.ts";
+import { periodOf, periodText } from "../item-form/form.ts";
 import {
   codeText, fieldName, kindLabels, kinds, type Preview, type Result, type Row, type RowChoice,
   statuses, strategies, type Strategy, valueText,
@@ -148,12 +149,36 @@ function RowDecisions({ row, choice, strategy, change }: {
   );
 }
 
+/** Start and end of the production period are shown as one value. */
+function joinedValues(values: Row["values"]): [string, unknown][] {
+  const { vehicle_year, vehicle_year_end } = periodOf(values);
+  if (vehicle_year === null) return Object.entries(values);
+  return Object.entries(values)
+    .filter(([field]) => field !== "vehicle_year_end")
+    .map(([field, value]) => [field, field === "vehicle_year" ? periodText(vehicle_year, vehicle_year_end) : value]);
+}
+
+/** A side of the period that does not change is taken from the values of the row. */
+function joinedChanges({ values, changes }: Row): [string, { from?: unknown; to?: unknown }][] {
+  const { vehicle_year: start, vehicle_year_end: end, ...others } = changes;
+  if (!start && !end) return Object.entries(changes);
+  const now = periodOf(values);
+  const period = (side: "from" | "to") => {
+    const { vehicle_year, vehicle_year_end } = periodOf({
+      vehicle_year: start ? start[side] : now.vehicle_year,
+      vehicle_year_end: end ? end[side] : now.vehicle_year_end,
+    });
+    return periodText(vehicle_year, vehicle_year_end);
+  };
+  return [...Object.entries(others), ["vehicle_year", { from: period("from"), to: period("to") }]];
+}
+
 function RowValues({ row }: { row: Row }) {
   const { t } = useI18n();
   return <details>
     <summary>{t("exchange.values")}</summary>
     <dl className="exchange-facts">
-      {Object.entries(row.values).map(([field, value]) => <div key={field}><dt>{fieldName(t, field)}</dt><dd>{valueText(value)}</dd></div>)}
+      {joinedValues(row.values).map(([field, value]) => <div key={field}><dt>{fieldName(t, field)}</dt><dd>{valueText(value)}</dd></div>)}
     </dl>
   </details>;
 }
@@ -187,7 +212,7 @@ export function PreviewRows({ preview, strategy, rows, change }: {
           { key: "report", label: t("exchange.details"), width: 22, cell: (row) => <RowReport row={row} /> },
           { key: "changes", label: t("exchange.changes"), width: 22, cell: (row) => (
             Object.keys(row.changes).length ? <dl className="exchange-facts">
-              {Object.entries(row.changes).map(([field, { from, to }]) => (
+              {joinedChanges(row).map(([field, { from, to }]) => (
                 <div key={field}><dt>{fieldName(t, field)}</dt><dd>{valueText(from)} → {valueText(to)}</dd></div>
               ))}
             </dl> : "—"

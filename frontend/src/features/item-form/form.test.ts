@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../api/errors.ts";
 import { item } from "../../test/helpers.tsx";
-import { changedFields, createBody, EMPTY, fieldsOf, identityOf, type ItemValues, LABELS, LAYERS, patchBody, problemsOf, rebase, startFor, valuesOf } from "./form.ts";
+import { changedFields, createBody, EMPTY, fieldsOf, identityOf, type ItemValues, LABELS, LAYERS, parsePeriod, patchBody, periodText, problemsOf, rebase, startFor, valuesOf } from "./form.ts";
 
 const stored = item("7", {
   revision: "18446744073709551615",
@@ -58,7 +58,7 @@ describe("a new item", () => {
     expect(problemsOf(EMPTY, startFor("collection"))).toEqual({ car_brand_id: "form.required", model_name: "form.required", model_manufacturer_id: "form.required" });
     expect(problemsOf({ ...typed, scale_denominator: "0", vehicle_year: "99", release_year: "20.5" }, { owned_quantity: "-1", preorder_quantity: "4294967296", is_wishlist: false })).toEqual({
       scale_denominator: "form.scaleRule",
-      vehicle_year: "form.yearRule",
+      vehicle_year: "form.periodRule",
       release_year: "form.yearRule",
       owned_quantity: "form.quantityRule",
       preorder_quantity: "form.quantityRule",
@@ -75,4 +75,49 @@ it("reads the fields that a refusal names, and nothing else", () => {
   const error = new ApiError("VALIDATION_ERROR", 422, "not_committed", { fields: [{ loc: ["body", "model_name"] }, { loc: ["body", "collection", "owned_quantity"] }, { loc: ["body", "<unknown field>"] }, 5] });
   expect(fieldsOf(error)).toEqual(["model_name", "owned_quantity"]);
   expect(fieldsOf(new ApiError("REFERENCE_NOT_FOUND", 404, "not_committed", { field: "car_brand_id" }))).toEqual(["car_brand_id"]);
+});
+
+describe("the vehicle year as a production period", () => {
+  it.each([
+    ["", null, null],
+    ["1984", 1984, null],
+    ["1984-1984", 1984, null],
+    ["1984-1989", 1984, 1989],
+    [" 1984 – 1989 ", 1984, 1989],
+    ["1984~1989", 1984, 1989],
+    ["1984〜1989", 1984, 1989],
+    ["1984～1989", 1984, 1989],
+    ["2025-", 2025, 0],
+    ["2025 –", 2025, 0],
+    ["2025~", 2025, 0],
+    ["2025〜", 2025, 0],
+  ])("reads %j", (text, vehicle_year, vehicle_year_end) => {
+    expect(parsePeriod(text)).toEqual({ vehicle_year, vehicle_year_end });
+  });
+  it.each(["99", "0999", "1989-1984", "-1989", "1984-89", "1984--1989", "1984/1989", "1984-1989-"])("refuses %j", (text) => {
+    expect(parsePeriod(text)).toBeNull();
+    expect(problemsOf({ ...EMPTY, vehicle_year: text }, null).vehicle_year).toBe("form.periodRule");
+  });
+  it("is shown as it is typed", () => {
+    expect([periodText(null, null), periodText(1984, null), periodText(1984, 1989), periodText(2025, 0)]).toEqual(["", "1984", "1984-1989", "2025-"]);
+    expect(valuesOf(item("1", { vehicle_year: 2025, vehicle_year_end: 0 })).vehicle_year).toBe("2025-");
+  });
+  it("is sent as start and end, always both, so an old end does not stay", () => {
+    const old = valuesOf(item("1", { vehicle_year: 1984, vehicle_year_end: 1989 }));
+    expect(patchBody(old, { ...old, vehicle_year: "1985" }, "1", [])).toEqual({ expected_revision: "1", vehicle_year: 1985, vehicle_year_end: null });
+    expect(patchBody(old, { ...old, vehicle_year: "2025-" }, "1", [])).toEqual({ expected_revision: "1", vehicle_year: 2025, vehicle_year_end: 0 });
+    expect(patchBody(old, { ...old, vehicle_year: "" }, "1", [])).toEqual({ expected_revision: "1", vehicle_year: null, vehicle_year_end: null });
+    expect(createBody({ ...EMPTY, vehicle_year: "2025-" }, startFor("collection"), [])).toMatchObject({ vehicle_year: 2025, vehicle_year_end: 0 });
+  });
+  it("leaves the end out of the identity, and puts a refusal of the end next to the one field", () => {
+    const body = identityOf({ ...EMPTY, vehicle_year: "1984-1989" });
+    expect(body).toMatchObject({ vehicle_year: 1984 });
+    expect(body).not.toHaveProperty("vehicle_year_end");
+    const error = new ApiError("VALIDATION_ERROR", 422, "not_committed", { fields: [{ loc: ["body", "vehicle_year_end"] }] });
+    expect(fieldsOf(error)).toEqual(["vehicle_year"]);
+  });
+});
+
+it("reads a period with many spaces as typed, so that no end year is lost", () => {
+  expect(parsePeriod("1984 -          1989")).toEqual({ vehicle_year: 1984, vehicle_year_end: 1989 });
 });

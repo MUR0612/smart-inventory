@@ -98,6 +98,9 @@ def test_a_package_from_before_the_covers_is_accepted_and_a_newer_one_is_not(tmp
     assert found["schema_version"] == 2
     assert "schema version" in refusal(tmp_path, package(tmp_path, schema_version=4))
     assert "schema version" in refusal(tmp_path, package(tmp_path, schema_version=3))  # the program of schema 2
+    # Vehicle years as a period: a package of schema 3 is still taken by schema 4.
+    found, _ = dcms_backup.open_package(package(tmp_path, schema_version=3), tmp_path, schema=4)
+    assert found["schema_version"] == 3
 
 
 @pytest.mark.tc("AC-01-16")

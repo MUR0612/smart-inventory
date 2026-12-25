@@ -16,6 +16,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -196,7 +197,7 @@ def check_gate_until_migrated(stack: Stack) -> str:
     started = stack.inspect("app")["State"]["StartedAt"]
     assert stack.get(HEALTH) == 503
     assert stack.get("/api/v1/models") == 503 and stack.get("/api/v1/countries") == 503
-    for expected in (3, 0):
+    for expected in (4, 0):
         output = stack.compose("run", "--rm", "migrate").stdout
         result = json.loads(output.strip().splitlines()[-1])
         assert (result["event"], result["applied"]) == ("schema_up_to_date", expected), output
@@ -269,7 +270,11 @@ def check_single_worker(stack: Stack) -> str:
 def check_fresh_volume(stack: Stack) -> str:
     mounts = [(mount["Type"], mount.get("Name")) for mount in stack.inspect("db")["Mounts"]]
     assert ("volume", f"{stack.project}_mysql_data") in mounts and len(mounts) == 3, mounts
-    assert all(mount["Type"] == "tmpfs" for mount in stack.inspect("app")["Mounts"])
+    # Besides tmpfs the app holds only the rebuildable reference cache (V1.1).
+    kept = [
+        (m["Type"], m.get("Name"), m["Destination"]) for m in stack.inspect("app")["Mounts"] if m["Type"] != "tmpfs"
+    ]
+    assert kept == [("volume", f"{stack.project}_reference_cache", "/var/lib/dcms-reference")], kept
     return f"{stack.project}_mysql_data"
 
 
@@ -503,7 +508,7 @@ def check_backup(stack: Stack) -> str:
         everything = b"".join(archive.read(name) for name in archive.namelist())
     assert sorted(manifest["files"]) == ["dump.sql"] and manifest["mysql_version"].startswith("8.4")
     # The tests before this one leave their own synthetic items behind.
-    assert manifest["schema_version"] == 3 and manifest["rows"]["model_covers"] == 2
+    assert manifest["schema_version"] == 4 and manifest["rows"]["model_covers"] == 2
     assert manifest["rows"]["diecast_models"] == len(stored(stack))
     assert not [secret for secret in stack.secrets if secret.encode() in everything]
     env = stack.env_file.read_bytes()
@@ -661,20 +666,33 @@ def check_restore_failures_leave_the_original(stack: Stack) -> str:
 
 
 def check_package_from_before_the_covers(stack: Stack) -> str:
-    """What the program of schema 2 wrote: no table for covers, and two migrations. Then a volume of that time."""
+    """What the program of schema 2 wrote: no table for covers, no last vehicle year, and two migrations. Then a
+    volume of that time."""
 
     def older(dump: bytes) -> bytes:
         start = dump.index(b"-- Table structure for table `model_covers`")
         end = dump.index(b"-- Table structure for table", start + 10)
         dump = dump[:start] + dump[end:]
-        row = dump.index(b"INSERT INTO `schema_migrations` VALUES (3,")
-        return dump[:row] + dump[dump.index(b"\n", row) + 1 :]
+        # The column of version 4 is the last one of its table: its definition, its check and the last value of rows.
+        dump, lines = re.subn(rb"(?m)^.*`vehicle_year_end`.*\n", b"", dump)
+        assert lines == 2, lines
+        dump = re.sub(rb",(\r?\n\) ENGINE)", rb"\1", dump)
+        items = dump.count(b"INSERT INTO `diecast_models` VALUES (")
+        dump, cut = re.subn(rb"(?m)^(INSERT INTO `diecast_models` VALUES \(.*),NULL\);(\r?)$", rb"\1);\2", dump)
+        assert 0 < cut == items, (cut, items)
+        for version in (3, 4):
+            row = dump.index(b"INSERT INTO `schema_migrations` VALUES (%d," % version)
+            dump = dump[:row] + dump[dump.index(b"\n", row) + 1 :]
+        return dump
 
     folder, package = stack.private / "backups", stack.private / "schema-2.zip"
     repackaged(stack.package, package, older, schema_version=2)
     # The volume in use becomes one of schema 2 as well, as if it had been left by a switch before the upgrade.
     current, original = stored(stack), f"{stack.project}_mysql_data"
-    sql = "DROP TABLE model_covers; DELETE FROM schema_migrations WHERE version = 3;"
+    sql = (
+        "ALTER TABLE diecast_models DROP CONSTRAINT ck_diecast_models_vehicle_year_end, DROP COLUMN vehicle_year_end; "
+        "DROP TABLE model_covers; DELETE FROM schema_migrations WHERE version IN (3, 4);"
+    )
     command = f'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot dcms -e "{sql}"'
     stack.compose("exec", "-T", "db", "sh", "-c", command)
     stack.wait_for(HEALTH, 503, 20)
@@ -689,10 +707,10 @@ def check_package_from_before_the_covers(stack: Stack) -> str:
     # The steps of README.md for the old volume: switch says that the application does not start; migrate; resume.
     assert "with resume" in tool(stack, "switch", original, "--confirm", expect=1)
     output = stack.compose("run", "--rm", "migrate").stdout
-    assert json.loads(output.strip().splitlines()[-1])["applied"] == 1, output
+    assert json.loads(output.strip().splitlines()[-1])["applied"] == 2, output
     tool(stack, "resume")
     assert stored(stack) == current and pictures(stack) == {} and stack.get(HEALTH) == 200
-    return "package and volume of schema 2 brought to schema 3, no covers, and take one"
+    return "package and volume of schema 2 brought to schema 4, no covers, and take one"
 
 
 def check_changes_after_the_backup(stack: Stack) -> None:
@@ -909,9 +927,15 @@ def check_open_pages_reach_no_other_item(stack: Stack) -> str:
     """Pages stay open across restores and switches, there and back. What they send may not reach an item, a tag or a
     merge that they did not show, also when the new item has the same name and the same revision."""
     folder, original = stack.private / "backups", f"{stack.project}_mysql_data"
+
+    def of_the_package(path: str) -> int:
+        # The drill before this one leaves entries named "later" that the package does not hold.
+        entries = json.loads(api(stack, "GET", path)[1])["items"]
+        return next(entry["id"] for entry in entries if entry["name"] != "later")
+
     fields = {
-        "car_brand_id": json.loads(api(stack, "GET", "/car-brands")[1])["items"][0]["id"],
-        "model_manufacturer_id": json.loads(api(stack, "GET", "/manufacturers")[1])["items"][0]["id"],
+        "car_brand_id": of_the_package("/car-brands"),
+        "model_manufacturer_id": of_the_package("/manufacturers"),
     }
     given: dict[str, list[int]] = {"/models": [], "/tags": []}
     refused, pages, merges = 0, [], []

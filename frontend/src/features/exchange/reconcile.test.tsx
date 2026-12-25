@@ -9,7 +9,7 @@ import { setUnresolved, type Unresolved } from "./unresolved.ts";
 const [EARLIER, SINCE, LATER] = ["2026-12-20T06:00:00.000000Z", "2026-12-24T06:00:00.000000Z", "2026-12-24T06:10:00.000000Z"];
 const IDENTITY = ["model_name", "generation", "vehicle_variant", "vehicle_year", "tuner", "product_series", "product_code", "scale_denominator", "edition", "color", "livery", "race_number", "is_customized"] as const;
 /** An item with nothing but what the rows of these tests give. */
-const BLANK = Object.fromEntries([...IDENTITY, "vehicle_category", "release_year", "customization_notes", "market_country"].map((field) => [field, null]));
+const BLANK = Object.fromEntries([...IDENTITY, "vehicle_year_end", "vehicle_category", "release_year", "customization_notes", "market_country"].map((field) => [field, null]));
 
 /** The collection behind the pages: it can change between any two requests. */
 let stored: Map<string, Item>;
@@ -103,6 +103,17 @@ describe("what the present data says about a lost import", () => {
     expect((await run(lost([red, blue]))).rows.map(({ finding }) => finding)).toEqual(["stored", "before"]);
     expect(await conclusion(lost([red, blue]))).toBe("unclear"); // one import stores all rows or none
     expect(await conclusion(lost([red]))).toBe("stored");
+  });
+
+  it.each([
+    ["numbers", { vehicle_year: 1984, vehicle_year_end: 1989 }],
+    ["the text of the cell", { vehicle_year: "1984-1989" }],
+  ])("finds a new item whose production period is given as %s", async (_, period) => {
+    put("1", { model_name: "New", vehicle_year: 1984, vehicle_year_end: 1989, collection: holds(2), created_at: LATER, updated_at: LATER });
+    expect(await conclusion(lost([added(2, { model_name: "New", owned_quantity: 2, ...period })]))).toBe("stored");
+    // The end is no part of the identity: another end is the same item, but not what the import would have written.
+    put("1", { model_name: "New", vehicle_year: 1984, vehicle_year_end: 0, collection: holds(2), created_at: LATER, updated_at: LATER });
+    expect(await conclusion(lost([added(2, { model_name: "New", owned_quantity: 2, ...period })]))).toBe("unclear");
   });
 
   it.each([

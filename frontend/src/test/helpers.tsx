@@ -53,6 +53,7 @@ export function item(id: string, change: Partial<Item> = {}): Item {
     generation: "FD3S",
     vehicle_variant: null,
     vehicle_year: null,
+    vehicle_year_end: null,
     market_country: null,
     vehicle_category: "road",
     product_series: null,

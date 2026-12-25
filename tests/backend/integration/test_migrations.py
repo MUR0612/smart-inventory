@@ -18,6 +18,7 @@ from app.services.system import SystemService
 from support import mysql
 
 SHIPPED = Path(__file__).resolve().parents[3] / "db" / "migrations"
+NEXT = EXPECTED_SCHEMA_VERSION + 1  # of a migration that this release does not ship
 BUSINESS_TABLES = {
     "countries", "car_brands", "model_manufacturers", "tags", "diecast_models", "collections", "diecast_model_tags",
     "model_covers",
@@ -87,38 +88,72 @@ def test_fresh_installation_and_repeated_run(sandbox):
 
 @pytest.mark.tc("TC-DB-008")
 def test_upgrade_keeps_existing_data(sandbox):
-    third = sandbox.files / "004_synthetic.sql"
+    third = sandbox.files / f"{NEXT:03}_synthetic.sql"
     sandbox.run()
     sandbox.sql("INSERT INTO car_brands (name, normalized_name) VALUES ('Synthetic', 'synthetic')")
     third.write_text("ALTER TABLE car_brands ADD COLUMN zz_note VARCHAR(10) NOT NULL DEFAULT 'new';\n", newline="\n")
     assert sandbox.run() == 1
     assert sandbox.sql("SELECT name, zz_note FROM car_brands") == (("Synthetic", "new"),)
-    # This release does not know version 4, so it must not serve the newer schema.
+    # This release does not know the new version, so it must not serve the newer schema.
     assert sandbox.ready() == ("up", "mismatch")
-    assert sandbox.ready(4) == ("up", "ok")
+    assert sandbox.ready(NEXT) == ("up", "ok")
     third.unlink()
-    with pytest.raises(MigrationError, match="version 4, which this release does not know"):
+    with pytest.raises(MigrationError, match=f"version {NEXT}, which this release does not know"):
         sandbox.run()
 
 
-@pytest.mark.tc("TC-DB-008", "AC-01-13")
-def test_schema_2_with_items_becomes_schema_3_without_covers(sandbox):
-    """The step every installation from before the cover images takes."""
-    covers = sandbox.files / "003_model_covers.sql"
-    content = covers.read_bytes()
-    sandbox.run()  # grants need every table
-    sandbox.sql("DROP TABLE model_covers")
-    sandbox.sql("DELETE FROM schema_migrations WHERE version = 3")
+def without_vehicle_year_end(sandbox):
+    """An applied database, taken back to before version 4."""
+    sandbox.sql(
+        "ALTER TABLE diecast_models DROP CONSTRAINT ck_diecast_models_vehicle_year_end, DROP COLUMN vehicle_year_end"
+    )
+    sandbox.sql("DELETE FROM schema_migrations WHERE version = 4")
+
+
+def item_of_an_older_schema(sandbox):
     sandbox.sql("INSERT INTO car_brands (name, normalized_name) VALUES ('Old', 'old')")
     sandbox.sql("INSERT INTO model_manufacturers (name, normalized_name) VALUES ('Old', 'old')")
     sandbox.sql(
-        "INSERT INTO diecast_models (car_brand_id, model_manufacturer_id, model_name, identity_key, revision) "
-        "VALUES (1, 1, 'kept', REPEAT('k', 32), 7)"
+        "INSERT INTO diecast_models "
+        "(car_brand_id, model_manufacturer_id, model_name, vehicle_year, identity_key, revision) "
+        "VALUES (1, 1, 'kept', 1984, REPEAT('k', 32), 7)"
     )
+
+
+@pytest.mark.tc("TC-DB-008")
+def test_schema_3_with_items_becomes_schema_4_and_keeps_them(sandbox):
+    content = (sandbox.files / "004_vehicle_year_end.sql").read_bytes()
+    sandbox.run()
+    without_vehicle_year_end(sandbox)
+    item_of_an_older_schema(sandbox)
     before = sandbox.sql("SELECT * FROM diecast_models"), sandbox.registry()
     assert sandbox.ready() == ("up", "mismatch")
     assert sandbox.run() == 1 and sandbox.ready() == ("up", "ok")
-    assert (sandbox.sql("SELECT * FROM diecast_models"), sandbox.registry()[:2]) == before
+    assert sandbox.sql("SELECT * FROM diecast_models") == tuple((*row, None) for row in before[0])
+    assert sandbox.registry()[:3] == before[1]
+    assert sandbox.registry()[3][2] == hashlib.sha256(content).digest() and sandbox.run() == 0
+    for end in (1983, 1984, 10000):
+        with pytest.raises(Exception, match="ck_diecast_models_vehicle_year_end"):
+            sandbox.sql("UPDATE diecast_models SET vehicle_year_end = %s", end)
+    for end in (0, 1989, None):
+        sandbox.sql("UPDATE diecast_models SET vehicle_year_end = %s", end)
+
+
+@pytest.mark.tc("TC-DB-008", "AC-01-13")
+def test_schema_2_with_items_is_upgraded_without_covers(sandbox):
+    """The steps every installation from before the cover images takes."""
+    covers = sandbox.files / "003_model_covers.sql"
+    content = covers.read_bytes()
+    sandbox.run()  # grants need every table
+    without_vehicle_year_end(sandbox)
+    sandbox.sql("DROP TABLE model_covers")
+    sandbox.sql("DELETE FROM schema_migrations WHERE version = 3")
+    item_of_an_older_schema(sandbox)
+    before = sandbox.sql("SELECT * FROM diecast_models"), sandbox.registry()
+    assert sandbox.ready() == ("up", "mismatch")
+    assert sandbox.run() == 2 and sandbox.ready() == ("up", "ok")
+    kept = tuple((*row, None) for row in before[0])
+    assert (sandbox.sql("SELECT * FROM diecast_models"), sandbox.registry()[:2]) == (kept, before[1])
     assert sandbox.sql("SELECT COUNT(*) FROM model_covers") == ((0,),)
     assert sandbox.registry()[2][2] == hashlib.sha256(content).digest() and sandbox.run() == 0
 
@@ -129,14 +164,14 @@ def test_interrupted_migration_stops_everything(sandbox):
     # only the unfinished registry row can make the newer build refuse to serve.
     sandbox.run()
     assert sandbox.ready() == ("up", "ok")
-    third = sandbox.files / "004_broken.sql"
+    third = sandbox.files / f"{NEXT:03}_broken.sql"
     third.write_text("CREATE TABLE zz_half (id INT);\nCREATE TABLE zz_bad (id NONSENSE);\n", newline="\n")
-    with pytest.raises(MigrationError, match="version 4 failed at statement 2 of 2"):
+    with pytest.raises(MigrationError, match=f"version {NEXT} failed at statement 2 of 2"):
         sandbox.run()
-    assert sandbox.registry()[3][3] is None
+    assert sandbox.registry()[NEXT - 1][3] is None
     # Honest about MySQL: the first statement is still there.
     assert ("zz_half",) in sandbox.sql("SHOW TABLES")
-    assert sandbox.ready(4) == ("up", "mismatch")
+    assert sandbox.ready(NEXT) == ("up", "mismatch")
     third.write_text("CREATE TABLE zz_fine (id INT);\n", newline="\n")
     with pytest.raises(MigrationError, match="interrupted and may be partly applied"):
         sandbox.run()
@@ -148,7 +183,7 @@ def test_interrupted_migration_stops_everything(sandbox):
     ("damage", "message"),
     [
         ("UPDATE schema_migrations SET checksum = REPEAT('x', 32) WHERE version = 1", "version 1 was changed"),
-        ("UPDATE schema_migrations SET version = 9 WHERE version = 3", "version 9, which this release"),
+        ("UPDATE schema_migrations SET version = 9 WHERE version = 4", "version 9, which this release"),
         ("DELETE FROM schema_migrations WHERE version = 1", "version 1 was never applied"),
     ],
 )
@@ -156,7 +191,7 @@ def test_unexpected_registry_is_refused(sandbox, damage, message):
     sandbox.run()
     sandbox.sql(damage)
     before = sandbox.registry()
-    (sandbox.files / "004_more.sql").write_text("CREATE TABLE zz_more (id INT);\n", newline="\n")
+    (sandbox.files / f"{NEXT:03}_more.sql").write_text("CREATE TABLE zz_more (id INT);\n", newline="\n")
     with pytest.raises(MigrationError, match=message):
         sandbox.run()
     assert sandbox.registry() == before
@@ -227,9 +262,8 @@ def test_command_exit_codes(sandbox, monkeypatch, logs):
 
 def add_version(sandbox, statement):
     """One more migration on top of an applied database."""
-    number = EXPECTED_SCHEMA_VERSION + 1
-    (sandbox.files / f"{number:03}_probe.sql").write_bytes(f"{statement};\n".encode())
-    return number
+    (sandbox.files / f"{NEXT:03}_probe.sql").write_bytes(f"{statement};\n".encode())
+    return NEXT
 
 
 @pytest.mark.tc("TC-DB-008", "TC-SUP-M207-002")

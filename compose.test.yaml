@@ -58,3 +58,4 @@ networks:
 
 volumes:
   mysql_data: { labels: *labels }
+  reference_cache: { labels: *labels }

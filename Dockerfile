@@ -33,6 +33,7 @@ FROM base AS runtime
 COPY backend/app ./app
 COPY --from=frontend /build/dist ./static
 COPY db/migrations ./migrations
+RUN install -d -o 10001 -g 10001 /var/lib/dcms-reference
 USER 10001
 EXPOSE 8000
 CMD ["python", "-m", "app"]

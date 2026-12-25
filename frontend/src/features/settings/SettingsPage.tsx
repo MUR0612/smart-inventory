@@ -3,12 +3,13 @@ import { read } from "../../api/client.ts";
 import { useRead } from "../../api/useRead.ts";
 import { PageTitle } from "../../app/PageTitle.tsx";
 import { LanguageSelect } from "../../components/LanguageSelect.tsx";
-import { Button, RadioGroup } from "../../components/controls.tsx";
+import { Button, Checkbox, RadioGroup } from "../../components/controls.tsx";
 import { Badge, ErrorState, LoadingState } from "../../components/feedback.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { translator, useI18n } from "../../i18n/i18n.ts";
 import { usePreferences } from "../../preferences/PreferencesProvider.tsx";
 import { DEFAULTS } from "../../preferences/storage.ts";
+import { SeedCatalog } from "../reference/SeedCatalog.tsx";
 
 function SystemInformation() {
   const { t } = useI18n();
@@ -73,7 +74,7 @@ function BackupAndRestore() {
 
 export function SettingsPage() {
   const { t } = useI18n();
-  const { theme, density, change, reset } = usePreferences();
+  const { theme, density, onlineLookup, change, reset } = usePreferences();
   const announce = useToast();
   const language = useId();
   return (
@@ -121,6 +122,12 @@ export function SettingsPage() {
           <section className="section">
             <h2>{t("settings.system")}</h2>
             <SystemInformation />
+          </section>
+          <section className="section">
+            <h2>{t("reference.title")}</h2>
+            <Checkbox asSwitch label={t("reference.online")} checked={onlineLookup} onChange={(on) => change({ onlineLookup: on })} />
+            <p className="muted">{t("reference.onlineHint")}</p>
+            <SeedCatalog />
           </section>
           <BackupAndRestore />
         </div>

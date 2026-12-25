@@ -8,6 +8,7 @@ from app.db.uow import Database
 from app.repositories import catalog, search
 from app.repositories import models as repository
 
+from ..vehicle_years import period_text
 from . import columns, readers, writers
 from .values import CATEGORIES
 
@@ -25,6 +26,7 @@ def portable(row: dict[str, Any]) -> dict[str, Any]:
     item = {name: row.get(name) for name in columns.FIELDS}
     item |= {
         "car_brand": row["brand_name"],
+        "vehicle_year": period_text(row["vehicle_year"], row["vehicle_year_end"]),
         "origin_country_code": row["origin_code"],
         "model_manufacturer": row["maker_name"],
         "market_country_code": row["market_code"],

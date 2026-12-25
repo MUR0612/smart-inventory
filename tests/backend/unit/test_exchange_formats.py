@@ -12,6 +12,7 @@ from app.core.errors import AppError
 from app.services.exchange import columns, readers, values, writers
 from app.services.exchange.readers import Cell
 from app.services.text import clean_line, clean_notes
+from app.services.vehicle_years import period_text
 
 # The same every run, and no example database: the source is mounted read-only.
 PROPERTY = {"database": None, "derandomize": True, "deadline": None}
@@ -25,6 +26,14 @@ _LINES = _RAW.map(clean_line).filter(bool)
 _NOTES = _RAW.map(lambda text: clean_notes("".join(c for c in text if c != "\t") or "x")).filter(bool)
 _OPTIONAL = st.none() | _LINES
 _QUANTITY = st.sampled_from([0, 1, 2**32 - 1]) | st.integers(0, 10_000)
+_YEAR = st.integers(1000, 9999)
+# The portable column: a year, a period, or "2025-" for a car that is still made.
+_VEHICLE_YEAR = (
+    st.none()
+    | _YEAR
+    | st.lists(_YEAR, min_size=2, max_size=2, unique=True).map(lambda years: period_text(*sorted(years)))
+    | _YEAR.map(lambda year: period_text(year, 0))
+)
 
 
 def _tags(names):
@@ -42,7 +51,7 @@ ITEMS = st.fixed_dictionaries(
         "model_name": _LINES,
         "generation": _OPTIONAL,
         "vehicle_variant": _OPTIONAL,
-        "vehicle_year": st.none() | st.integers(1000, 9999),
+        "vehicle_year": _VEHICLE_YEAR,
         "market_country_code": st.none() | st.just("US"),
         "vehicle_category": st.none() | st.sampled_from(values.CATEGORIES),
         "tuner": _OPTIONAL,
@@ -77,6 +86,7 @@ def read_back(kind: str, data: bytes, exported: bool) -> list[dict]:
         assert not parsed.numeric_codes
         item = {name: parsed.values.get(name) for name in columns.FIELDS}
         item["tags"] = item["tags"] or []
+        item["vehicle_year"] = period_text(item["vehicle_year"], parsed.values.get("vehicle_year_end"))
         found.append(item)
     return found
 

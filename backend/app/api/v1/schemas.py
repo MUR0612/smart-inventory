@@ -45,6 +45,18 @@ PathId = Annotated[str, StringConstraints(pattern=r"^[1-9][0-9]{0,9}$"), _number
 CatalogId = Annotated[int, Field(ge=1, le=MAX_INT)]
 Quantity = Annotated[int, Field(ge=0, le=MAX_INT)]
 Year = Annotated[int, Field(ge=1000, le=9999)]
+
+
+def _last_year(value: int) -> int:
+    if value and value < 1000:
+        raise PydanticCustomError("greater_than_equal", "Give a year, or 0 for still in production")
+    return value
+
+
+# The last year of the vehicle period: a year, or 0 while the car is still in production.
+LastYear = Annotated[
+    int, Field(ge=0, le=9999, description="0: still in production; else a year."), AfterValidator(_last_year)
+]
 Category = Literal["road", "tuned", "race", "police", "emergency", "commercial", "concept", "other"]
 
 
@@ -140,6 +152,8 @@ class InitialState(Request):
 
 
 class ItemCreate(IdentityInput):
+    # The last year of the period; vehicle_year is the first. Not part of the identity.
+    vehicle_year_end: LastYear | None = None
     market_country_id: CatalogId | None = None
     vehicle_category: Category | None = None
     release_year: Year | None = None
@@ -289,6 +303,7 @@ class NewTargetItem(IdentityInput):
     """The item a transfer creates. It is always customized."""
 
     is_customized: bool = True
+    vehicle_year_end: LastYear | None = None
     market_country_id: CatalogId | None = None
     vehicle_category: Category | None = None
     release_year: Year | None = None
@@ -442,6 +457,7 @@ class ItemDetail(BaseModel):
     generation: str | None
     vehicle_variant: str | None
     vehicle_year: int | None
+    vehicle_year_end: int | None
     market_country: Country | None
     vehicle_category: Category | None
     tuner: str | None

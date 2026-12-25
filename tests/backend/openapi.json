@@ -211,6 +211,176 @@
     "title": "BrandPatch",
     "type": "object"
    },
+   "Candidate": {
+    "properties": {
+     "brand": {
+      "title": "Brand",
+      "type": "string"
+     },
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generation"
+     },
+     "model_name": {
+      "title": "Model Name",
+      "type": "string"
+     },
+     "production_end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Production End"
+     },
+     "production_start": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Production Start"
+     },
+     "source": {
+      "enum": [
+       "local",
+       "wikidata"
+      ],
+      "title": "Source",
+      "type": "string"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant"
+     },
+     "wikidata_id": {
+      "anyOf": [
+       {
+        "pattern": "^Q[1-9][0-9]{0,19}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wikidata Id"
+     }
+    },
+    "required": [
+     "brand",
+     "model_name",
+     "generation",
+     "variant",
+     "production_start",
+     "production_end",
+     "wikidata_id",
+     "source",
+     "source_url"
+    ],
+    "title": "Candidate",
+    "type": "object"
+   },
+   "Catalog": {
+    "properties": {
+     "car_brands": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogEntry"
+      },
+      "title": "Car Brands",
+      "type": "array"
+     },
+     "manufacturers": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogEntry"
+      },
+      "title": "Manufacturers",
+      "type": "array"
+     },
+     "tuners": {
+      "items": {
+       "$ref": "#/components/schemas/CatalogEntry"
+      },
+      "title": "Tuners",
+      "type": "array"
+     }
+    },
+    "required": [
+     "car_brands",
+     "manufacturers",
+     "tuners"
+    ],
+    "title": "Catalog",
+    "type": "object"
+   },
+   "CatalogEntry": {
+    "properties": {
+     "aliases": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+     },
+     "country_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country Code"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "slug": {
+      "title": "Slug",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "aliases",
+     "country_code",
+     "slug"
+    ],
+    "title": "CatalogEntry",
+    "type": "object"
+   },
    "Checks": {
     "properties": {
      "database": {
@@ -422,6 +592,206 @@
      "model_id"
     ],
     "title": "CommitRow",
+    "type": "object"
+   },
+   "CompletedRow": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "row": {
+      "title": "Row",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "row",
+     "candidates"
+    ],
+    "title": "CompletedRow",
+    "type": "object"
+   },
+   "CompletionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "online": {
+      "default": false,
+      "title": "Online",
+      "type": "boolean"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CompletionRow"
+      },
+      "maxItems": 200,
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "CompletionRequest",
+    "type": "object"
+   },
+   "CompletionResult": {
+    "properties": {
+     "online": {
+      "enum": [
+       "off",
+       "not_needed",
+       "used",
+       "failed"
+      ],
+      "title": "Online",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/CompletedRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows",
+     "online"
+    ],
+    "title": "CompletionResult",
+    "type": "object"
+   },
+   "CompletionRow": {
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "maxLength": 100,
+      "title": "Brand",
+      "type": "string"
+     },
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 50,
+      "title": "Generation"
+     },
+     "model_name": {
+      "maxLength": 150,
+      "title": "Model Name",
+      "type": "string"
+     },
+     "row": {
+      "maximum": 100000.0,
+      "minimum": 1.0,
+      "title": "Row",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "brand",
+     "model_name",
+     "row"
+    ],
+    "title": "CompletionRow",
+    "type": "object"
+   },
+   "ConfirmPhoto": {
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "maxLength": 100,
+      "title": "Brand",
+      "type": "string"
+     },
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 50,
+      "title": "Generation"
+     },
+     "model_name": {
+      "maxLength": 150,
+      "title": "Model Name",
+      "type": "string"
+     },
+     "photo_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Photo Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "brand",
+     "model_name",
+     "photo_id"
+    ],
+    "title": "ConfirmPhoto",
+    "type": "object"
+   },
+   "ConfirmedPhoto": {
+    "properties": {
+     "brand": {
+      "title": "Brand",
+      "type": "string"
+     },
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Generation"
+     },
+     "model_name": {
+      "title": "Model Name",
+      "type": "string"
+     },
+     "photo": {
+      "$ref": "#/components/schemas/Photo"
+     }
+    },
+    "required": [
+     "brand",
+     "model_name",
+     "generation",
+     "photo"
+    ],
+    "title": "ConfirmedPhoto",
+    "type": "object"
+   },
+   "ConfirmedPhotos": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ConfirmedPhoto"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "title": "ConfirmedPhotos",
     "type": "object"
    },
    "Conversion": {
@@ -1439,6 +1809,20 @@
        }
       ],
       "title": "Vehicle Year"
+     },
+     "vehicle_year_end": {
+      "anyOf": [
+       {
+        "description": "0: still in production; else a year.",
+        "maximum": 9999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Year End"
      }
     },
     "required": [
@@ -1690,6 +2074,17 @@
        }
       ],
       "title": "Vehicle Year"
+     },
+     "vehicle_year_end": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Year End"
      }
     },
     "required": [
@@ -1701,6 +2096,7 @@
      "generation",
      "vehicle_variant",
      "vehicle_year",
+     "vehicle_year_end",
      "market_country",
      "vehicle_category",
      "tuner",
@@ -1986,6 +2382,20 @@
        }
       ],
       "title": "Vehicle Year"
+     },
+     "vehicle_year_end": {
+      "anyOf": [
+       {
+        "description": "0: still in production; else a year.",
+        "maximum": 9999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Year End"
      }
     },
     "required": [
@@ -2613,6 +3023,20 @@
        }
       ],
       "title": "Vehicle Year"
+     },
+     "vehicle_year_end": {
+      "anyOf": [
+       {
+        "description": "0: still in production; else a year.",
+        "maximum": 9999.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Year End"
      }
     },
     "required": [
@@ -2732,6 +3156,128 @@
      "total_pages"
     ],
     "title": "Pagination",
+    "type": "object"
+   },
+   "Photo": {
+    "properties": {
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "height": {
+      "title": "Height",
+      "type": "integer"
+     },
+     "license": {
+      "title": "License",
+      "type": "string"
+     },
+     "photo_id": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Photo Id",
+      "type": "string"
+     },
+     "source_url": {
+      "title": "Source Url",
+      "type": "string"
+     },
+     "width": {
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "photo_id",
+     "width",
+     "height",
+     "author",
+     "license",
+     "source_url"
+    ],
+    "title": "Photo",
+    "type": "object"
+   },
+   "PhotoLookup": {
+    "additionalProperties": false,
+    "properties": {
+     "online": {
+      "default": false,
+      "title": "Online",
+      "type": "boolean"
+     },
+     "wikidata_id": {
+      "pattern": "^Q[1-9][0-9]{0,19}$",
+      "title": "Wikidata Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "wikidata_id"
+    ],
+    "title": "PhotoLookup",
+    "type": "object"
+   },
+   "PhotoPreview": {
+    "properties": {
+     "online": {
+      "enum": [
+       "off",
+       "not_needed",
+       "used",
+       "failed"
+      ],
+      "title": "Online",
+      "type": "string"
+     },
+     "photo": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Photo"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "photo",
+     "online"
+    ],
+    "title": "PhotoPreview",
+    "type": "object"
+   },
+   "PhotoVehicle": {
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "maxLength": 100,
+      "title": "Brand",
+      "type": "string"
+     },
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 50,
+      "title": "Generation"
+     },
+     "model_name": {
+      "maxLength": 150,
+      "title": "Model Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "brand",
+     "model_name"
+    ],
+    "title": "PhotoVehicle",
     "type": "object"
    },
    "Preview": {
@@ -3111,6 +3657,9 @@
       "title": "Create Distinct",
       "type": "boolean"
      },
+     "fill": {
+      "$ref": "#/components/schemas/RowFill"
+     },
      "match_model_id": {
       "anyOf": [
        {
@@ -3160,6 +3709,49 @@
     "title": "RowChoice",
     "type": "object"
    },
+   "RowFill": {
+    "additionalProperties": false,
+    "properties": {
+     "generation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 50,
+      "title": "Generation"
+     },
+     "vehicle_variant": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "maxLength": 150,
+      "title": "Vehicle Variant"
+     },
+     "vehicle_year": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicle Year"
+     }
+    },
+    "title": "RowFill",
+    "type": "object"
+   },
    "ScaleUnits": {
     "properties": {
      "owned_quantity": {
@@ -3183,6 +3775,33 @@
      "owned_quantity"
     ],
     "title": "ScaleUnits",
+    "type": "object"
+   },
+   "SearchResult": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "online": {
+      "enum": [
+       "off",
+       "not_needed",
+       "used",
+       "failed"
+      ],
+      "title": "Online",
+      "type": "string"
+     }
+    },
+    "required": [
+     "candidates",
+     "online"
+    ],
+    "title": "SearchResult",
     "type": "object"
    },
    "Sheet": {
@@ -3301,6 +3920,32 @@
      "model_count"
     ],
     "title": "TunerName",
+    "type": "object"
+   },
+   "VehicleSearch": {
+    "additionalProperties": false,
+    "properties": {
+     "brand": {
+      "maxLength": 100,
+      "title": "Brand",
+      "type": "string"
+     },
+     "online": {
+      "default": false,
+      "title": "Online",
+      "type": "boolean"
+     },
+     "query": {
+      "maxLength": 150,
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "required": [
+     "brand",
+     "query"
+    ],
+    "title": "VehicleSearch",
     "type": "object"
    },
    "Version": {
@@ -7988,6 +8633,582 @@
     "summary": "Overview",
     "tags": [
      "overview"
+    ]
+   }
+  },
+  "/api/v1/reference/catalog": {
+   "get": {
+    "operationId": "reference_catalog",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Catalog"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     }
+    },
+    "summary": "Reference Catalog",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/complete": {
+   "post": {
+    "operationId": "complete_reference_rows",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompletionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompletionResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     }
+    },
+    "summary": "Complete Reference Rows",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/photos": {
+   "get": {
+    "operationId": "list_reference_photos",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConfirmedPhotos"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     }
+    },
+    "summary": "List Reference Photos",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/photos/confirm": {
+   "put": {
+    "operationId": "confirm_reference_photo",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConfirmPhoto"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REFERENCE_NOT_FOUND"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REFERENCE_CACHE_UNAVAILABLE"
+     }
+    },
+    "summary": "Confirm Reference Photo",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/photos/preview": {
+   "post": {
+    "operationId": "preview_reference_photo",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotoLookup"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhotoPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     }
+    },
+    "summary": "Preview Reference Photo",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/photos/unconfirm": {
+   "post": {
+    "operationId": "unconfirm_reference_photo",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhotoVehicle"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REFERENCE_CACHE_UNAVAILABLE"
+     }
+    },
+    "summary": "Unconfirm Reference Photo",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/photos/{photo_id}": {
+   "get": {
+    "operationId": "get_reference_photo",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "photo_id",
+      "required": true,
+      "schema": {
+       "title": "Photo Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "format": "binary",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REFERENCE_NOT_FOUND"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     }
+    },
+    "summary": "Get Reference Photo",
+    "tags": [
+     "reference"
+    ]
+   }
+  },
+  "/api/v1/reference/vehicles/search": {
+   "post": {
+    "operationId": "search_reference_vehicles",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VehicleSearch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SearchResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "BAD_REQUEST"
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "REQUEST_ORIGIN_NOT_ALLOWED"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "VALIDATION_ERROR"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorEnvelope"
+        }
+       }
+      },
+      "description": "INTERNAL_ERROR"
+     }
+    },
+    "summary": "Search Reference Vehicles",
+    "tags": [
+     "reference"
     ]
    }
   },

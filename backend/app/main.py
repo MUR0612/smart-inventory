@@ -24,6 +24,10 @@ from app.services.covers import CoverService
 from app.services.exchange.exporter import ExportService
 from app.services.exchange.importer import ImportService
 from app.services.mutations import MutationService
+from app.services.reference.cache import Cache
+from app.services.reference.photos import PhotoReference
+from app.services.reference.vehicles import VehicleReference
+from app.services.reference.wikimedia import Wikimedia
 from app.services.system import SystemService
 from app.web.spa import StaticFrontend
 
@@ -71,6 +75,10 @@ def create_api(settings: Settings, extra_routers: Iterable[APIRouter] = ()) -> F
     api.state.imports = ImportService(database)
     api.state.exports = ExportService(database)
     api.state.system = SystemService(database, EXPECTED_SCHEMA_VERSION)
+    reference_cache = Cache(settings.reference_dir)
+    wikimedia = Wikimedia()
+    api.state.reference_vehicles = VehicleReference(reference_cache, wikimedia)
+    api.state.reference_photos = PhotoReference(reference_cache, wikimedia)
     install_error_handlers(api)
     api.include_router(v1_router)
     for router in extra_routers:

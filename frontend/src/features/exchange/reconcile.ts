@@ -13,6 +13,7 @@
 import { read, write } from "../../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
 import type { DuplicateCheck, Entry, Item } from "../../api/types.ts";
+import { periodOf } from "../item-form/form.ts";
 import type { Preview, Row } from "./importState.ts";
 import type { Unresolved } from "./unresolved.ts";
 
@@ -81,7 +82,7 @@ async function changedRow(row: Row, id: string, signal: AbortSignal): Promise<Co
 }
 
 const IDENTITY = ["generation", "vehicle_variant", "vehicle_year", "tuner", "product_series", "product_code", "scale_denominator", "color", "livery", "race_number", "edition"] as const;
-const DETAILS = ["model_name", ...IDENTITY, "vehicle_category", "release_year", "customization_notes", "market_country_code", "notes"] as const;
+const DETAILS = ["model_name", ...IDENTITY, "vehicle_year_end", "vehicle_category", "release_year", "customization_notes", "market_country_code", "notes"] as const;
 
 type Kind = keyof Preview["classifications"];
 type Entries = Record<Kind, readonly Pick<Entry, "id" | "name" | "created_at">[]>;
@@ -106,7 +107,8 @@ function entryOf(name: unknown, kind: Kind, { classifications, since }: Unresolv
 }
 
 async function newRow(row: Row, unresolved: Unresolved, entries: Entries, signal: AbortSignal): Promise<Compared> {
-  const { values } = row;
+  // Identity has the start of the production period only; the end is compared as a detail.
+  const values: Record<string, unknown> = { ...row.values, ...periodOf(row.values) };
   const brand = entryOf(values.car_brand, "brands", unresolved, entries);
   const maker = entryOf(values.model_manufacturer, "manufacturers", unresolved, entries);
   if (brand === null || maker === null) return { row, item: null, finding: "unclear" };

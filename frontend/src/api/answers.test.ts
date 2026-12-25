@@ -84,6 +84,7 @@ const refusals = [
   [CATALOG, 404, "REFERENCE_NOT_FOUND", "A referenced entry does not exist.", { field: "id" }],
   [CATALOG, 404, "REFERENCE_NOT_FOUND", "A referenced entry does not exist.", { field: "origin_country_id" }],
   [CREATE, 404, "REFERENCE_NOT_FOUND", "A referenced entry does not exist.", { field: "car_brand_id" }],
+  ["post /api/v1/reference/photos/unconfirm", 503, "REFERENCE_CACHE_UNAVAILABLE", "The reference photo cache is unavailable.", {}],
   [CREATE, 404, "REFERENCE_NOT_FOUND", "A referenced entry does not exist.", { field: "model_manufacturer_id" }],
   [CREATE, 404, "REFERENCE_NOT_FOUND", "A referenced entry does not exist.", { field: "market_country_id" }],
   [MERGE, 404, "REFERENCE_NOT_FOUND", "A referenced entry does not exist.", { field: "tag_ids" }],

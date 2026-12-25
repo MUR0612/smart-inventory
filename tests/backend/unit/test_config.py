@@ -1,4 +1,5 @@
 import dataclasses
+from pathlib import Path
 
 import pytest
 
@@ -22,6 +23,11 @@ def test_valid_configuration():
     assert SECRET not in repr(settings)
     with pytest.raises(dataclasses.FrozenInstanceError):
         settings.public_port = 1
+
+
+def test_reference_cache_directory_can_be_configured(tmp_path):
+    assert load_settings(VALID).reference_dir == Path("/var/lib/dcms-reference")
+    assert load_settings({**VALID, "DCMS_REFERENCE_DIR": str(tmp_path)}).reference_dir == tmp_path
 
 
 @pytest.mark.tc("TC-SEC-006", "TC-SEC-020", "TC-SUP-M201-012")

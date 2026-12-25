@@ -16,7 +16,7 @@ import hashlib
 import json
 import secrets
 from collections.abc import Collection
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from typing import Any
 
 from app.core.errors import AppError, ErrorCode
@@ -31,9 +31,10 @@ from .duplicates import identity_of
 from .identity import IdentityFields, identity_key, normalize
 from .locks import OrderedLocks
 from .transitions import MAX_TAGS, add_owned, merge_defaults, take_owned
+from .vehicle_years import period_end
 
 # Fields that are not part of the identity, but that a person wants to see before a merge.
-_OTHER_FIELDS = ("vehicle_category", "market_country_id", "release_year", "customization_notes")
+_OTHER_FIELDS = ("vehicle_year_end", "vehicle_category", "market_country_id", "release_year", "customization_notes")
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,12 @@ class NewTarget:
     notes: str | None
     tag_ids: Collection[int]
     confirmed_duplicate_ids: Collection[int]
+
+
+def _with_period(new: NewTarget) -> NewTarget:
+    """The new item as it will be stored; preview and commit must confirm the same values."""
+    end = period_end(new.fields.get("vehicle_year"), new.fields.get("vehicle_year_end"), "new_target")
+    return replace(new, fields={**new.fields, "vehicle_year_end": end})
 
 
 @dataclass(frozen=True)
@@ -237,6 +244,7 @@ class MutationService(CollectionService):
     ) -> dict[str, Any]:
         if target_id is not None:
             _require_two(source_id, target_id)
+        new = None if new is None else _with_period(new)
         with self._database.read() as connection:
             source = self._existing(connection, source_id)
             after = take_owned(state_of(source), quantity)
@@ -297,6 +305,7 @@ class MutationService(CollectionService):
     def customize_new(
         self, source_id: int, source_revision: int, quantity: int, new: NewTarget, confirmation: str
     ) -> dict[str, Any]:
+        new = _with_period(new)
         identity = identity_of(new.fields)
         try:
             with self._database.write() as tx:

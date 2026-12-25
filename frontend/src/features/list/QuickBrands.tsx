@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useState, useSyncExternalStore } from "react";
-import { BrandMark } from "../../components/BrandMark.tsx";
+import { matchesName, useCatalog } from "../../api/reference.ts";
+import { BrandMark, type MarkKind } from "../../components/BrandMark.tsx";
 import { Button, Input } from "../../components/controls.tsx";
 import { EmptyState } from "../../components/feedback.tsx";
 import { Dialog } from "../../components/overlays.tsx";
@@ -45,6 +46,7 @@ export function quickChoices(all: readonly Candidate[], pins: readonly string[],
 
 interface RowProps {
   title: string;
+  kind: MarkKind;
   all: readonly Candidate[];
   pins: readonly string[];
   onPins: (pins: string[]) => void;
@@ -63,12 +65,13 @@ function BrandButton({ on, onClick, mark, children }: { on: boolean; onClick: ()
   );
 }
 
-function AllBrands({ title, all, pins, onPins, chosen, onChoose, several = false, onClose }: RowProps & { onClose: () => void }) {
+function AllBrands({ title, kind, all, pins, onPins, chosen, onChoose, several = false, onClose }: RowProps & { onClose: () => void }) {
   const { t, number } = useI18n();
   const [search, setSearch] = useState("");
   const [full, setFull] = useState(false);
-  const wanted = search.normalize("NFKC").trim().toLowerCase();
-  const found = all.filter(({ name }) => name.normalize("NFKC").toLowerCase().includes(wanted));
+  // Also finds a name by what the catalog knows it as.
+  const catalog = useCatalog(search !== "");
+  const found = all.filter(({ name }) => matchesName(catalog?.[kind === "tuner" ? "tuners" : "car_brands"], name, search));
   const pin = (value: string) => {
     if (pins.includes(value)) onPins(pins.filter((one) => one !== value));
     else if (pins.length < MAX_PINS) onPins([...pins, value]);
@@ -89,7 +92,7 @@ function AllBrands({ title, all, pins, onPins, chosen, onChoose, several = false
             <li key={value}>
               <BrandButton
                 on={on}
-                mark={<BrandMark name={name} />}
+                mark={<BrandMark name={name} kind={kind} />}
                 onClick={() => {
                   if (several) onChoose(on ? chosen.filter((one) => one !== value) : [...chosen, value]);
                   else {
@@ -123,7 +126,7 @@ function AllBrands({ title, all, pins, onPins, chosen, onChoose, several = false
 }
 
 function QuickRow(props: RowProps) {
-  const { title, all, pins, chosen, onChoose } = props;
+  const { title, kind, all, pins, chosen, onChoose } = props;
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
@@ -134,7 +137,7 @@ function QuickRow(props: RowProps) {
           {t("list.all")}
         </BrandButton>
         {quickChoices(all, pins, chosen).map(({ value, name }) => (
-          <BrandButton key={value} on={chosen.includes(value)} mark={<BrandMark name={name} />} onClick={() => onChoose(chosen.length === 1 && chosen[0] === value ? [] : [value])}>
+          <BrandButton key={value} on={chosen.includes(value)} mark={<BrandMark name={name} kind={kind} />} onClick={() => onChoose(chosen.length === 1 && chosen[0] === value ? [] : [value])}>
             {name}
           </BrandButton>
         ))}
@@ -163,13 +166,14 @@ export function QuickBrands({ control: { state, change }, candidates }: { contro
       <div id={content} hidden={!quickFilter}>
         <QuickRow
           title={t("list.brand")}
+          kind="car"
           all={brands}
           pins={brandPins.map(String)}
           onPins={(pins) => changePreference({ brandPins: pins.map(Number) })}
           chosen={state.brand ? [state.brand] : []}
           onChoose={([brand = ""]) => change({ brand })}
         />
-        <QuickRow title={t("list.tuner")} all={tuners} pins={pinnedTuners} onPins={setTunerPins} chosen={state.tuner} onChoose={(tuner) => change({ tuner })} several />
+        <QuickRow title={t("list.tuner")} kind="tuner" all={tuners} pins={pinnedTuners} onPins={setTunerPins} chosen={state.tuner} onChoose={(tuner) => change({ tuner })} several />
       </div>
     </section>
   );

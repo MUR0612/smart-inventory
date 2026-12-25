@@ -401,6 +401,12 @@
   border-width: 0 0 3px;
   border-bottom-color: var(--red);
 }
+/* Logos are drawn for a light ground, in both themes. */
+.mark.has-logo {
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  background: #fff;
+}
 .mark img {
   max-width: 48px;
   height: 18px;
@@ -425,6 +431,27 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+.reference-tag {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: 0 6px;
+  border: 1px dashed var(--control-line);
+  background: var(--panel);
+  font-size: var(--text-xs);
+}
+.reference-photo {
+  margin: 0;
+}
+.reference-photo img {
+  max-width: min(360px, 100%);
+  height: auto;
+}
+.reference-thumb {
+  width: 96px;
+  height: 72px;
   object-fit: contain;
 }
 .plate {

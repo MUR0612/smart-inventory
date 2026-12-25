@@ -21,7 +21,7 @@ from .values import Parsed
 SHOWN_MATCHES = 5
 SELECTABLE = frozenset({"new", "update", "unchanged"})
 KINDS = {"brands": "car_brand", "manufacturers": "model_manufacturer", "tags": "tags"}
-_EXTRA_FIELDS = ("market_country_id", "vehicle_category", "release_year", "customization_notes")
+_EXTRA_FIELDS = ("vehicle_year_end", "market_country_id", "vehicle_category", "release_year", "customization_notes")
 _IDENTITY_TEXT = (
     "model_name", "generation", "vehicle_variant", "vehicle_year", "tuner", "product_series", "product_code",
     "scale_denominator", "color", "livery", "race_number", "edition",
@@ -47,6 +47,7 @@ class Decision:
     create_distinct: bool = False
     accept_numeric: bool = False
     values: Mapping[str, str] = field(default_factory=dict)
+    fill: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -212,6 +213,8 @@ def _resolve(row: Row, entries: dict[str, dict[str, Entry]], snapshot: Snapshot)
     )
     row.tag_ids = ids["tags"]
     row.extra = {name: values[name] for name in _EXTRA_FIELDS if name in values}
+    if "vehicle_year" in values:  # a filled cell states the whole period, also that it has no last year
+        row.extra["vehicle_year_end"] = values.get("vehicle_year_end")
     if "market_country_code" in values:
         row.extra["market_country_id"] = snapshot.countries[values["market_country_code"]]
 
@@ -306,6 +309,9 @@ def _update(row: Row, item: Mapping[str, Any], strategy: str) -> None:
     }
     row.state, after_tags = dict(before), set(item["tag_ids"])
     offered = {name: value for name, value in row.extra.items() if value != item[name]}
+    # A chosen match keeps its identity, and so its first year; the last year of another period does not fit it.
+    if row.identity.vehicle_year != item["vehicle_year"]:
+        offered.pop("vehicle_year_end", None)
     offered_state = {
         name: values[name] for name in ("is_wishlist", "notes") if name in values and values[name] != before[name]
     }

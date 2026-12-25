@@ -7,6 +7,7 @@ kind may run, and the number of pixels is known from the header before any pixel
 import hashlib
 import io
 import logging
+import threading
 import warnings
 from dataclasses import dataclass
 
@@ -32,6 +33,7 @@ _TURNS = {
 }
 _SRGB = ImageCms.createProfile("sRGB")
 _PROFILE_SPACES = {"RGB": "RGB ", "L": "GRAY", "CMYK": "CMYK"}
+_DECODER = threading.Lock()
 
 # Pillow refuses above twice this number. Needed besides our own check: its WebP decoder reserves memory for the whole
 # picture while the file is opened, before we can see the size.
@@ -68,24 +70,25 @@ def _kind(data: bytes) -> str | None:
 
 
 def to_cover(data: bytes, content_type: str) -> Cover:
-    """Not for several threads at once: the filter for warnings belongs to the whole process."""
+    """Serialize decoding to bound memory and protect the process-wide warnings filter."""
     kind = _kind(data)
     if kind is None or kind != CONTENT_TYPES.get(content_type):
         raise unsupported_image()
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # such as damaged metadata; they would reach the log as plain text
-            picture = _decode(data, kind)
-    except (AppError, MemoryError):
-        raise
-    except Image.DecompressionBombError as error:
-        raise _invalid("too_many_pixels") from error
-    except Exception as error:  # a decoder reports damage in many ways; none of them is a fault of the application
-        raise _invalid("unreadable") from error
-    content = _encode(picture)
-    # Encoding may have had to make it smaller once more.
-    with Image.open(io.BytesIO(content), formats=("JPEG",)) as stored:
-        width, height = stored.size
+    with _DECODER:
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # such as damaged metadata; they would reach the log as plain text
+                picture = _decode(data, kind)
+        except (AppError, MemoryError):
+            raise
+        except Image.DecompressionBombError as error:
+            raise _invalid("too_many_pixels") from error
+        except Exception as error:  # a decoder reports damage in many ways
+            raise _invalid("unreadable") from error
+        content = _encode(picture)
+        # Encoding may have had to make it smaller once more.
+        with Image.open(io.BytesIO(content), formats=("JPEG",)) as stored:
+            width, height = stored.size
     return Cover(content, hashlib.sha256(content).digest(), width, height)
 
 

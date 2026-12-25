@@ -62,7 +62,7 @@ function Entries({ kind }: { kind: EntryKind }) {
   const columns: Column<Brand | Entry>[] = [{
     key: "name",
     label: t("catalog.name"),
-    cell: (row) => <span className="row">{withOrigin && <BrandMark name={row.name} />}{row.name}</span>,
+    cell: (row) => <span className="row">{kind !== "tags" && <BrandMark name={row.name} kind={withOrigin ? "car" : "maker"} />}{row.name}</span>,
   }];
   if (withOrigin) {
     columns.push({

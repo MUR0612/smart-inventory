@@ -125,6 +125,7 @@ def _options(body: shapes.PreviewRequest) -> Options:
                 for name, value in (("product_code", item.product_code), ("race_number", item.race_number))
                 if value is not None
             },
+            fill=item.fill.model_dump(exclude_none=True) if item.fill is not None else {},
         )
         for item in body.rows
     }

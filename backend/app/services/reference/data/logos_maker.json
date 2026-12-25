@@ -1,0 +1,578 @@
+[
+ {
+  "name": "ACME",
+  "slug": "acme",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Altaya",
+  "slug": "altaya",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Amalgam Collection",
+  "slug": "amalgam-collection",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Aoshima",
+  "slug": "aoshima",
+  "file": null,
+  "status": "not_found",
+  "source_url": "https://commons.wikimedia.org/wiki/File:AoshimaBunkaKyozai.jpg",
+  "author": "Original uploader was Niba at ja.wikipedia",
+  "license": "CC BY-SA 3.0"
+ },
+ {
+  "name": "Apex Replicas",
+  "slug": "apex-replicas",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Auto World",
+  "slug": "auto-world",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "AUTOart",
+  "slug": "autoart",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "BBR",
+  "slug": "bbr",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Bburago",
+  "slug": "bburago",
+  "file": "bburago.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:LOGO_BBurago.svg",
+  "author": "BBurago - upload: Giov.c",
+  "license": "Public domain"
+ },
+ {
+  "name": "Biante",
+  "slug": "biante",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "BM Creations",
+  "slug": "bm-creations",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Brumm",
+  "slug": "brumm",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Classic Carlectables",
+  "slug": "classic-carlectables",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "CMC",
+  "slug": "cmc",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Corgi",
+  "slug": "corgi",
+  "file": "corgi.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Corgi_toys_textlogo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Cult Scale Models",
+  "slug": "cult-scale-models",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "DDA Collectibles",
+  "slug": "dda-collectibles",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Dinky Toys",
+  "slug": "dinky-toys",
+  "file": null,
+  "status": "not_found",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Dinky_Toys_logo_1970%27s.jpg",
+  "author": "J E Harris",
+  "license": "CC0"
+ },
+ {
+  "name": "DMH",
+  "slug": "dmh",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "DNA Collectibles",
+  "slug": "dna-collectibles",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Ebbro",
+  "slug": "ebbro",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Exoto",
+  "slug": "exoto",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Fujimi",
+  "slug": "fujimi",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "GreenLight",
+  "slug": "greenlight",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "GT Spirit",
+  "slug": "gt-spirit",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Herpa",
+  "slug": "herpa",
+  "file": "herpa.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Herpa_models_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Hi-Story",
+  "slug": "hi-story",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Hobby Japan",
+  "slug": "hobby-japan",
+  "file": "hobby-japan.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Hobby_Japan_logo.png",
+  "author": "HobbyJAPAN Co., Ltd. (ホビージャパン)",
+  "license": "Public domain"
+ },
+ {
+  "name": "Hot Wheels",
+  "slug": "hot-wheels",
+  "file": "hot-wheels.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Hot_wheels_textlogo.svg",
+  "author": "Unknown",
+  "license": "Public domain"
+ },
+ {
+  "name": "ignition model",
+  "slug": "ignition-model",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "INNO64",
+  "slug": "inno64",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "IXO",
+  "slug": "ixo",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Jada Toys",
+  "slug": "jada-toys",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Johnny Lightning",
+  "slug": "johnny-lightning",
+  "file": "johnny-lightning.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Johnny_lightning_brand_logo.png",
+  "author": "Fernando Martello",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "KK-Scale",
+  "slug": "kk-scale",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Kyosho",
+  "slug": "kyosho",
+  "file": "kyosho.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Kyosho_corp_logo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Looksmart",
+  "slug": "looksmart",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "M2 Machines",
+  "slug": "m2-machines",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Maisto",
+  "slug": "maisto",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Majorette",
+  "slug": "majorette",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Make Up",
+  "slug": "make-up",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Mark43",
+  "slug": "mark43",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Matchbox",
+  "slug": "matchbox",
+  "file": "matchbox.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Matchbox_Logo.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "MINI GT",
+  "slug": "mini-gt",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Minichamps",
+  "slug": "minichamps",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "MR Collection",
+  "slug": "mr-collection",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Neo Scale Models",
+  "slug": "neo-scale-models",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Norev",
+  "slug": "norev",
+  "file": "norev.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:NOREV_logo_2014.png",
+  "author": "NOREV",
+  "license": "CC BY-SA 4.0"
+ },
+ {
+  "name": "OttOmobile",
+  "slug": "ottomobile",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Oxford Diecast",
+  "slug": "oxford-diecast",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "OZ Wheels",
+  "slug": "oz-wheels",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "POP RACE",
+  "slug": "pop-race",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Schuco",
+  "slug": "schuco",
+  "file": "schuco.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Schuco_rot.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Siku",
+  "slug": "siku",
+  "file": "siku.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Sieper.svg",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Solido",
+  "slug": "solido",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Spark",
+  "slug": "spark",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Tamiya",
+  "slug": "tamiya",
+  "file": "tamiya.svg",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:TAMIYA_Logo.svg",
+  "author": "TAMIYA",
+  "license": "Public domain"
+ },
+ {
+  "name": "Tarmac Works",
+  "slug": "tarmac-works",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Tomica",
+  "slug": "tomica",
+  "file": "tomica.png",
+  "status": "ok",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Tomica_brand_textlogo.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain"
+ },
+ {
+  "name": "Trax",
+  "slug": "trax",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "TSM Model",
+  "slug": "tsm-model",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Welly",
+  "slug": "welly",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Wiking",
+  "slug": "wiking",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ },
+ {
+  "name": "Wit's",
+  "slug": "wit-s",
+  "file": null,
+  "status": "not_found",
+  "source_url": null,
+  "author": null,
+  "license": null
+ }
+]

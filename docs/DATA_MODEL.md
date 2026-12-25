@@ -24,6 +24,7 @@ MySQL 8.4, InnoDB, utf8mb4, UTC DATETIME(6), strict mode. All FK types match par
 | generation | VARCHAR(50) NULL | common |
 | vehicle_variant | VARCHAR(150) NULL | common, real-car trim |
 | vehicle_year | SMALLINT UNSIGNED NULL | common, true vehicle year |
+| vehicle_year_end | SMALLINT UNSIGNED NULL | common, last year of the production period (migration 004, D49): null one year, 0 still made, else later than vehicle_year; not part of the identity |
 | market_country_id | INT UNSIGNED FK NULL | advanced, independent market |
 | vehicle_category | VARCHAR(20) NULL | common, stable enum |
 | tuner | VARCHAR(100) NULL | advanced, independent optional brand |

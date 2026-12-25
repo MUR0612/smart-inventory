@@ -17,6 +17,7 @@ from .duplicates import Match, compare, identity_of, shortlist
 from .identity import IdentityFields, identity_key, normalize
 from .locks import OrderedLocks
 from .transitions import State
+from .vehicle_years import period_end
 
 SHOWN_MATCHES = 20
 
@@ -132,6 +133,8 @@ class CollectionService:
         self, fields: dict[str, Any], state: dict[str, Any], tag_ids: Collection[int], confirmed: Collection[int]
     ) -> dict[str, Any]:
         identity = identity_of(fields)
+        end = period_end(identity.vehicle_year, fields.get("vehicle_year_end"))
+        fields = {**fields, "vehicle_year_end": end}
         try:
             with self._database.write() as tx:
                 locks = OrderedLocks(tx.connection)
@@ -162,6 +165,10 @@ class CollectionService:
                 # Read without a lock to learn which catalog rows must be locked first.
                 before = repository.row(tx.connection, model_id)
                 check_revision(before, expected_revision)
+                # A new first year without a last one ends the period; a last one alone joins the stored first.
+                if "vehicle_year" in fields or "vehicle_year_end" in fields:
+                    start = fields.get("vehicle_year", before["vehicle_year"])
+                    fields = {**fields, "vehicle_year_end": period_end(start, fields.get("vehicle_year_end"))}
                 changes = {name: value for name, value in fields.items() if before[name] != value}
                 after = {**before, **changes}
                 identity = identity_of(after)

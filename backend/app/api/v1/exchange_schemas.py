@@ -3,10 +3,12 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 from pydantic_core import PydanticCustomError
 
-from .schemas import BigId, CatalogId, Request
+from app.services.exchange.values import is_vehicle_year
+
+from .schemas import BigId, CatalogId, Request, Text50, Text150
 
 _MAX = 10_000  # as many as the file may have rows
 RowNumber = Annotated[int, Field(ge=1, le=100_000)]
@@ -39,6 +41,23 @@ class BrandChoice(NameChoice):
         return self
 
 
+def _vehicle_year(value: str | None) -> str | None:
+    if value is None or not value.strip():
+        return None
+    if not is_vehicle_year(value):
+        raise PydanticCustomError("invalid_year", "Give 1984, a period such as 1984-1989, or 2025-")
+    return value.strip()
+
+
+YearCell = Annotated[str, StringConstraints(max_length=40)]
+
+
+class RowFill(Request):
+    generation: Text50 = None
+    vehicle_variant: Text150 = None
+    vehicle_year: Annotated[YearCell | None, AfterValidator(_vehicle_year)] = None
+
+
 class RowChoice(Request):
     row: RowNumber
     action: Literal["import", "skip"] = "import"
@@ -48,6 +67,7 @@ class RowChoice(Request):
     accept_numeric: bool = False
     product_code: Correction | None = None
     race_number: Correction | None = None
+    fill: RowFill = None
 
 
 def _no_repeats(values: list, key) -> None:

@@ -24,6 +24,7 @@ MODEL_FIELDS = (
     "generation",
     "vehicle_variant",
     "vehicle_year",
+    "vehicle_year_end",
     "market_country_id",
     "vehicle_category",
     "tuner",

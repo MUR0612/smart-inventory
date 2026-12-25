@@ -47,24 +47,36 @@ export function NewItemPage() {
   /** Saved, but its photo is not. The item is never created again from here. */
   const [unfinished, setUnfinished] = useState<{ item: Item; file: File; another: boolean } | null>(null);
   const [sendingPhoto, setSendingPhoto] = useState(false);
+  /** What the form started from: empty, or what was kept for the next item. */
+  const [from, setFrom] = useState(EMPTY);
+  /** A new round makes the fields anew, so that nothing of the last item stays in them. */
+  const [round, setRound] = useState(0);
   const creation = useWrite("item new", useCallback(async () => setLookup(await lookForLast()), []));
   const { state } = creation;
   const report = reportOf(state.error);
   const pending = state.status === "pending" || sendingPhoto;
-  const dirty = unfinished === null && (changedFields(EMPTY, form.values).length > 0 || photo !== null);
+  const dirty = unfinished === null && (changedFields(from, form.values).length > 0 || photo !== null);
   const guard = useUnsavedGuard(dirty, pending);
 
-  const startAgain = () => {
-    form.reset(EMPTY, startFor(target));
+  /** The country of a car brand as the form holds it, which is the market that the form proposes. */
+  const marketOf = (brand: string) => String(choices.brands.data?.items.find(({ id }) => String(id) === brand)?.origin_country_id ?? "");
+  /** For the next item of a series, car brand, maker and scale stay. */
+  const startAgain = (keep?: ItemValues) => {
+    const next = keep
+      ? { ...EMPTY, car_brand_id: keep.car_brand_id, model_manufacturer_id: keep.model_manufacturer_id, scale_denominator: keep.scale_denominator, market_country_id: marketOf(keep.car_brand_id) }
+      : EMPTY;
+    setFrom(next);
+    setRound((now) => now + 1);
+    form.reset(next, startFor(target));
     setPhoto(null);
     setLookup(null);
     setUnfinished(null);
     window.scrollTo(0, 0);
-    setTimeout(() => document.getElementById("item-car_brand_id")?.focus(), 0);
+    setTimeout(() => document.getElementById(keep ? "item-model_name" : "item-car_brand_id")?.focus(), 0);
   };
   const finish = (item: Item, another: boolean) => {
     announce("success", t("form.saved", { name: `${item.car_brand.name} ${item.model_name}` }));
-    if (another) startAgain();
+    if (another) startAgain(form.values);
     else {
       guard.allow();
       void navigate(detailPath(item.id), { replace: true });
@@ -99,7 +111,7 @@ export function NewItemPage() {
     }
   };
 
-  if (unfinished) return <PhotoAfterwards {...unfinished} onAgain={startAgain} />;
+  if (unfinished) return <PhotoAfterwards {...unfinished} onAgain={() => startAgain(form.values)} />;
   return (
     <div className="form-page stack">
       <PageTitle title={t(TITLES[target])} />
@@ -117,7 +129,7 @@ export function NewItemPage() {
               <Link className="button" to={detailPath(lookup.id)} onClick={guard.allow}>
                 {t("duplicate.openExisting")}
               </Link>
-              <Button onClick={startAgain}>{t("form.startAgain")}</Button>
+              <Button onClick={() => startAgain()}>{t("form.startAgain")}</Button>
             </div>
           )}
         </Notice>
@@ -131,6 +143,7 @@ export function NewItemPage() {
         }}
       >
         <ItemFields
+          key={round}
           values={form.values}
           onChange={(change) => {
             form.change(change);
